@@ -823,6 +823,87 @@ main {
   color: black;
 }
 
+/* Mobile-specific hero adjustments */
+@media (max-width: 767px) {
+  .welcome-overlay {
+    align-items: flex-start;
+    padding-top: 8rem;
+    background: rgba(0, 0, 0, 0.6); /* Darker overlay to hide image content */
+  }
+  
+  .welcome-overlay-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2rem;
+  }
+  
+  .welcome-overlay-button {
+    order: -1; /* Move button to top */
+    margin-bottom: 1rem;
+  }
+  
+  .welcome-overlay-title {
+    font-size: 1.75rem;
+    margin-bottom: 1.5rem;
+  }
+  
+  .welcome-overlay-subtitle {
+    font-size: 1rem;
+    margin-bottom: 0;
+  }
+  
+  /* Hide newsletter section on mobile */
+  .newsletter-section {
+    display: none;
+  }
+  
+  /* Adjust main content area for mobile */
+  .min-h-screen {
+    min-height: 100vh;
+  }
+}
+
+/* Mobile Newsletter Popup Optimization */
+@media (max-width: 767px) {
+  .newsletter-popup-overlay {
+    padding: 0.5rem;
+  }
+  
+  .newsletter-popup-container {
+    max-width: 100%;
+    margin: 1rem;
+    padding: 1.5rem;
+    border-radius: 0.75rem;
+  }
+  
+  .newsletter-popup-title {
+    font-size: 1.25rem;
+    margin-bottom: 0.75rem;
+  }
+  
+  .newsletter-popup-description {
+    font-size: 0.875rem;
+    margin-bottom: 1rem;
+  }
+  
+  .newsletter-popup-input {
+    padding: 0.875rem 1rem;
+    font-size: 1rem;
+  }
+  
+  .newsletter-popup-button {
+    padding: 0.875rem 1.5rem;
+    font-size: 0.875rem;
+  }
+  
+  .newsletter-popup-close {
+    top: 0.75rem;
+    right: 0.75rem;
+    font-size: 1.25rem;
+  }
+}
+
 /* Responsive Welcome Overlay */
 @media (min-width: 768px) {
   .welcome-overlay-title {
