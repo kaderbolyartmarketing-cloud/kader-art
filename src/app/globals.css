@@ -1,15 +1,10 @@
 @import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Proza+Libre:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&display=swap');
 
 :root {
   --background: #ffffff;
   --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-primary: 'Proza Libre', sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -19,8 +14,2336 @@
   }
 }
 
+* {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-feature-settings: 'rlig' 1, 'calt' 1;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #a1a1a1;
+}
+
+/* Smooth transitions for hover effects */
+a, button {
+  transition: all 0.2s ease-in-out;
+}
+
+/* Ensure images are optimized */
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Focus styles for accessibility */
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid #000;
+  outline-offset: 2px;
+}
+
+/* Text shadow for better readability on images */
+.text-shadow-lg {
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+}
+
+/* Custom footer gradient */
+.footer-gradient {
+  background: linear-gradient(to right, #1f2937, #374151, #4b5563);
+}
+
+/* Enhanced button styling */
+.newsletter-button {
+  background: white;
+  color: #111827;
+  padding: 1rem 2.5rem;
+  font-weight: 600;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-radius: 0.5rem;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s ease;
+}
+
+.newsletter-button:hover {
+  background: #f3f4f6;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+  transform: translateY(-2px);
+}
+
+/* Enhanced input styling */
+.newsletter-input {
+  background: rgba(255, 255, 255, 0.95);
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  color: #111827;
+  padding: 1rem 1.5rem;
+  border-radius: 0.5rem;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s ease;
+}
+
+.newsletter-input:focus {
+  outline: none;
+  border-color: rgba(255, 255, 255, 0.8);
+  background: white;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
+}
+
+/* Social icon styling */
+.social-icon {
+  width: 3rem;
+  height: 3rem;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  transition: all 0.3s ease;
+}
+
+.social-icon:hover {
+  background: rgba(255, 255, 255, 0.2);
+  transform: scale(1.1);
+}
+
+/* Footer link styling */
+.footer-link {
+  color: #d1d5db;
+  transition: color 0.3s ease;
+  padding: 0.25rem 0;
+  border-bottom: 1px solid transparent;
+}
+
+.footer-link:hover {
+  color: white;
+  border-bottom-color: rgba(255, 255, 255, 0.2);
+}
+
+/* Ensure proper spacing for fixed header */
+main {
+  padding-top: 120px !important;
+}
+
+/* Additional spacing for pages with fixed headers */
+.pt-header {
+  padding-top: 120px !important;
+}
+
+/* Header Styles */
+.header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+}
+
+.header-nav {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.header-logo {
+  font-size: 1.5rem;
+  font-weight: 300;
+  letter-spacing: 0.05em;
+  color: #111827;
+  transition: transform 0.2s ease;
+}
+
+.header-logo:hover {
+  transform: scale(1.05);
+}
+
+.header-nav-links {
+  font-size: 0.875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: #374151;
+  transition: color 0.2s ease;
+  position: relative;
+}
+
+.header-nav-links:hover {
+  color: #111827;
+}
+
+.header-nav-links::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  width: 0;
+  height: 2px;
+  background: #111827;
+  transition: width 0.3s ease;
+}
+
+.header-nav-links:hover::after {
+  width: 100%;
+}
+
+.header-social-links {
+  padding: 0.5rem;
+  color: #374151;
+  transition: all 0.2s ease;
+}
+
+.header-social-links:hover {
+  color: #111827;
+  transform: scale(1.1);
+}
+
+/* Header Container */
+.header-container {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.header-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.header-logo-container {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.header-logo-text {
+  font-size: 1.5rem;
+  font-weight: 300;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  letter-spacing: 0.05em;
+  color: #111827;
+  transition: transform 0.2s ease;
+}
+
+.header-logo-text:hover {
+  transform: scale(1.05);
+}
+
+/* Desktop Navigation */
+.header-desktop-nav {
+  display: none;
+  align-items: center;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.header-nav-item {
+  font-size: 0.875rem;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: #374151;
+  transition: color 0.2s ease;
+  position: relative;
+  margin-left: 5rem;
+}
+
+.header-nav-item:first-child {
+  margin-left: 0;
+}
+
+.header-nav-item:hover {
+  color: #111827;
+}
+
+.header-nav-item::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  width: 0;
+  height: 2px;
+  background: #111827;
+  transition: width 0.3s ease;
+}
+
+.header-nav-item:hover::after {
+  width: 100%;
+}
+
+/* Desktop Social & Shop */
+.header-desktop-actions {
+  display: none;
+  align-items: center;
+  gap: 1rem;
+}
+
+.header-social-link {
+  padding: 0.5rem;
+  color: #374151;
+  transition: all 0.2s ease;
+}
+
+.header-social-link:hover {
+  color: #111827;
+  transform: scale(1.1);
+}
+
+.header-shop-link {
+  padding: 0.5rem;
+  color: #374151;
+  transition: all 0.2s ease;
+}
+
+.header-shop-link:hover {
+  color: #111827;
+  transform: scale(1.1);
+}
+
+/* Mobile Menu Button */
+.header-mobile-button {
+  display: block;
+  padding: 0.5rem;
+  color: #374151;
+  transition: color 0.2s ease;
+}
+
+.header-mobile-button:hover {
+  color: #111827;
+}
+
+/* Mobile Navigation */
+.header-mobile-nav {
+  display: block;
+  margin-top: 1rem;
+  border-top: 1px solid #e5e7eb;
+  padding-top: 1rem;
+}
+
+.header-mobile-nav-content {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.header-mobile-nav-item {
+  font-size: 0.875rem;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #374151;
+  transition: color 0.2s ease;
+  padding: 0.5rem 0;
+}
+
+.header-mobile-nav-item:hover {
+  color: #111827;
+}
+
+.header-mobile-social {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+.header-mobile-social-link {
+  padding: 0.5rem;
+  color: #374151;
+  transition: color 0.2s ease;
+}
+
+.header-mobile-social-link:hover {
+  color: #111827;
+}
+
+.header-mobile-shop {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #374151;
+  transition: color 0.2s ease;
+  padding: 0.5rem 0;
+}
+
+.header-mobile-shop:hover {
+  color: #111827;
+}
+
+/* Responsive Header */
+@media (min-width: 1024px) {
+  .header-desktop-nav {
+    display: flex;
+  }
+  
+  .header-desktop-actions {
+    display: flex;
+  }
+  
+  .header-mobile-button {
+    display: none;
+  }
+  
+  .header-mobile-nav {
+    display: none;
+  }
+}
+
+/* Footer Styles */
+.footer {
+  background: #111827;
+  color: white;
+  padding: 5rem 1rem;
+}
+
+.footer-content {
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.footer-section {
+  text-align: center;
+}
+
+.footer-title {
+  font-size: 1.875rem;
+  font-weight: 300;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.75rem;
+}
+
+.footer-subtitle {
+  color: #d1d5db;
+  font-size: 1rem;
+  font-weight: 500;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  margin-bottom: 2rem;
+}
+
+.footer-contact {
+  color: #d1d5db;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  margin-bottom: 2rem;
+}
+
+.footer-email {
+  color: white;
+  font-size: 0.875rem;
+  font-weight: 500;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+  transition: border-color 0.3s ease;
+}
+
+.footer-email:hover {
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+.footer-social-icons {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.footer-social-icon {
+  width: 3rem;
+  height: 3rem;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  transition: all 0.3s ease;
+}
+
+.footer-social-icon:hover {
+  background: rgba(255, 255, 255, 0.2);
+  transform: scale(1.1);
+}
+
+.footer-section-title {
+  color: white;
+  font-weight: 600;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 0.875rem;
+  margin-bottom: 2rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+  padding-bottom: 0.75rem;
+}
+
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.footer-link {
+  color: #d1d5db;
+  font-size: 0.875rem;
+  transition: color 0.3s ease;
+  padding: 0.25rem 0;
+  border-bottom: 1px solid transparent;
+}
+
+.footer-link:hover {
+  color: white;
+  border-bottom-color: rgba(255, 255, 255, 0.2);
+}
+
+.footer-copyright {
+  border-top: 1px solid #374151;
+  margin-top: 4rem;
+  padding-top: 2rem;
+  text-align: center;
+  color: #9ca3af;
+  font-size: 0.875rem;
+  letter-spacing: 0.05em;
+}
+
+/* Responsive Design */
+@media (min-width: 1024px) {
+  .footer-section {
+    text-align: left;
+  }
+  
+  .footer-social-icons {
+    justify-content: flex-start;
+  }
+}
+
+/* Newsletter Popup Styles */
+.newsletter-popup-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  padding: 1rem;
+}
+
+.newsletter-popup-container {
+  background: white;
+  border-radius: 0.5rem;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  max-width: 28rem;
+  width: 100%;
+  padding: 2rem;
+  position: relative;
+}
+
+.newsletter-popup-close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  color: #9ca3af;
+  font-size: 1.5rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.newsletter-popup-close:hover {
+  color: #4b5563;
+}
+
+.newsletter-popup-content {
+  text-align: center;
+}
+
+.newsletter-popup-title {
+  font-size: 1.5rem;
+  font-weight: 300;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #111827;
+  margin-bottom: 1rem;
+}
+
+.newsletter-popup-description {
+  color: #6b7280;
+  margin-bottom: 1.5rem;
+  line-height: 1.6;
+}
+
+.newsletter-popup-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.newsletter-popup-input {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.375rem;
+  font-size: 1rem;
+  transition: all 0.3s ease;
+}
+
+.newsletter-popup-input:focus {
+  outline: none;
+  border-color: #111827;
+  box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.1);
+}
+
+.newsletter-popup-button {
+  width: 100%;
+  padding: 0.75rem 1.5rem;
+  background: #111827;
+  color: white;
+  border: none;
+  border-radius: 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.newsletter-popup-button:hover {
+  background: #1f2937;
+  transform: translateY(-1px);
+}
+
+.newsletter-popup-disclaimer {
+  font-size: 0.75rem;
+  color: #9ca3af;
+  margin-top: 1rem;
+}
+
+/* Newsletter Section Styles */
+.newsletter-section {
+  position: relative;
+  margin-top: -8rem;
+  margin-bottom: 8rem;
+  z-index: 20;
+}
+
+.newsletter-container {
+  max-width: 64rem;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.newsletter-card {
+  border-radius: 1rem;
+  padding: 3rem;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  background: linear-gradient(to right, #d4a574, #b08968, #8b6f47);
+}
+
+.newsletter-card-content {
+  text-align: center;
+  margin-bottom: 3rem;
+}
+
+.newsletter-card-title {
+  font-size: 1.875rem;
+  font-weight: 300;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: white;
+  margin-bottom: 1rem;
+  letter-spacing: 0.05em;
+}
+
+.newsletter-card-description {
+  color: white;
+  font-size: 1.125rem;
+  line-height: 1.6;
+  opacity: 0.9;
+}
+
+.newsletter-form-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  max-width: 32rem;
+  margin: 0 auto;
+}
+
+.newsletter-input-group {
+  position: relative;
+  flex: 1;
+}
+
+.newsletter-input {
+  width: 100%;
+  padding: 1rem 1.5rem;
+  background: rgba(255, 255, 255, 0.9);
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  color: #8b6f47;
+  border-radius: 0.5rem;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s ease;
+  font-size: 1rem;
+}
+
+.newsletter-input:focus {
+  outline: none;
+  border-color: rgba(255, 255, 255, 0.8);
+  background: white;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
+}
+
+.newsletter-submit-button {
+  padding: 1rem 2.5rem;
+  background: rgba(255, 255, 255, 0.9);
+  color: #8b6f47;
+  font-weight: 600;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-radius: 0.5rem;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s ease;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.newsletter-submit-button:hover {
+  background: white;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+  transform: translateY(-2px);
+}
+
+/* Responsive Newsletter */
+@media (min-width: 640px) {
+  .newsletter-form-container {
+    flex-direction: row;
+  }
+  
+  .newsletter-input-group {
+    flex: 1;
+  }
+  
+  .newsletter-submit-button {
+    flex-shrink: 0;
+  }
+}
+
+/* Welcome Overlay Styles */
+.welcome-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.welcome-overlay-content {
+  text-align: center;
+  color: white;
+  z-index: 10;
+  padding: 0 1rem;
+}
+
+.welcome-overlay-title {
+  font-size: 2.25rem;
+  font-weight: 300;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  font-style: normal;
+  margin-bottom: 3rem;
+  letter-spacing: 0.05em;
+}
+
+.welcome-overlay-subtitle {
+  font-size: 1.125rem;
+  font-weight: 300;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  letter-spacing: 0.05em;
+  max-width: 42rem;
+  margin: 0 auto 3rem;
+  opacity: 0.9;
+}
+
+.welcome-overlay-button {
+  display: inline-block;
+  padding: 0.75rem 2rem;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  color: white;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  transition: all 0.3s ease;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  font-size: 0.875rem;
+}
+
+.welcome-overlay-button:hover {
+  background: white;
+  color: black;
+}
+
+/* Responsive Welcome Overlay */
+@media (min-width: 768px) {
+  .welcome-overlay-title {
+    font-size: 3.75rem;
+  }
+  
+  .welcome-overlay-subtitle {
+    font-size: 1.25rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .welcome-overlay-title {
+    font-size: 4.5rem;
+  }
+  
+  .welcome-overlay-subtitle {
+    font-size: 1.5rem;
+  }
+}
+
+/* Artwork Page Styles */
+.artwork-page {
+  min-height: 100vh;
+  background: white;
+}
+
+.artwork-page-main {
+  padding-top: 120px;
+  padding-bottom: 4rem;
+  background: white;
+}
+
+.artwork-page-container {
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.artwork-page-title-section {
+  text-align: center;
+  margin-bottom: 6rem;
+}
+
+.artwork-page-title {
+  font-size: 3rem;
+  font-weight: 300;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #111827;
+  margin-bottom: 1.5rem;
+  letter-spacing: 0.1em;
+  line-height: 1.2;
+}
+
+.artwork-page-description {
+  font-size: 1.25rem;
+  color: #6b7280;
+  max-width: 48rem;
+  margin: 0 auto;
+  line-height: 1.6;
+  font-weight: 300;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+}
+
+.artwork-categories-container {
+  display: flex;
+  justify-content: center;
+}
+
+.artwork-categories-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4rem;
+  max-width: 64rem;
+}
+
+.artwork-category-card {
+  cursor: pointer;
+  background: #f9fafb;
+  border-radius: 0.5rem;
+  padding: 2rem;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+  transition: all 0.3s ease;
+}
+
+.artwork-category-card:hover {
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.artwork-category-image-container {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: #e5e7eb;
+  margin-bottom: 1.5rem;
+  border-radius: 0.5rem;
+}
+
+.artwork-category-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: all 0.7s ease;
+}
+
+.artwork-category-hover-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.artwork-category-hover-text {
+  color: white;
+  text-align: center;
+}
+
+.artwork-category-hover-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.artwork-category-content {
+  text-align: center;
+}
+
+.artwork-category-name {
+  font-size: 1.25rem;
+  font-weight: 500;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #111827;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  margin-bottom: 0.5rem;
+}
+
+.artwork-category-description {
+  font-size: 0.875rem;
+  color: #6b7280;
+  line-height: 1.6;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+}
+
+/* Responsive Artwork Page */
+@media (min-width: 768px) {
+  .artwork-page-title {
+    font-size: 3.75rem;
+  }
+  
+  .artwork-page-description {
+    font-size: 1.5rem;
+  }
+  
+  .artwork-categories-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .artwork-page-title {
+    font-size: 4.5rem;
+  }
+  
+  .artwork-page-description {
+    font-size: 1.5rem;
+  }
+}
+
+/* Paintings Page Styles - Reusing Artwork Page Styling */
+.paintings-page {
+  min-height: 100vh;
+  background: white;
+}
+
+.paintings-page-main {
+  padding-top: 120px;
+  padding-bottom: 4rem;
+  background: white;
+}
+
+.paintings-page-container {
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.paintings-breadcrumb {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.paintings-breadcrumb-nav {
+  font-size: 0.875rem;
+  color: #6b7280;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+}
+
+.paintings-breadcrumb-link {
+  color: #6b7280;
+  transition: color 0.2s ease;
+}
+
+.paintings-breadcrumb-link:hover {
+  color: #111827;
+}
+
+.paintings-breadcrumb-separator {
+  margin: 0 0.5rem;
+}
+
+.paintings-breadcrumb-current {
+  color: #111827;
+}
+
+.paintings-page-title-section {
+  text-align: center;
+  margin-bottom: 4rem;
+}
+
+.paintings-page-title {
+  font-size: 2.5rem;
+  font-weight: 300;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #111827;
+  margin-bottom: 1rem;
+  letter-spacing: 0.05em;
+  line-height: 1.2;
+}
+
+.paintings-page-description {
+  font-size: 1.125rem;
+  color: #6b7280;
+  max-width: 42rem;
+  margin: 0 auto;
+  line-height: 1.6;
+  font-weight: 300;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+}
+
+.paintings-subcategories-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2rem;
+  max-width: 72rem;
+  margin: 0 auto;
+}
+
+.paintings-subcategory-card {
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.paintings-subcategory-image-container {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: #f3f4f6;
+  margin-bottom: 1rem;
+  border-radius: 0.5rem;
+}
+
+.paintings-subcategory-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: all 0.5s ease;
+}
+
+.paintings-subcategory-hover-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.paintings-subcategory-hover-text {
+  color: white;
+  text-align: center;
+}
+
+.paintings-subcategory-hover-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+}
+
+.paintings-subcategory-content {
+  text-align: center;
+}
+
+.paintings-subcategory-name {
+  font-size: 1.125rem;
+  font-weight: 500;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #111827;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  margin-bottom: 0.25rem;
+}
+
+.paintings-subcategory-description {
+  font-size: 0.875rem;
+  color: #6b7280;
+  line-height: 1.5;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+}
+
+/* Responsive Paintings Page */
+@media (min-width: 768px) {
+  .paintings-page-title {
+    font-size: 3rem;
+  }
+  
+  .paintings-page-description {
+    font-size: 1.25rem;
+  }
+  
+  .paintings-subcategories-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .paintings-page-title {
+    font-size: 3.25rem;
+  }
+  
+  .paintings-page-description {
+    font-size: 1.25rem;
+  }
+  
+  .paintings-subcategories-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+/* Prints Page Styles - Reusing Paintings Page Styling */
+.prints-page {
+  min-height: 100vh;
+  background: white;
+}
+
+.prints-page-main {
+  padding-top: 120px;
+  padding-bottom: 4rem;
+  background: white;
+}
+
+.prints-page-container {
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.prints-breadcrumb {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.prints-breadcrumb-nav {
+  font-size: 0.875rem;
+  color: #6b7280;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+}
+
+.prints-breadcrumb-link {
+  color: #6b7280;
+  transition: color 0.2s ease;
+}
+
+.prints-breadcrumb-link:hover {
+  color: #111827;
+}
+
+.prints-breadcrumb-separator {
+  margin: 0 0.5rem;
+}
+
+.prints-breadcrumb-current {
+  color: #111827;
+}
+
+.prints-page-title-section {
+  text-align: center;
+  margin-bottom: 4rem;
+}
+
+.prints-page-title {
+  font-size: 2.5rem;
+  font-weight: 300;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #111827;
+  margin-bottom: 1rem;
+  letter-spacing: 0.05em;
+  line-height: 1.2;
+}
+
+.prints-page-description {
+  font-size: 1.125rem;
+  color: #6b7280;
+  max-width: 42rem;
+  margin: 0 auto;
+  line-height: 1.6;
+  font-weight: 300;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+}
+
+.prints-subcategories-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2rem;
+  max-width: 64rem;
+  margin: 0 auto;
+}
+
+.prints-subcategory-card {
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.prints-subcategory-image-container {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: #f3f4f6;
+  margin-bottom: 1rem;
+  border-radius: 0.5rem;
+}
+
+.prints-subcategory-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: all 0.5s ease;
+}
+
+.prints-subcategory-hover-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.prints-subcategory-hover-text {
+  color: white;
+  text-align: center;
+}
+
+.prints-subcategory-hover-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+}
+
+.prints-subcategory-content {
+  text-align: center;
+}
+
+.prints-subcategory-name {
+  font-size: 1.125rem;
+  font-weight: 500;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #111827;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  margin-bottom: 0.25rem;
+}
+
+.prints-subcategory-description {
+  font-size: 0.875rem;
+  color: #6b7280;
+  line-height: 1.5;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+}
+
+/* Responsive Prints Page */
+@media (min-width: 768px) {
+  .prints-page-title {
+    font-size: 3rem;
+  }
+  
+  .prints-page-description {
+    font-size: 1.25rem;
+  }
+  
+  .prints-subcategories-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .prints-page-title {
+    font-size: 3.25rem;
+  }
+  
+  .prints-page-description {
+    font-size: 1.25rem;
+  }
+}
+
+/* Animal Migrations Page Styles - Product Gallery */
+.animal-migrations-page {
+  min-height: 100vh;
+  background: white;
+}
+
+.animal-migrations-page-main {
+  padding-top: 120px;
+  padding-bottom: 4rem;
+  background: white;
+}
+
+.animal-migrations-page-container {
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.animal-migrations-breadcrumb {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.animal-migrations-breadcrumb-nav {
+  font-size: 0.875rem;
+  color: #6b7280;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+}
+
+.animal-migrations-breadcrumb-link {
+  color: #6b7280;
+  transition: color 0.2s ease;
+}
+
+.animal-migrations-breadcrumb-link:hover {
+  color: #111827;
+}
+
+.animal-migrations-breadcrumb-separator {
+  margin: 0 0.5rem;
+}
+
+.animal-migrations-breadcrumb-current {
+  color: #111827;
+}
+
+.animal-migrations-page-title-section {
+  text-align: center;
+  margin-bottom: 4rem;
+}
+
+.animal-migrations-page-title {
+  font-size: 2.5rem;
+  font-weight: 300;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #111827;
+  margin-bottom: 1rem;
+  letter-spacing: 0.05em;
+  line-height: 1.2;
+}
+
+.animal-migrations-page-description {
+  font-size: 1.125rem;
+  color: #6b7280;
+  max-width: 42rem;
+  margin: 0 auto;
+  line-height: 1.6;
+  font-weight: 300;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+}
+
+.animal-migrations-products-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2rem;
+  max-width: 80rem;
+  margin: 0 auto;
+}
+
+.animal-migrations-product-card {
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.animal-migrations-product-image-container {
+  position: relative;
+  aspect-ratio: 4/5;
+  overflow: hidden;
+  background: #f3f4f6;
+  margin-bottom: 1rem;
+  border-radius: 0.5rem;
+}
+
+.animal-migrations-product-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: all 0.5s ease;
+}
+
+.animal-migrations-product-hover-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.animal-migrations-product-hover-text {
+  color: white;
+  text-align: center;
+}
+
+.animal-migrations-product-hover-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+}
+
+.animal-migrations-product-content {
+  text-align: center;
+}
+
+.animal-migrations-product-name {
+  font-size: 1.125rem;
+  font-weight: 500;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #111827;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.5rem;
+}
+
+.animal-migrations-product-details {
+  font-size: 0.875rem;
+  color: #6b7280;
+  margin-bottom: 0.5rem;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+}
+
+.animal-migrations-product-price {
+  font-size: 1.125rem;
+  font-weight: 600;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #111827;
+  margin-bottom: 0.5rem;
+}
+
+.animal-migrations-product-description {
+  font-size: 0.875rem;
+  color: #6b7280;
+  line-height: 1.5;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+}
+
+/* Responsive Animal Migrations Page */
+@media (min-width: 768px) {
+  .animal-migrations-page-title {
+    font-size: 3rem;
+  }
+  
+  .animal-migrations-page-description {
+    font-size: 1.25rem;
+  }
+  
+  .animal-migrations-products-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .animal-migrations-page-title {
+    font-size: 3.25rem;
+  }
+  
+  .animal-migrations-page-description {
+    font-size: 1.25rem;
+  }
+  
+  .animal-migrations-products-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* Product Show Page Styles */
+.product-show-container {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 3rem;
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.product-show-gallery {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.product-show-main-image {
+  position: relative;
+  aspect-ratio: 4/5;
+  overflow: hidden;
+  background: #f3f4f6;
+  border-radius: 0.5rem;
+}
+
+.product-show-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: all 0.5s ease;
+}
+
+.product-show-thumbnails {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding: 0.5rem 0;
+}
+
+.product-show-thumbnail {
+  flex-shrink: 0;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 0.25rem;
+  overflow: hidden;
+  border: 2px solid transparent;
+  transition: all 0.2s ease;
+  cursor: pointer;
+  background: #f3f4f6;
+}
+
+.product-show-thumbnail.active {
+  border-color: #111827;
+}
+
+.product-show-thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.product-show-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.product-show-title {
+  font-size: 2.5rem;
+  font-weight: 300;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #111827;
+  letter-spacing: 0.05em;
+  line-height: 1.2;
+  margin-bottom: 1rem;
+}
+
+.product-show-section-title {
+  font-size: 1.25rem;
+  font-weight: 500;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #111827;
+  margin-bottom: 1rem;
+  letter-spacing: 0.05em;
+}
+
+.product-show-print-options {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 1.5rem;
+  background: #f9fafb;
+  border-radius: 0.5rem;
+  border: 1px solid #e5e7eb;
+}
+
+.product-show-option-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.product-show-option-title {
+  font-size: 1rem;
+  font-weight: 500;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #374151;
+  letter-spacing: 0.05em;
+}
+
+.product-show-option-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.product-show-option-button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: white;
+  border: 2px solid #e5e7eb;
+  border-radius: 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #374151;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  letter-spacing: 0.05em;
+}
+
+.product-show-option-button:hover {
+  border-color: #d1d5db;
+  background: #f9fafb;
+}
+
+.product-show-option-button.selected {
+  border-color: #111827;
+  background: #111827;
+  color: white;
+}
+
+.product-show-option-icon {
+  font-size: 1rem;
+}
+
+.product-show-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.5rem;
+  background: #f9fafb;
+  border-radius: 0.5rem;
+  border: 1px solid #e5e7eb;
+}
+
+.product-show-detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.product-show-detail-row:last-child {
+  border-bottom: none;
+}
+
+.product-show-detail-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #374151;
+  letter-spacing: 0.05em;
+}
+
+.product-show-detail-value {
+  font-size: 0.875rem;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #111827;
+}
+
+.product-show-description {
+  padding: 1.5rem;
+  background: #f9fafb;
+  border-radius: 0.5rem;
+  border: 1px solid #e5e7eb;
+}
+
+.product-show-description p {
+  font-size: 1rem;
+  line-height: 1.6;
+  color: #374151;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+}
+
+.product-show-purchase {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.5rem;
+  background: #f9fafb;
+  border-radius: 0.5rem;
+  border: 1px solid #e5e7eb;
+}
+
+.product-show-price {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem;
+  background: white;
+  border-radius: 0.375rem;
+  border: 1px solid #e5e7eb;
+}
+
+.product-show-price-label {
+  font-size: 1rem;
+  font-weight: 500;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #374151;
+  letter-spacing: 0.05em;
+}
+
+.product-show-price-value {
+  font-size: 1.5rem;
+  font-weight: 600;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #111827;
+}
+
+.product-show-purchase-button {
+  padding: 1rem 2rem;
+  background: #111827;
+  color: white;
+  border: none;
+  border-radius: 0.375rem;
+  font-size: 1rem;
+  font-weight: 600;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.product-show-purchase-button:hover {
+  background: #1f2937;
+  transform: translateY(-1px);
+}
+
+/* Responsive Product Show */
+@media (min-width: 768px) {
+  .product-show-container {
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem;
+  }
+  
+  .product-show-title {
+    font-size: 3rem;
+  }
+  
+  .product-show-section-title {
+    font-size: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .product-show-container {
+    gap: 5rem;
+  }
+  
+  .product-show-title {
+    font-size: 3.5rem;
+  }
+}
+
+/* Artist Page Styles */
+.artist-page {
+  min-height: 100vh;
+  background: white;
+}
+
+/* Artist Hero Section */
+.artist-hero {
+  padding-top: 120px;
+  padding-bottom: 6rem;
+  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+}
+
+.artist-hero-content {
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4rem;
+  align-items: center;
+}
+
+.artist-hero-text {
+  text-align: center;
+}
+
+.artist-hero-title {
+  font-size: 4rem;
+  font-weight: 300;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #111827;
+  margin-bottom: 2rem;
+  letter-spacing: 0.1em;
+  line-height: 1.1;
+}
+
+.artist-hero-subtitle {
+  font-size: 1.5rem;
+  color: #6b7280;
+  font-weight: 300;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  line-height: 1.6;
+  max-width: 48rem;
+  margin: 0 auto;
+}
+
+.artist-hero-image {
+  display: flex;
+  justify-content: center;
+}
+
+.artist-hero-image img {
+  width: 100%;
+  max-width: 24rem;
+  height: auto;
+  border-radius: 1rem;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+}
+
+/* Artist Story Sections */
+.artist-story {
+  padding: 6rem 0;
+  background: white;
+}
+
+.artist-story-container {
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.artist-story-section {
+  margin-bottom: 8rem;
+}
+
+.artist-story-section:last-child {
+  margin-bottom: 0;
+}
+
+.artist-story-content {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4rem;
+  align-items: center;
+}
+
+.artist-story-text {
+  order: 2;
+}
+
+.artist-story-image {
+  order: 1;
+}
+
+.artist-story-title {
+  font-size: 3rem;
+  font-weight: 300;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #111827;
+  margin-bottom: 1rem;
+  letter-spacing: 0.05em;
+  line-height: 1.2;
+}
+
+.artist-story-subtitle {
+  font-size: 1.25rem;
+  color: #6b7280;
+  font-weight: 400;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  margin-bottom: 2rem;
+  letter-spacing: 0.05em;
+}
+
+.artist-story-paragraph {
+  font-size: 1.125rem;
+  line-height: 1.8;
+  color: #374151;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  font-weight: 300;
+}
+
+.artist-story-image img {
+  width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+}
+
+/* Artist Studio Section */
+.artist-studio {
+  padding: 6rem 0;
+  background: #f9fafb;
+}
+
+.artist-studio-container {
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.artist-studio-title {
+  font-size: 3rem;
+  font-weight: 300;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #111827;
+  text-align: center;
+  margin-bottom: 1rem;
+  letter-spacing: 0.05em;
+}
+
+.artist-studio-description {
+  font-size: 1.25rem;
+  color: #6b7280;
+  text-align: center;
+  font-weight: 300;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  margin-bottom: 4rem;
+  letter-spacing: 0.05em;
+}
+
+.artist-studio-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 2rem;
+}
+
+.artist-studio-image {
+  aspect-ratio: 4/3;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+}
+
+.artist-studio-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.artist-studio-image:hover img {
+  transform: scale(1.05);
+}
+
+/* Artist Exhibitions Section */
+.artist-exhibitions {
+  padding: 6rem 0;
+  background: white;
+}
+
+.artist-exhibitions-container {
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.artist-exhibitions-title {
+  font-size: 3rem;
+  font-weight: 300;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #111827;
+  text-align: center;
+  margin-bottom: 4rem;
+  letter-spacing: 0.05em;
+}
+
+.artist-exhibitions-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2rem;
+}
+
+.artist-exhibition-card {
+  padding: 2rem;
+  background: #f9fafb;
+  border-radius: 0.5rem;
+  border: 1px solid #e5e7eb;
+  transition: all 0.3s ease;
+}
+
+.artist-exhibition-card:hover {
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+  transform: translateY(-2px);
+}
+
+.artist-exhibition-year {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #6b7280;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 0.5rem;
+}
+
+.artist-exhibition-title {
+  font-size: 1.5rem;
+  font-weight: 500;
+  color: #111827;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  margin-bottom: 0.5rem;
+  letter-spacing: 0.05em;
+}
+
+.artist-exhibition-venue {
+  font-size: 1rem;
+  color: #6b7280;
+  font-weight: 400;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  margin-bottom: 1rem;
+  letter-spacing: 0.05em;
+}
+
+.artist-exhibition-description {
+  font-size: 1rem;
+  line-height: 1.6;
+  color: #374151;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  font-weight: 300;
+}
+
+/* Artist Press Section */
+.artist-press {
+  padding: 6rem 0;
+  background: #f9fafb;
+}
+
+.artist-press-container {
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.artist-press-title {
+  font-size: 3rem;
+  font-weight: 300;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #111827;
+  text-align: center;
+  margin-bottom: 4rem;
+  letter-spacing: 0.05em;
+}
+
+.artist-press-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2rem;
+}
+
+.artist-press-card {
+  padding: 2rem;
+  background: white;
+  border-radius: 0.5rem;
+  border: 1px solid #e5e7eb;
+  transition: all 0.3s ease;
+}
+
+.artist-press-card:hover {
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+  transform: translateY(-2px);
+}
+
+.artist-press-year {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #6b7280;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 0.5rem;
+}
+
+.artist-press-publication {
+  font-size: 1.125rem;
+  font-weight: 500;
+  color: #111827;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  margin-bottom: 0.5rem;
+  letter-spacing: 0.05em;
+}
+
+.artist-press-title {
+  font-size: 1.25rem;
+  font-weight: 500;
+  color: #111827;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  margin-bottom: 1rem;
+  letter-spacing: 0.05em;
+}
+
+.artist-press-excerpt {
+  font-size: 1rem;
+  line-height: 1.6;
+  color: #374151;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  font-weight: 300;
+}
+
+/* Artist Contact Section */
+.artist-contact {
+  padding: 6rem 0;
+  background: white;
+}
+
+.artist-contact-container {
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.artist-contact-content {
+  text-align: center;
+  max-width: 48rem;
+  margin: 0 auto;
+}
+
+.artist-contact-title {
+  font-size: 3rem;
+  font-weight: 300;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #111827;
+  margin-bottom: 1rem;
+  letter-spacing: 0.05em;
+}
+
+.artist-contact-description {
+  font-size: 1.25rem;
+  color: #6b7280;
+  font-weight: 300;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  margin-bottom: 3rem;
+  line-height: 1.6;
+}
+
+.artist-contact-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  align-items: center;
+}
+
+.artist-contact-item {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.artist-contact-label {
+  font-size: 1rem;
+  font-weight: 500;
+  color: #374151;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  letter-spacing: 0.05em;
+}
+
+.artist-contact-link {
+  font-size: 1rem;
+  color: #111827;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  text-decoration: underline;
+  transition: color 0.2s ease;
+}
+
+.artist-contact-link:hover {
+  color: #6b7280;
+}
+
+.artist-contact-text {
+  font-size: 1rem;
+  color: #111827;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+}
+
+/* Responsive Artist Page */
+@media (min-width: 768px) {
+  .artist-hero-content {
+    grid-template-columns: 1fr 1fr;
+    gap: 6rem;
+  }
+  
+  .artist-hero-text {
+    text-align: left;
+  }
+  
+  .artist-hero-title {
+    font-size: 5rem;
+  }
+  
+  .artist-hero-subtitle {
+    font-size: 1.75rem;
+  }
+  
+  .artist-story-content {
+    grid-template-columns: 1fr 1fr;
+    gap: 6rem;
+  }
+  
+  .artist-story-text {
+    order: 1;
+  }
+  
+  .artist-story-image {
+    order: 2;
+  }
+  
+  .artist-story-title {
+    font-size: 3.5rem;
+  }
+  
+  .artist-story-subtitle {
+    font-size: 1.5rem;
+  }
+  
+  .artist-story-paragraph {
+    font-size: 1.25rem;
+  }
+  
+  .artist-studio-title {
+    font-size: 3.5rem;
+  }
+  
+  .artist-studio-description {
+    font-size: 1.5rem;
+  }
+  
+  .artist-studio-gallery {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  
+  .artist-exhibitions-title {
+    font-size: 3.5rem;
+  }
+  
+  .artist-exhibitions-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .artist-press-title {
+    font-size: 3.5rem;
+  }
+  
+  .artist-press-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .artist-contact-title {
+    font-size: 3.5rem;
+  }
+  
+  .artist-contact-description {
+    font-size: 1.5rem;
+  }
+  
+  .artist-contact-info {
+    flex-direction: row;
+    justify-content: center;
+  }
+}
+
+@media (min-width: 1024px) {
+  .artist-hero-title {
+    font-size: 6rem;
+  }
+  
+  .artist-hero-subtitle {
+    font-size: 2rem;
+  }
+  
+  .artist-story-title {
+    font-size: 4rem;
+  }
+  
+  .artist-story-subtitle {
+    font-size: 1.75rem;
+  }
+  
+  .artist-story-paragraph {
+    font-size: 1.375rem;
+  }
+  
+  .artist-studio-title {
+    font-size: 4rem;
+  }
+  
+  .artist-studio-description {
+    font-size: 1.75rem;
+  }
+  
+  .artist-exhibitions-title {
+    font-size: 4rem;
+  }
+  
+  .artist-exhibitions-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .artist-press-title {
+    font-size: 4rem;
+  }
+  
+  .artist-press-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  
+  .artist-contact-title {
+    font-size: 4rem;
+  }
+  
+  .artist-contact-description {
+    font-size: 1.75rem;
+  }
 }

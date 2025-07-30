@@ -1,103 +1,149 @@
-import Image from "next/image";
+'use client';
+
+import Carousel from '../components/carousel';
+import Header from '../components/header';
+import Footer from '../components/footer';
+import Newsletter from '../components/newsletter';
+import NewsletterPopup from '../components/newsletter-popup';
+import { motion } from 'framer-motion';
+import { useState, useEffect } from 'react';
+
+// Sample artwork data - in a real application, this would come from a CMS or API
+const artworkItems = [
+  {
+    id: 1,
+    src: '/images/kader-bg-1.jpg',
+    alt: 'Contemporary Abstract Painting',
+    title: 'Vibrant Expressions',
+    description: 'Exploring the intersection of color and emotion through contemporary abstract forms.',
+  },
+  {
+    id: 2,
+    src: '/images/kader-bg-2.jpg',
+    alt: 'Modern Art Installation',
+    title: 'Urban Reflections',
+    description: 'A modern interpretation of city life and human connection.',
+  },
+  {
+    id: 3,
+    src: '/images/kader-bg-3.jpg',
+    alt: 'Contemporary Sculpture',
+    title: 'Forms in Motion',
+    description: 'Three-dimensional explorations of movement and space.',
+  },
+  {
+    id: 4,
+    src: '/images/kader-bg-4.jpg',
+    alt: 'Mixed Media Artwork',
+    title: 'Textural Landscapes',
+    description: 'Mixed media compositions that blur the lines between painting and sculpture.',
+  },
+  {
+    id: 5,
+    src: '/images/kader-bg-5.jpg',
+    alt: 'Artist Studio Work',
+    title: 'Studio Sessions',
+    description: 'Behind the scenes glimpses into the creative process and artistic journey.',
+  },
+  {
+    id: 6,
+    src: '/images/kader-bg-6.jpg',
+    alt: 'Artist Studio Work',
+    title: 'Studio Sessions',
+    description: 'Behind the scenes glimpses into the creative process and artistic journey.',
+  },
+];
 
 export default function Home() {
-  return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+  const [showNewsletterPopup, setShowNewsletterPopup] = useState(false);
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+  useEffect(() => {
+    // Show newsletter popup after 10 seconds
+    const timer = setTimeout(() => {
+      setShowNewsletterPopup(true);
+    }, 10000);
+
+    return () => clearTimeout(timer);
+  }, []);
+
+  const handleNewsletterSubmit = (email: string) => {
+    // Handle newsletter signup
+    console.log('Newsletter signup:', email);
+    // You can add API call here to save the email
+  };
+
+  const handlePopupSubmit = (email: string) => {
+    // Handle popup newsletter signup
+    console.log('Popup newsletter signup:', email);
+    // You can add API call here to save the email
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-900">
+      <Header />
+      
+      {/* Hero Section with Full-Screen Carousel */}
+      <section className="relative h-screen group">
+        <Carousel 
+          items={artworkItems}
+          autoRotate={true}
+          interval={6000}
+          className="h-full"
+        />
+        
+        {/* Welcome overlay */}
+        <div className="welcome-overlay">
+          <div className="welcome-overlay-content">
+            <motion.h1 
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 1, delay: 0.5 }}
+              className="welcome-overlay-title"
+            >
+              KADER BOLY ART
+            </motion.h1>
+            <motion.p 
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 1, delay: 0.8 }}
+              className="welcome-overlay-subtitle"
+            >
+              I create unique expressions from ancient petroglyphs against modern landscapes.
+            </motion.p>
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 1, delay: 1.1 }}
+              className="mt-12"
+            >
+              <a
+                href="#featured"
+                className="welcome-overlay-button"
+              >
+                Explore Artwork
+              </a>
+            </motion.div>
+          </div>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+      </section>
+
+      {/* Main Content Area with Newsletter */}
+      <div className="relative bg-gray-900">
+        {/* Newsletter Section */}
+        <Newsletter 
+          onSubmit={handleNewsletterSubmit}
+        />
+
+        {/* Footer */}
+        <Footer />
+      </div>
+      
+      {/* Newsletter Popup */}
+      <NewsletterPopup 
+        isOpen={showNewsletterPopup} 
+        onClose={() => setShowNewsletterPopup(false)}
+        onSubmit={handlePopupSubmit}
+      />
     </div>
   );
 }

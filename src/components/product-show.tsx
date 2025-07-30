@@ -1,0 +1,282 @@
+'use client';
+
+import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import Header from './header';
+import Footer from './footer';
+
+interface Product {
+  id: number;
+  name: string;
+  price: string;
+  mainImage: string;
+  hoverImages: string[];
+  dimensions: string;
+  medium: string;
+  year: string;
+  description: string;
+  isPrint?: boolean;
+  printOptions?: {
+    canvas: {
+      fullFrame: string[];
+      scrollFrame: string[];
+      noFrame: string[];
+    };
+    paper: {
+      fullFrame: string[];
+      scrollFrame: string[];
+      noFrame: string[];
+    };
+  };
+}
+
+interface ProductShowProps {
+  product: Product;
+  breadcrumbPath: {
+    artwork: string;
+    category: string;
+    subcategory?: string;
+    current: string;
+  };
+  baseUrl: string;
+}
+
+export default function ProductShow({ 
+  product, 
+  breadcrumbPath,
+  baseUrl 
+}: ProductShowProps) {
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [selectedPrintOption, setSelectedPrintOption] = useState<'canvas' | 'paper' | null>(null);
+  const [selectedFrameType, setSelectedFrameType] = useState<'fullFrame' | 'scrollFrame' | 'noFrame' | null>(null);
+  const [selectedSize, setSelectedSize] = useState<string | null>(null);
+  const [currentPrice, setCurrentPrice] = useState(product.price);
+
+  const allImages = [product.mainImage, ...product.hoverImages];
+  
+  const handlePrintOptionSelect = (option: 'canvas' | 'paper') => {
+    setSelectedPrintOption(option);
+    setSelectedFrameType(null);
+    setSelectedSize(null);
+    // Update price based on selection
+    const basePrice = parseInt(product.price.replace('$', '').replace(',', ''));
+    const newPrice = option === 'canvas' ? basePrice * 1.2 : basePrice;
+    setCurrentPrice(`$${newPrice}`);
+  };
+
+  const handleFrameTypeSelect = (frameType: 'fullFrame' | 'scrollFrame' | 'noFrame') => {
+    setSelectedFrameType(frameType);
+    setSelectedSize(null);
+    // Update price based on frame type
+    const basePrice = parseInt(currentPrice.replace('$', '').replace(',', ''));
+    let newPrice = basePrice;
+    if (frameType === 'fullFrame') newPrice *= 1.3;
+    else if (frameType === 'scrollFrame') newPrice *= 1.1;
+    setCurrentPrice(`$${Math.round(newPrice)}`);
+  };
+
+  const handleSizeSelect = (size: string) => {
+    setSelectedSize(size);
+    // Final price adjustment based on size
+    const basePrice = parseInt(currentPrice.replace('$', '').replace(',', ''));
+    const sizeMultiplier = size.includes('Large') ? 1.4 : size.includes('Medium') ? 1.2 : 1;
+    setCurrentPrice(`$${Math.round(basePrice * sizeMultiplier)}`);
+  };
+
+  const getAvailableSizes = () => {
+    if (!selectedPrintOption || !selectedFrameType) return [];
+    return product.printOptions?.[selectedPrintOption]?.[selectedFrameType] || [];
+  };
+
+  return (
+    <div className="animal-migrations-page">
+      <Header />
+      
+      {/* Main Content */}
+      <main className="animal-migrations-page-main">
+        <div className="animal-migrations-page-container">
+          {/* Breadcrumb */}
+          <div className="animal-migrations-breadcrumb">
+            <nav className="animal-migrations-breadcrumb-nav">
+              <a href="/artwork" className="animal-migrations-breadcrumb-link">{breadcrumbPath.artwork}</a>
+              <span className="animal-migrations-breadcrumb-separator">/</span>
+              <a href={`/artwork/${breadcrumbPath.category.toLowerCase()}`} className="animal-migrations-breadcrumb-link">{breadcrumbPath.category}</a>
+              {breadcrumbPath.subcategory && (
+                <>
+                  <span className="animal-migrations-breadcrumb-separator">/</span>
+                  <a href={`/artwork/${breadcrumbPath.category.toLowerCase()}/${breadcrumbPath.subcategory}`} className="animal-migrations-breadcrumb-link">{breadcrumbPath.subcategory}</a>
+                </>
+              )}
+              <span className="animal-migrations-breadcrumb-separator">/</span>
+              <span className="animal-migrations-breadcrumb-current">{breadcrumbPath.current}</span>
+            </nav>
+          </div>
+
+          {/* Product Details */}
+          <div className="product-show-container">
+            {/* Image Gallery */}
+            <div className="product-show-gallery">
+              <div className="product-show-main-image">
+                <motion.img
+                  key={currentImageIndex}
+                  src={allImages[currentImageIndex]}
+                  alt={product.name}
+                  className="product-show-image"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.5 }}
+                />
+              </div>
+              
+              {/* Thumbnail Navigation */}
+              <div className="product-show-thumbnails">
+                {allImages.map((image, index) => (
+                  <button
+                    key={index}
+                    onClick={() => setCurrentImageIndex(index)}
+                    className={`product-show-thumbnail ${currentImageIndex === index ? 'active' : ''}`}
+                  >
+                    <img src={image} alt={`${product.name} view ${index + 1}`} />
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Product Information */}
+            <div className="product-show-info">
+              <h1 className="product-show-title">{product.name}</h1>
+              
+              {/* Print Configuration Options */}
+              {product.isPrint && (
+                <div className="product-show-print-options">
+                  <h3 className="product-show-section-title">Print Options</h3>
+                  
+                  {/* Material Selection */}
+                  <div className="product-show-option-group">
+                    <h4 className="product-show-option-title">Material</h4>
+                    <div className="product-show-option-buttons">
+                      <button
+                        onClick={() => handlePrintOptionSelect('canvas')}
+                        className={`product-show-option-button ${selectedPrintOption === 'canvas' ? 'selected' : ''}`}
+                      >
+                        <span className="product-show-option-icon">🖼️</span>
+                        Canvas
+                      </button>
+                      <button
+                        onClick={() => handlePrintOptionSelect('paper')}
+                        className={`product-show-option-button ${selectedPrintOption === 'paper' ? 'selected' : ''}`}
+                      >
+                        <span className="product-show-option-icon">📄</span>
+                        Paper
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Frame Type Selection */}
+                  <AnimatePresence>
+                    {selectedPrintOption && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.3 }}
+                        className="product-show-option-group"
+                      >
+                        <h4 className="product-show-option-title">Frame Type</h4>
+                        <div className="product-show-option-buttons">
+                          <button
+                            onClick={() => handleFrameTypeSelect('fullFrame')}
+                            className={`product-show-option-button ${selectedFrameType === 'fullFrame' ? 'selected' : ''}`}
+                          >
+                            <span className="product-show-option-icon">🖼️</span>
+                            Full Frame
+                          </button>
+                          <button
+                            onClick={() => handleFrameTypeSelect('scrollFrame')}
+                            className={`product-show-option-button ${selectedFrameType === 'scrollFrame' ? 'selected' : ''}`}
+                          >
+                            <span className="product-show-option-icon">📜</span>
+                            Scroll Frame
+                          </button>
+                          <button
+                            onClick={() => handleFrameTypeSelect('noFrame')}
+                            className={`product-show-option-button ${selectedFrameType === 'noFrame' ? 'selected' : ''}`}
+                          >
+                            <span className="product-show-option-icon">🖼️</span>
+                            No Frame
+                          </button>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+
+                  {/* Size Selection */}
+                  <AnimatePresence>
+                    {selectedFrameType && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.3 }}
+                        className="product-show-option-group"
+                      >
+                        <h4 className="product-show-option-title">Size</h4>
+                        <div className="product-show-option-buttons">
+                          {getAvailableSizes().map((size) => (
+                            <button
+                              key={size}
+                              onClick={() => handleSizeSelect(size)}
+                              className={`product-show-option-button ${selectedSize === size ? 'selected' : ''}`}
+                            >
+                              {size}
+                            </button>
+                          ))}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              )}
+
+              {/* Product Details */}
+              <div className="product-show-details">
+                <div className="product-show-detail-row">
+                  <span className="product-show-detail-label">Dimensions:</span>
+                  <span className="product-show-detail-value">{product.dimensions}</span>
+                </div>
+                <div className="product-show-detail-row">
+                  <span className="product-show-detail-label">Medium:</span>
+                  <span className="product-show-detail-value">{product.medium}</span>
+                </div>
+                <div className="product-show-detail-row">
+                  <span className="product-show-detail-label">Year:</span>
+                  <span className="product-show-detail-value">{product.year}</span>
+                </div>
+              </div>
+
+              {/* Description */}
+              <div className="product-show-description">
+                <h3 className="product-show-section-title">Description</h3>
+                <p>{product.description}</p>
+              </div>
+
+              {/* Price and Purchase */}
+              <div className="product-show-purchase">
+                <div className="product-show-price">
+                  <span className="product-show-price-label">Price:</span>
+                  <span className="product-show-price-value">{currentPrice}</span>
+                </div>
+                <button className="product-show-purchase-button">
+                  Add to Cart
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      {/* Footer */}
+      <Footer />
+    </div>
+  );
+} 
