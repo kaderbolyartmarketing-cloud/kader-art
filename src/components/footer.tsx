@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { Instagram, Facebook, ShoppingBag } from 'lucide-react';
 
 const socialLinks = [

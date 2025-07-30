@@ -42,7 +42,6 @@ export default function PrintMigrationRhythmPage() {
         subcategory: "Animal Migrations",
         current: "Migration Rhythm - Print"
       }}
-      baseUrl="/artwork/prints/animal-migrations"
     />
   );
 } 

@@ -30,7 +30,6 @@ export default function PortraitStudyIPage() {
         subcategory: "Portraits",
         current: "Portrait Study I"
       }}
-      baseUrl="/artwork/paintings/portraits"
     />
   );
 } 

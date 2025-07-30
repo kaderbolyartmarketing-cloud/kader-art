@@ -42,7 +42,6 @@ export default function PrintSeasonalMovementPage() {
         subcategory: "Animal Migrations",
         current: "Seasonal Movement - Print"
       }}
-      baseUrl="/artwork/prints/animal-migrations"
     />
   );
 } 

@@ -42,7 +42,6 @@ export default function PrintTerritoryCrossingPage() {
         subcategory: "Animal Migrations",
         current: "Territory Crossing - Print"
       }}
-      baseUrl="/artwork/prints/animal-migrations"
     />
   );
 } 

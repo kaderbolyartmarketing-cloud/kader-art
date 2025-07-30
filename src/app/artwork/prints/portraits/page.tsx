@@ -104,8 +104,9 @@ export default function PrintsPortraitsPage() {
       products={products}
       breadcrumbPath={{
         artwork: "Artwork",
-        paintings: "Prints",
-        current: "Portraits"
+        category: "Prints",
+        subcategory: "Portraits",
+        current: "Portrait Study I"
       }}
       baseUrl="/artwork/prints/portraits"
     />

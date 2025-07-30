@@ -30,7 +30,6 @@ export default function IdentityPortraitPage() {
         subcategory: "Portraits",
         current: "Identity Portrait"
       }}
-      baseUrl="/artwork/paintings/portraits"
     />
   );
 } 

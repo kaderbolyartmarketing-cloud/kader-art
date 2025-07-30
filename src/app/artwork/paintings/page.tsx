@@ -5,60 +5,71 @@ import { motion } from 'framer-motion';
 import Header from '../../../components/header';
 import Footer from '../../../components/footer';
 
-// Sub-category data for paintings
-const subCategories = [
+// Subcategory interface with interval property
+interface Subcategory {
+  id: string;
+  name: string;
+  slug: string;
+  mainImage: string;
+  hoverImages: string[];
+  description: string;
+  interval?: NodeJS.Timeout;
+}
+
+// Subcategory data
+const subcategories: Subcategory[] = [
   {
     id: 'animal-migrations',
     name: 'Animal Migrations',
     slug: 'animal-migrations',
-    mainImage: '/images/paintings-animal-migrations.jpg',
+    mainImage: '/images/paintings/animal-migrations-1.jpg',
     hoverImages: [
-      '/images/paintings-animal-migrations-hover-1.jpg',
-      '/images/paintings-animal-migrations-hover-2.jpg',
-      '/images/paintings-animal-migrations-hover-3.jpg',
+      '/images/paintings/animal-migrations-2.jpg',
+      '/images/paintings/animal-migrations-3.jpg',
+      '/images/paintings/animal-migrations-4.jpg',
     ],
-    description: 'Dynamic wildlife compositions'
+    description: 'Dynamic compositions capturing wildlife movement'
   },
   {
     id: 'portraits',
     name: 'Portraits',
     slug: 'portraits',
-    mainImage: '/images/paintings-portraits.jpg',
+    mainImage: '/images/paintings/portraits-1.jpg',
     hoverImages: [
-      '/images/paintings-portraits-hover-1.jpg',
-      '/images/paintings-portraits-hover-2.jpg',
-      '/images/paintings-portraits-hover-3.jpg',
+      '/images/paintings/portraits-2.jpg',
+      '/images/paintings/portraits-3.jpg',
+      '/images/paintings/portraits-4.jpg',
     ],
-    description: 'Expressive human portraits'
+    description: 'Expressive human portraits and character studies'
   },
   {
     id: 'landscapes',
     name: 'Landscapes',
     slug: 'landscapes',
-    mainImage: '/images/paintings-landscapes.jpg',
+    mainImage: '/images/paintings/landscapes-1.jpg',
     hoverImages: [
-      '/images/paintings-landscapes-hover-1.jpg',
-      '/images/paintings-landscapes-hover-2.jpg',
-      '/images/paintings-landscapes-hover-3.jpg',
+      '/images/paintings/landscapes-2.jpg',
+      '/images/paintings/landscapes-3.jpg',
+      '/images/paintings/landscapes-4.jpg',
     ],
-    description: 'Natural and urban landscapes'
+    description: 'Natural landscapes and environmental themes'
   },
   {
     id: 'abstracts',
     name: 'Abstracts',
     slug: 'abstracts',
-    mainImage: '/images/paintings-abstracts.jpg',
+    mainImage: '/images/paintings/abstracts-1.jpg',
     hoverImages: [
-      '/images/paintings-abstracts-hover-1.jpg',
-      '/images/paintings-abstracts-hover-2.jpg',
-      '/images/paintings-abstracts-hover-3.jpg',
+      '/images/paintings/abstracts-2.jpg',
+      '/images/paintings/abstracts-3.jpg',
+      '/images/paintings/abstracts-4.jpg',
     ],
-    description: 'Contemporary abstract works'
+    description: 'Abstract compositions and experimental forms'
   },
 ];
 
 export default function PaintingsPage() {
-  const [hoveredCategory, setHoveredCategory] = useState<string | null>(null);
+  const [hoveredSubcategory, setHoveredSubcategory] = useState<string | null>(null);
   const [hoverImageIndex, setHoverImageIndex] = useState(0);
 
   return (
@@ -79,64 +90,74 @@ export default function PaintingsPage() {
 
           {/* Page Title */}
           <div className="paintings-page-title-section">
-            <h1 className="paintings-page-title">
+            <motion.h1 
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.2 }}
+              className="paintings-page-title"
+            >
               ORIGINAL PAINTINGS
-            </h1>
-            <p className="paintings-page-description">
-              Explore our collection of hand-painted artworks across various themes and styles
-            </p>
+            </motion.h1>
+            <motion.p 
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.4 }}
+              className="paintings-page-description"
+            >
+              Explore our collection of unique hand-painted artworks
+            </motion.p>
           </div>
 
-          {/* Sub-Categories Grid */}
+          {/* Subcategories Grid */}
           <div className="paintings-subcategories-grid">
-            {subCategories.map((category, index) => (
+            {subcategories.map((subcategory, index) => (
               <motion.div
-                key={category.id}
+                key={subcategory.id}
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: index * 0.1 }}
                 className="paintings-subcategory-card"
                 onMouseEnter={() => {
-                  setHoveredCategory(category.id);
+                  setHoveredSubcategory(subcategory.id);
                   setHoverImageIndex(0);
                   // Start image rotation
                   const interval = setInterval(() => {
                     setHoverImageIndex(prev => 
-                      prev < category.hoverImages.length - 1 ? prev + 1 : 0
+                      prev < subcategory.hoverImages.length - 1 ? prev + 1 : 0
                     );
-                  }, 1000);
+                  }, 2000);
                   // Store interval for cleanup
-                  (category as any).interval = interval;
+                  subcategory.interval = interval;
                 }}
                 onMouseLeave={() => {
-                  setHoveredCategory(null);
+                  setHoveredSubcategory(null);
                   setHoverImageIndex(0);
                   // Clear interval
-                  if ((category as any).interval) {
-                    clearInterval((category as any).interval);
+                  if (subcategory.interval) {
+                    clearInterval(subcategory.interval);
                   }
                 }}
                 onClick={() => {
-                  window.location.href = `/artwork/paintings/${category.slug}`;
+                  window.location.href = `/artwork/paintings/${subcategory.slug}`;
                 }}
               >
                 {/* Image Container */}
                 <div className="paintings-subcategory-image-container">
                   <motion.img
-                    src={hoveredCategory === category.id 
-                      ? category.hoverImages[hoverImageIndex] 
-                      : category.mainImage
+                    src={hoveredSubcategory === subcategory.id 
+                      ? subcategory.hoverImages[hoverImageIndex] 
+                      : subcategory.mainImage
                     }
-                    alt={category.name}
+                    alt={subcategory.name}
                     className="paintings-subcategory-image"
                     animate={{
-                      scale: hoveredCategory === category.id ? 1.05 : 1
+                      scale: hoveredSubcategory === subcategory.id ? 1.05 : 1
                     }}
-                    transition={{ duration: 0.3 }}
+                    transition={{ duration: 0.5 }}
                   />
                   
                   {/* Hover Overlay */}
-                  {hoveredCategory === category.id && (
+                  {hoveredSubcategory === subcategory.id && (
                     <motion.div
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
@@ -150,13 +171,13 @@ export default function PaintingsPage() {
                   )}
                 </div>
 
-                {/* Category Name */}
+                {/* Subcategory Name */}
                 <div className="paintings-subcategory-content">
                   <h3 className="paintings-subcategory-name">
-                    {category.name}
+                    {subcategory.name}
                   </h3>
                   <p className="paintings-subcategory-description">
-                    {category.description}
+                    {subcategory.description}
                   </p>
                 </div>
               </motion.div>

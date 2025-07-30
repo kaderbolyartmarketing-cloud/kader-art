@@ -42,7 +42,6 @@ export default function PrintPortraitStudyIPage() {
         subcategory: "Portraits",
         current: "Portrait Study I - Print"
       }}
-      baseUrl="/artwork/prints/portraits"
     />
   );
 } 

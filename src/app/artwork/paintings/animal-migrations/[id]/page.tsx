@@ -1,5 +1,3 @@
-'use client';
-
 import ProductShow from '../../../../../components/product-show';
 
 // Sample product data for Migration Patterns I
@@ -25,7 +23,7 @@ interface PageProps {
 }
 
 export default async function AnimalMigrationsProductPage({ params }: PageProps) {
-  const { id } = await params;
+  await params; // Await params but don't use the id since we're using static data
 
   return (
     <ProductShow
@@ -36,7 +34,6 @@ export default async function AnimalMigrationsProductPage({ params }: PageProps)
         subcategory: "Animal Migrations",
         current: "Migration Patterns I"
       }}
-      baseUrl="/artwork/paintings/animal-migrations"
     />
   );
 } 

@@ -5,36 +5,47 @@ import { motion } from 'framer-motion';
 import Header from '../../../components/header';
 import Footer from '../../../components/footer';
 
-// Sub-category data for prints
-const subCategories = [
+// Subcategory interface with interval property
+interface Subcategory {
+  id: string;
+  name: string;
+  slug: string;
+  mainImage: string;
+  hoverImages: string[];
+  description: string;
+  interval?: NodeJS.Timeout;
+}
+
+// Subcategory data for prints
+const subcategories: Subcategory[] = [
   {
     id: 'animal-migrations',
     name: 'Animal Migrations',
     slug: 'animal-migrations',
-    mainImage: '/images/prints-animal-migrations.jpg',
+    mainImage: '/images/prints/animal-migrations-1.jpg',
     hoverImages: [
-      '/images/prints-animal-migrations-hover-1.jpg',
-      '/images/prints-animal-migrations-hover-2.jpg',
-      '/images/prints-animal-migrations-hover-3.jpg',
+      '/images/prints/animal-migrations-2.jpg',
+      '/images/prints/animal-migrations-3.jpg',
+      '/images/prints/animal-migrations-4.jpg',
     ],
-    description: 'Limited edition wildlife prints'
+    description: 'Limited edition prints of wildlife compositions'
   },
   {
     id: 'portraits',
     name: 'Portraits',
     slug: 'portraits',
-    mainImage: '/images/prints-portraits.jpg',
+    mainImage: '/images/prints/portraits-1.jpg',
     hoverImages: [
-      '/images/prints-portraits-hover-1.jpg',
-      '/images/prints-portraits-hover-2.jpg',
-      '/images/prints-portraits-hover-3.jpg',
+      '/images/prints/portraits-2.jpg',
+      '/images/prints/portraits-3.jpg',
+      '/images/prints/portraits-4.jpg',
     ],
-    description: 'Expressive portrait prints'
+    description: 'Reproductions of expressive portrait works'
   },
 ];
 
 export default function PrintsPage() {
-  const [hoveredCategory, setHoveredCategory] = useState<string | null>(null);
+  const [hoveredSubcategory, setHoveredSubcategory] = useState<string | null>(null);
   const [hoverImageIndex, setHoverImageIndex] = useState(0);
 
   return (
@@ -55,64 +66,74 @@ export default function PrintsPage() {
 
           {/* Page Title */}
           <div className="prints-page-title-section">
-            <h1 className="prints-page-title">
+            <motion.h1 
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.2 }}
+              className="prints-page-title"
+            >
               PRINTS
-            </h1>
-            <p className="prints-page-description">
+            </motion.h1>
+            <motion.p 
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.4 }}
+              className="prints-page-description"
+            >
               Discover our collection of limited edition prints and reproductions
-            </p>
+            </motion.p>
           </div>
 
-          {/* Sub-Categories Grid */}
+          {/* Subcategories Grid */}
           <div className="prints-subcategories-grid">
-            {subCategories.map((category, index) => (
+            {subcategories.map((subcategory, index) => (
               <motion.div
-                key={category.id}
+                key={subcategory.id}
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: index * 0.1 }}
                 className="prints-subcategory-card"
                 onMouseEnter={() => {
-                  setHoveredCategory(category.id);
+                  setHoveredSubcategory(subcategory.id);
                   setHoverImageIndex(0);
                   // Start image rotation
                   const interval = setInterval(() => {
                     setHoverImageIndex(prev => 
-                      prev < category.hoverImages.length - 1 ? prev + 1 : 0
+                      prev < subcategory.hoverImages.length - 1 ? prev + 1 : 0
                     );
-                  }, 1000);
+                  }, 2000);
                   // Store interval for cleanup
-                  (category as any).interval = interval;
+                  subcategory.interval = interval;
                 }}
                 onMouseLeave={() => {
-                  setHoveredCategory(null);
+                  setHoveredSubcategory(null);
                   setHoverImageIndex(0);
                   // Clear interval
-                  if ((category as any).interval) {
-                    clearInterval((category as any).interval);
+                  if (subcategory.interval) {
+                    clearInterval(subcategory.interval);
                   }
                 }}
                 onClick={() => {
-                  window.location.href = `/artwork/prints/${category.slug}`;
+                  window.location.href = `/artwork/prints/${subcategory.slug}`;
                 }}
               >
                 {/* Image Container */}
                 <div className="prints-subcategory-image-container">
                   <motion.img
-                    src={hoveredCategory === category.id 
-                      ? category.hoverImages[hoverImageIndex] 
-                      : category.mainImage
+                    src={hoveredSubcategory === subcategory.id 
+                      ? subcategory.hoverImages[hoverImageIndex] 
+                      : subcategory.mainImage
                     }
-                    alt={category.name}
+                    alt={subcategory.name}
                     className="prints-subcategory-image"
                     animate={{
-                      scale: hoveredCategory === category.id ? 1.05 : 1
+                      scale: hoveredSubcategory === subcategory.id ? 1.05 : 1
                     }}
-                    transition={{ duration: 0.3 }}
+                    transition={{ duration: 0.5 }}
                   />
                   
                   {/* Hover Overlay */}
-                  {hoveredCategory === category.id && (
+                  {hoveredSubcategory === subcategory.id && (
                     <motion.div
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
@@ -126,13 +147,13 @@ export default function PrintsPage() {
                   )}
                 </div>
 
-                {/* Category Name */}
+                {/* Subcategory Name */}
                 <div className="prints-subcategory-content">
                   <h3 className="prints-subcategory-name">
-                    {category.name}
+                    {subcategory.name}
                   </h3>
                   <p className="prints-subcategory-description">
-                    {category.description}
+                    {subcategory.description}
                   </p>
                 </div>
               </motion.div>

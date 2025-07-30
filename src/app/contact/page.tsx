@@ -201,7 +201,7 @@ export default function ContactPage() {
           >
             <h2 className="contact-form-title">Send us a Message</h2>
             <p className="contact-form-description">
-              Fill out the form below and we'll get back to you as soon as possible.
+              Fill out the form below and we&apos;ll get back to you as soon as possible.
             </p>
             
             {!isSubmitted ? (
@@ -323,7 +323,7 @@ export default function ContactPage() {
                 <div className="contact-success-icon">✅</div>
                 <h3 className="contact-success-title">Message Sent Successfully!</h3>
                 <p className="contact-success-message">
-                  Thank you for your message. We'll get back to you within 24-48 hours.
+                  Thank you for your message. We&apos;ll get back to you within 24-48 hours.
                 </p>
                 <p className="contact-success-note">
                   You will also receive a confirmation email shortly.

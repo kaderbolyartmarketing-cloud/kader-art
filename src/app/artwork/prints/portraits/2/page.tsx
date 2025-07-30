@@ -42,7 +42,6 @@ export default function PrintHumanSpiritPage() {
         subcategory: "Portraits",
         current: "Human Spirit - Print"
       }}
-      baseUrl="/artwork/prints/portraits"
     />
   );
 } 

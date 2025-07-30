@@ -5,8 +5,19 @@ import { motion } from 'framer-motion';
 import Header from '../../components/header';
 import Footer from '../../components/footer';
 
+// Category interface with interval property
+interface Category {
+  id: string;
+  name: string;
+  slug: string;
+  mainImage: string;
+  hoverImages: string[];
+  description: string;
+  interval?: NodeJS.Timeout;
+}
+
 // Category data with existing images as placeholders
-const categories = [
+const categories: Category[] = [
   {
     id: 'paintings',
     name: 'Original Paintings',
@@ -108,14 +119,14 @@ export default function ArtworkPage() {
                       );
                     }, 2000);
                     // Store interval for cleanup
-                    (category as any).interval = interval;
+                    category.interval = interval;
                   }}
                   onMouseLeave={() => {
                     setHoveredCategory(null);
                     setHoverImageIndex(0);
                     // Clear interval
-                    if ((category as any).interval) {
-                      clearInterval((category as any).interval);
+                    if (category.interval) {
+                      clearInterval(category.interval);
                     }
                   }}
                   onClick={() => {

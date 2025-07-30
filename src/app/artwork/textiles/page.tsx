@@ -104,8 +104,9 @@ export default function TextilesPage() {
       products={products}
       breadcrumbPath={{
         artwork: "Artwork",
-        paintings: "Textiles",
-        current: "Textiles"
+        category: "Textiles",
+        subcategory: "Woven Narrative",
+        current: "Woven Narrative I"
       }}
       baseUrl="/artwork/textiles"
     />

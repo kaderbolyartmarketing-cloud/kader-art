@@ -35,16 +35,14 @@ interface ProductShowProps {
   breadcrumbPath: {
     artwork: string;
     category: string;
-    subcategory?: string;
+    subcategory: string;
     current: string;
   };
-  baseUrl: string;
 }
 
-export default function ProductShow({ 
-  product, 
-  breadcrumbPath,
-  baseUrl 
+export default function ProductShow({
+  product,
+  breadcrumbPath
 }: ProductShowProps) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [selectedPrintOption, setSelectedPrintOption] = useState<'canvas' | 'paper' | null>(null);

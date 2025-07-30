@@ -42,7 +42,6 @@ export default function PrintWildlifeJourneyPage() {
         subcategory: "Animal Migrations",
         current: "Wildlife Journey - Print"
       }}
-      baseUrl="/artwork/prints/animal-migrations"
     />
   );
 } 

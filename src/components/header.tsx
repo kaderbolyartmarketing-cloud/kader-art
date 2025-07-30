@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Menu, X, ShoppingBag, Instagram, Facebook, Twitter } from 'lucide-react';
+import { Menu, X, ShoppingBag, Instagram, Facebook } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const navigationItems = [

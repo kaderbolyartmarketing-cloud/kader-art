@@ -30,7 +30,6 @@ export default function HumanSpiritPage() {
         subcategory: "Portraits",
         current: "Human Spirit"
       }}
-      baseUrl="/artwork/paintings/portraits"
     />
   );
 } 

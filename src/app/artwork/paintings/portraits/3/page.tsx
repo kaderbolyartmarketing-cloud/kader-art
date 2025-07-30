@@ -30,7 +30,6 @@ export default function CharacterStudyPage() {
         subcategory: "Portraits",
         current: "Character Study"
       }}
-      baseUrl="/artwork/paintings/portraits"
     />
   );
 } 

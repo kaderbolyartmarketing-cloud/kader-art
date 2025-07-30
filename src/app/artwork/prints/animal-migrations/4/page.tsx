@@ -42,7 +42,6 @@ export default function PrintHerdDynamicsPage() {
         subcategory: "Animal Migrations",
         current: "Herd Dynamics - Print"
       }}
-      baseUrl="/artwork/prints/animal-migrations"
     />
   );
 } 

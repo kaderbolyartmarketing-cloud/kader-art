@@ -30,7 +30,7 @@ export default function MigrationPatternsIPage() {
         subcategory: "Animal Migrations",
         current: "Migration Patterns I"
       }}
-      baseUrl="/artwork/paintings/animal-migrations"
+
     />
   );
 } 

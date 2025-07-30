@@ -30,7 +30,6 @@ export default function ExpressionSeriesPage() {
         subcategory: "Portraits",
         current: "Expression Series"
       }}
-      baseUrl="/artwork/paintings/portraits"
     />
   );
 } 

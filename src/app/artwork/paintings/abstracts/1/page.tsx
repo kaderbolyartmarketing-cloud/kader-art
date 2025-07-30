@@ -30,7 +30,6 @@ export default function AbstractHarmonyIPage() {
         subcategory: "Abstracts",
         current: "Abstract Harmony I"
       }}
-      baseUrl="/artwork/paintings/abstracts"
     />
   );
 } 

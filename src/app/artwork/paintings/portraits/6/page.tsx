@@ -30,7 +30,6 @@ export default function SoulPortraitPage() {
         subcategory: "Portraits",
         current: "Soul Portrait"
       }}
-      baseUrl="/artwork/paintings/portraits"
     />
   );
 } 

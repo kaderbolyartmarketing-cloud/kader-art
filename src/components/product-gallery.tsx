@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import Header from './header';
 import Footer from './footer';
 
+// Product interface with interval property
 interface Product {
   id: number;
   name: string;
@@ -15,26 +16,29 @@ interface Product {
   medium: string;
   year: string;
   description: string;
+  interval?: NodeJS.Timeout;
 }
 
+// ProductGallery props interface
 interface ProductGalleryProps {
   title: string;
   description: string;
   products: Product[];
   breadcrumbPath: {
     artwork: string;
-    paintings: string;
+    category: string;
+    subcategory: string;
     current: string;
   };
   baseUrl: string;
 }
 
-export default function ProductGallery({ 
-  title, 
-  description, 
-  products, 
+export default function ProductGallery({
+  title,
+  description,
+  products,
   breadcrumbPath,
-  baseUrl 
+  baseUrl
 }: ProductGalleryProps) {
   const [hoveredProduct, setHoveredProduct] = useState<number | null>(null);
   const [hoverImageIndex, setHoverImageIndex] = useState(0);
@@ -51,7 +55,7 @@ export default function ProductGallery({
             <nav className="animal-migrations-breadcrumb-nav">
               <a href="/artwork" className="animal-migrations-breadcrumb-link">{breadcrumbPath.artwork}</a>
               <span className="animal-migrations-breadcrumb-separator">/</span>
-              <a href="/artwork/paintings" className="animal-migrations-breadcrumb-link">{breadcrumbPath.paintings}</a>
+              <a href={`/artwork/${baseUrl.split('/')[2]}`} className="animal-migrations-breadcrumb-link">{breadcrumbPath.category}</a>
               <span className="animal-migrations-breadcrumb-separator">/</span>
               <span className="animal-migrations-breadcrumb-current">{breadcrumbPath.current}</span>
             </nav>
@@ -59,12 +63,22 @@ export default function ProductGallery({
 
           {/* Page Title */}
           <div className="animal-migrations-page-title-section">
-            <h1 className="animal-migrations-page-title">
+            <motion.h1 
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.2 }}
+              className="animal-migrations-page-title"
+            >
               {title}
-            </h1>
-            <p className="animal-migrations-page-description">
+            </motion.h1>
+            <motion.p 
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.4 }}
+              className="animal-migrations-page-description"
+            >
               {description}
-            </p>
+            </motion.p>
           </div>
 
           {/* Products Grid */}
@@ -84,16 +98,16 @@ export default function ProductGallery({
                     setHoverImageIndex(prev => 
                       prev < product.hoverImages.length - 1 ? prev + 1 : 0
                     );
-                  }, 1000);
+                  }, 2000);
                   // Store interval for cleanup
-                  (product as any).interval = interval;
+                  product.interval = interval;
                 }}
                 onMouseLeave={() => {
                   setHoveredProduct(null);
                   setHoverImageIndex(0);
                   // Clear interval
-                  if ((product as any).interval) {
-                    clearInterval((product as any).interval);
+                  if (product.interval) {
+                    clearInterval(product.interval);
                   }
                 }}
                 onClick={() => {
@@ -112,7 +126,7 @@ export default function ProductGallery({
                     animate={{
                       scale: hoveredProduct === product.id ? 1.05 : 1
                     }}
-                    transition={{ duration: 0.3 }}
+                    transition={{ duration: 0.5 }}
                   />
                   
                   {/* Hover Overlay */}

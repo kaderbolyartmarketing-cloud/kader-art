@@ -30,7 +30,6 @@ export default function MountainVistaPage() {
         subcategory: "Landscapes",
         current: "Mountain Vista"
       }}
-      baseUrl="/artwork/paintings/landscapes"
     />
   );
 } 

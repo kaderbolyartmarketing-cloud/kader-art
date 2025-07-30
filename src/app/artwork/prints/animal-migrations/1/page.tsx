@@ -42,7 +42,6 @@ export default function PrintMigrationPatternsIPage() {
         subcategory: "Animal Migrations",
         current: "Migration Patterns I - Print"
       }}
-      baseUrl="/artwork/prints/animal-migrations"
     />
   );
 } 
