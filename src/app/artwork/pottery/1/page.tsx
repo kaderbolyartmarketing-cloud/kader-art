@@ -27,6 +27,7 @@ export default function CeramicVesselIPage() {
       breadcrumbPath={{
         artwork: "Artwork",
         category: "Pottery",
+        subcategory: "Pottery",
         current: "Ceramic Vessel I"
       }}
       baseUrl="/artwork/pottery"

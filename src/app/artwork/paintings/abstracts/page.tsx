@@ -104,7 +104,8 @@ export default function AbstractsPage() {
       products={products}
       breadcrumbPath={{
         artwork: "Artwork",
-        paintings: "Original Paintings",
+        category: "Paintings",
+        subcategory: "Abstracts",
         current: "Abstracts"
       }}
       baseUrl="/artwork/paintings/abstracts"

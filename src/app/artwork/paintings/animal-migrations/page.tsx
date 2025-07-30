@@ -104,7 +104,8 @@ export default function AnimalMigrationsPage() {
       products={products}
       breadcrumbPath={{
         artwork: "Artwork",
-        paintings: "Original Paintings",
+        category: "Paintings",
+        subcategory: "Animal Migrations",
         current: "Animal Migrations"
       }}
       baseUrl="/artwork/paintings/animal-migrations"
