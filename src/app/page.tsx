@@ -117,7 +117,7 @@ export default function Home() {
               className="mt-12"
             >
               <a
-                href="#featured"
+                href="/artwork"
                 className="welcome-overlay-button"
               >
                 Explore Artwork
