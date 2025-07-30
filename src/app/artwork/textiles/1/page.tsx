@@ -27,7 +27,6 @@ export default function WovenNarrativeIPage() {
       breadcrumbPath={{
         artwork: "Artwork",
         category: "Textiles",
-        subcategory: "Textiles",
         current: "Woven Narrative I"
       }}
       baseUrl="/artwork/textiles"

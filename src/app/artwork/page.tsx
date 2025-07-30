@@ -57,16 +57,6 @@ const categories = [
   },
 ];
 
-interface Category {
-  id: string;
-  name: string;
-  slug: string;
-  mainImage: string;
-  hoverImages: string[];
-  description: string;
-  interval?: NodeJS.Timeout;
-}
-
 export default function ArtworkPage() {
   const [hoveredCategory, setHoveredCategory] = useState<string | null>(null);
   const [hoverImageIndex, setHoverImageIndex] = useState(0);
@@ -118,14 +108,14 @@ export default function ArtworkPage() {
                       );
                     }, 2000);
                     // Store interval for cleanup
-                    (category as Category).interval = interval;
+                    (category as any).interval = interval;
                   }}
                   onMouseLeave={() => {
                     setHoveredCategory(null);
                     setHoverImageIndex(0);
                     // Clear interval
-                    if ((category as Category).interval) {
-                      clearInterval((category as Category).interval);
+                    if ((category as any).interval) {
+                      clearInterval((category as any).interval);
                     }
                   }}
                   onClick={() => {

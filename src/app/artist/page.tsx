@@ -1,7 +1,6 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import Image from 'next/image';
 import Header from '../../components/header';
 import Footer from '../../components/footer';
 
@@ -122,13 +121,7 @@ export default function ArtistPage() {
             transition={{ duration: 1, delay: 0.5 }}
             className="artist-hero-image"
           >
-            <Image 
-              src="/images/profile.webp" 
-              alt="Kader Boly portrait" 
-              width={400}
-              height={500}
-              className="artist-hero-portrait"
-            />
+            <img src="/images/profile.webp" alt="Kader Boly portrait" />
           </motion.div>
         </div>
       </section>
@@ -152,13 +145,7 @@ export default function ArtistPage() {
                   <p className="artist-story-paragraph">{section.content}</p>
                 </div>
                 <div className="artist-story-image">
-                  <Image 
-                    src={section.image} 
-                    alt={section.imageAlt} 
-                    width={600}
-                    height={400}
-                    className="artist-story-img"
-                  />
+                  <img src={section.image} alt={section.imageAlt} />
                 </div>
               </div>
             </motion.div>
@@ -197,13 +184,7 @@ export default function ArtistPage() {
                 viewport={{ once: true }}
                 className="artist-studio-image"
               >
-                <Image 
-                  src={`/images/studio-${num}.jpg`} 
-                  alt={`Studio view ${num}`} 
-                  width={300}
-                  height={225}
-                  className="artist-studio-img"
-                />
+                <img src={`/images/studio-${num}.jpg`} alt={`Studio view ${num}`} />
               </motion.div>
             ))}
           </div>

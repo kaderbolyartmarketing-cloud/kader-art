@@ -23,23 +23,18 @@ interface ProductGalleryProps {
   products: Product[];
   breadcrumbPath: {
     artwork: string;
-    category: string;
-    subcategory: string;
+    paintings: string;
     current: string;
   };
   baseUrl: string;
 }
 
-interface ProductWithInterval extends Product {
-  interval?: NodeJS.Timeout;
-}
-
-export default function ProductGallery({
-  title,
-  description,
-  products,
+export default function ProductGallery({ 
+  title, 
+  description, 
+  products, 
   breadcrumbPath,
-  baseUrl
+  baseUrl 
 }: ProductGalleryProps) {
   const [hoveredProduct, setHoveredProduct] = useState<number | null>(null);
   const [hoverImageIndex, setHoverImageIndex] = useState(0);
@@ -56,7 +51,7 @@ export default function ProductGallery({
             <nav className="animal-migrations-breadcrumb-nav">
               <a href="/artwork" className="animal-migrations-breadcrumb-link">{breadcrumbPath.artwork}</a>
               <span className="animal-migrations-breadcrumb-separator">/</span>
-              <a href={`/artwork/${breadcrumbPath.category.toLowerCase()}`} className="animal-migrations-breadcrumb-link">{breadcrumbPath.category}</a>
+              <a href="/artwork/paintings" className="animal-migrations-breadcrumb-link">{breadcrumbPath.paintings}</a>
               <span className="animal-migrations-breadcrumb-separator">/</span>
               <span className="animal-migrations-breadcrumb-current">{breadcrumbPath.current}</span>
             </nav>
@@ -64,22 +59,12 @@ export default function ProductGallery({
 
           {/* Page Title */}
           <div className="animal-migrations-page-title-section">
-            <motion.h1 
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.2 }}
-              className="animal-migrations-page-title"
-            >
+            <h1 className="animal-migrations-page-title">
               {title}
-            </motion.h1>
-            <motion.p 
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.4 }}
-              className="animal-migrations-page-description"
-            >
+            </h1>
+            <p className="animal-migrations-page-description">
               {description}
-            </motion.p>
+            </p>
           </div>
 
           {/* Products Grid */}
@@ -99,16 +84,16 @@ export default function ProductGallery({
                     setHoverImageIndex(prev => 
                       prev < product.hoverImages.length - 1 ? prev + 1 : 0
                     );
-                  }, 2000);
+                  }, 1000);
                   // Store interval for cleanup
-                  (product as ProductWithInterval).interval = interval;
+                  (product as any).interval = interval;
                 }}
                 onMouseLeave={() => {
                   setHoveredProduct(null);
                   setHoverImageIndex(0);
                   // Clear interval
-                  if ((product as ProductWithInterval).interval) {
-                    clearInterval((product as ProductWithInterval).interval);
+                  if ((product as any).interval) {
+                    clearInterval((product as any).interval);
                   }
                 }}
                 onClick={() => {
@@ -127,7 +112,7 @@ export default function ProductGallery({
                     animate={{
                       scale: hoveredProduct === product.id ? 1.05 : 1
                     }}
-                    transition={{ duration: 0.5 }}
+                    transition={{ duration: 0.3 }}
                   />
                   
                   {/* Hover Overlay */}
@@ -145,7 +130,7 @@ export default function ProductGallery({
                   )}
                 </div>
 
-                {/* Product Content */}
+                {/* Product Info */}
                 <div className="animal-migrations-product-content">
                   <h3 className="animal-migrations-product-name">
                     {product.name}

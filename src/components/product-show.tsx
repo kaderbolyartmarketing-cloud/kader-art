@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import Image from 'next/image';
 import Header from './header';
 import Footer from './footer';
 
@@ -16,7 +15,7 @@ interface Product {
   medium: string;
   year: string;
   description: string;
-  isPrint: boolean;
+  isPrint?: boolean;
   printOptions?: {
     canvas: {
       fullFrame: string[];
@@ -36,15 +35,16 @@ interface ProductShowProps {
   breadcrumbPath: {
     artwork: string;
     category: string;
-    subcategory: string;
+    subcategory?: string;
     current: string;
   };
   baseUrl: string;
 }
 
-export default function ProductShow({
-  product,
-  breadcrumbPath
+export default function ProductShow({ 
+  product, 
+  breadcrumbPath,
+  baseUrl 
 }: ProductShowProps) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [selectedPrintOption, setSelectedPrintOption] = useState<'canvas' | 'paper' | null>(null);
@@ -52,52 +52,40 @@ export default function ProductShow({
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
   const [currentPrice, setCurrentPrice] = useState(product.price);
 
+  const allImages = [product.mainImage, ...product.hoverImages];
+  
   const handlePrintOptionSelect = (option: 'canvas' | 'paper') => {
     setSelectedPrintOption(option);
     setSelectedFrameType(null);
     setSelectedSize(null);
-    updatePrice(option, null, null);
+    // Update price based on selection
+    const basePrice = parseInt(product.price.replace('$', '').replace(',', ''));
+    const newPrice = option === 'canvas' ? basePrice * 1.2 : basePrice;
+    setCurrentPrice(`$${newPrice}`);
   };
 
   const handleFrameTypeSelect = (frameType: 'fullFrame' | 'scrollFrame' | 'noFrame') => {
     setSelectedFrameType(frameType);
     setSelectedSize(null);
-    updatePrice(selectedPrintOption, frameType, null);
+    // Update price based on frame type
+    const basePrice = parseInt(currentPrice.replace('$', '').replace(',', ''));
+    let newPrice = basePrice;
+    if (frameType === 'fullFrame') newPrice *= 1.3;
+    else if (frameType === 'scrollFrame') newPrice *= 1.1;
+    setCurrentPrice(`$${Math.round(newPrice)}`);
   };
 
   const handleSizeSelect = (size: string) => {
     setSelectedSize(size);
-    updatePrice(selectedPrintOption, selectedFrameType, size);
-  };
-
-  const updatePrice = (printOption: 'canvas' | 'paper' | null, frameType: 'fullFrame' | 'scrollFrame' | 'noFrame' | null, size: string | null) => {
-    if (!printOption || !frameType || !size) return;
-
-    let basePrice = 200; // Base price for prints
-    let multiplier = 1;
-
-    // Material multiplier
-    if (printOption === 'canvas') multiplier *= 1.2;
-    if (printOption === 'paper') multiplier *= 1.0;
-
-    // Frame type multiplier
-    if (frameType === 'fullFrame') multiplier *= 1.3;
-    if (frameType === 'scrollFrame') multiplier *= 1.1;
-    if (frameType === 'noFrame') multiplier *= 1.0;
-
-    // Size multiplier (simplified)
-    if (size.includes('Large')) multiplier *= 1.4;
-    else if (size.includes('Medium')) multiplier *= 1.2;
-    else if (size.includes('Small')) multiplier *= 1.0;
-    else if (size.includes('Extra Large')) multiplier *= 1.6;
-
-    const newPrice = Math.round(basePrice * multiplier);
-    setCurrentPrice(`$${newPrice}`);
+    // Final price adjustment based on size
+    const basePrice = parseInt(currentPrice.replace('$', '').replace(',', ''));
+    const sizeMultiplier = size.includes('Large') ? 1.4 : size.includes('Medium') ? 1.2 : 1;
+    setCurrentPrice(`$${Math.round(basePrice * sizeMultiplier)}`);
   };
 
   const getAvailableSizes = () => {
-    if (!selectedPrintOption || !selectedFrameType || !product.printOptions) return [];
-    return product.printOptions[selectedPrintOption][selectedFrameType] || [];
+    if (!selectedPrintOption || !selectedFrameType) return [];
+    return product.printOptions?.[selectedPrintOption]?.[selectedFrameType] || [];
   };
 
   return (
@@ -113,8 +101,12 @@ export default function ProductShow({
               <a href="/artwork" className="animal-migrations-breadcrumb-link">{breadcrumbPath.artwork}</a>
               <span className="animal-migrations-breadcrumb-separator">/</span>
               <a href={`/artwork/${breadcrumbPath.category.toLowerCase()}`} className="animal-migrations-breadcrumb-link">{breadcrumbPath.category}</a>
-              <span className="animal-migrations-breadcrumb-separator">/</span>
-              <a href={`/artwork/${breadcrumbPath.category.toLowerCase()}/${breadcrumbPath.subcategory.toLowerCase()}`} className="animal-migrations-breadcrumb-link">{breadcrumbPath.subcategory}</a>
+              {breadcrumbPath.subcategory && (
+                <>
+                  <span className="animal-migrations-breadcrumb-separator">/</span>
+                  <a href={`/artwork/${breadcrumbPath.category.toLowerCase()}/${breadcrumbPath.subcategory}`} className="animal-migrations-breadcrumb-link">{breadcrumbPath.subcategory}</a>
+                </>
+              )}
               <span className="animal-migrations-breadcrumb-separator">/</span>
               <span className="animal-migrations-breadcrumb-current">{breadcrumbPath.current}</span>
             </nav>
@@ -125,57 +117,54 @@ export default function ProductShow({
             {/* Image Gallery */}
             <div className="product-show-gallery">
               <div className="product-show-main-image">
-                <Image 
-                  src={product.hoverImages[currentImageIndex] || product.mainImage}
+                <motion.img
+                  key={currentImageIndex}
+                  src={allImages[currentImageIndex]}
                   alt={product.name}
-                  width={600}
-                  height={750}
                   className="product-show-image"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.5 }}
                 />
               </div>
               
-              {/* Thumbnails */}
+              {/* Thumbnail Navigation */}
               <div className="product-show-thumbnails">
-                {product.hoverImages.map((image, index) => (
-                  <div
+                {allImages.map((image, index) => (
+                  <button
                     key={index}
-                    className={`product-show-thumbnail ${index === currentImageIndex ? 'active' : ''}`}
                     onClick={() => setCurrentImageIndex(index)}
+                    className={`product-show-thumbnail ${currentImageIndex === index ? 'active' : ''}`}
                   >
-                    <Image 
-                      src={image} 
-                      alt={`${product.name} view ${index + 1}`}
-                      width={64}
-                      height={64}
-                    />
-                  </div>
+                    <img src={image} alt={`${product.name} view ${index + 1}`} />
+                  </button>
                 ))}
               </div>
             </div>
 
-            {/* Product Info */}
+            {/* Product Information */}
             <div className="product-show-info">
               <h1 className="product-show-title">{product.name}</h1>
               
-              {/* Print Options (only for prints) */}
-              {product.isPrint && product.printOptions && (
+              {/* Print Configuration Options */}
+              {product.isPrint && (
                 <div className="product-show-print-options">
-                  <h2 className="product-show-section-title">Print Options</h2>
+                  <h3 className="product-show-section-title">Print Options</h3>
                   
                   {/* Material Selection */}
                   <div className="product-show-option-group">
-                    <h3 className="product-show-option-title">Material</h3>
+                    <h4 className="product-show-option-title">Material</h4>
                     <div className="product-show-option-buttons">
                       <button
-                        className={`product-show-option-button ${selectedPrintOption === 'canvas' ? 'selected' : ''}`}
                         onClick={() => handlePrintOptionSelect('canvas')}
+                        className={`product-show-option-button ${selectedPrintOption === 'canvas' ? 'selected' : ''}`}
                       >
-                        <span className="product-show-option-icon">🎨</span>
+                        <span className="product-show-option-icon">🖼️</span>
                         Canvas
                       </button>
                       <button
-                        className={`product-show-option-button ${selectedPrintOption === 'paper' ? 'selected' : ''}`}
                         onClick={() => handlePrintOptionSelect('paper')}
+                        className={`product-show-option-button ${selectedPrintOption === 'paper' ? 'selected' : ''}`}
                       >
                         <span className="product-show-option-icon">📄</span>
                         Paper
@@ -190,26 +179,30 @@ export default function ProductShow({
                         initial={{ opacity: 0, height: 0 }}
                         animate={{ opacity: 1, height: 'auto' }}
                         exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.3 }}
                         className="product-show-option-group"
                       >
-                        <h3 className="product-show-option-title">Frame Type</h3>
+                        <h4 className="product-show-option-title">Frame Type</h4>
                         <div className="product-show-option-buttons">
                           <button
-                            className={`product-show-option-button ${selectedFrameType === 'fullFrame' ? 'selected' : ''}`}
                             onClick={() => handleFrameTypeSelect('fullFrame')}
+                            className={`product-show-option-button ${selectedFrameType === 'fullFrame' ? 'selected' : ''}`}
                           >
+                            <span className="product-show-option-icon">🖼️</span>
                             Full Frame
                           </button>
                           <button
-                            className={`product-show-option-button ${selectedFrameType === 'scrollFrame' ? 'selected' : ''}`}
                             onClick={() => handleFrameTypeSelect('scrollFrame')}
+                            className={`product-show-option-button ${selectedFrameType === 'scrollFrame' ? 'selected' : ''}`}
                           >
+                            <span className="product-show-option-icon">📜</span>
                             Scroll Frame
                           </button>
                           <button
-                            className={`product-show-option-button ${selectedFrameType === 'noFrame' ? 'selected' : ''}`}
                             onClick={() => handleFrameTypeSelect('noFrame')}
+                            className={`product-show-option-button ${selectedFrameType === 'noFrame' ? 'selected' : ''}`}
                           >
+                            <span className="product-show-option-icon">🖼️</span>
                             No Frame
                           </button>
                         </div>
@@ -224,15 +217,16 @@ export default function ProductShow({
                         initial={{ opacity: 0, height: 0 }}
                         animate={{ opacity: 1, height: 'auto' }}
                         exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.3 }}
                         className="product-show-option-group"
                       >
-                        <h3 className="product-show-option-title">Size</h3>
+                        <h4 className="product-show-option-title">Size</h4>
                         <div className="product-show-option-buttons">
                           {getAvailableSizes().map((size) => (
                             <button
                               key={size}
-                              className={`product-show-option-button ${selectedSize === size ? 'selected' : ''}`}
                               onClick={() => handleSizeSelect(size)}
+                              className={`product-show-option-button ${selectedSize === size ? 'selected' : ''}`}
                             >
                               {size}
                             </button>
@@ -246,7 +240,6 @@ export default function ProductShow({
 
               {/* Product Details */}
               <div className="product-show-details">
-                <h2 className="product-show-section-title">Details</h2>
                 <div className="product-show-detail-row">
                   <span className="product-show-detail-label">Dimensions:</span>
                   <span className="product-show-detail-value">{product.dimensions}</span>
@@ -263,11 +256,11 @@ export default function ProductShow({
 
               {/* Description */}
               <div className="product-show-description">
-                <h2 className="product-show-section-title">Description</h2>
+                <h3 className="product-show-section-title">Description</h3>
                 <p>{product.description}</p>
               </div>
 
-              {/* Purchase Section */}
+              {/* Price and Purchase */}
               <div className="product-show-purchase">
                 <div className="product-show-price">
                   <span className="product-show-price-label">Price:</span>

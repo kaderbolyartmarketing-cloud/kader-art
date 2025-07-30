@@ -2348,43 +2348,925 @@ main {
   }
 }
 
-/* Artist Page Image Styles */
-.artist-hero-portrait {
+/* Studio Tour Page Styles */
+.studio-tour-page {
+  min-height: 100vh;
+  background: white;
+}
+
+/* Studio Tour Hero Section */
+.studio-tour-hero {
+  padding-top: 120px;
+  padding-bottom: 6rem;
+  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+}
+
+.studio-tour-hero-content {
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4rem;
+  align-items: center;
+}
+
+.studio-tour-hero-text {
+  text-align: center;
+}
+
+.studio-tour-hero-title {
+  font-size: 4rem;
+  font-weight: 300;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #111827;
+  margin-bottom: 2rem;
+  letter-spacing: 0.1em;
+  line-height: 1.1;
+}
+
+.studio-tour-hero-subtitle {
+  font-size: 1.5rem;
+  color: #6b7280;
+  font-weight: 400;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  margin-bottom: 2rem;
+  letter-spacing: 0.05em;
+}
+
+.studio-tour-hero-description {
+  font-size: 1.125rem;
+  line-height: 1.8;
+  color: #374151;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  font-weight: 300;
+  max-width: 48rem;
+  margin: 0 auto;
+}
+
+.studio-tour-hero-image {
+  display: flex;
+  justify-content: center;
+}
+
+.studio-tour-hero-image img {
   width: 100%;
-  max-width: 24rem;
+  max-width: 32rem;
   height: auto;
   border-radius: 1rem;
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
 }
 
-.artist-story-img {
-  width: 100%;
-  height: auto;
+/* Studio Tour Highlights Section */
+.studio-tour-highlights {
+  padding: 6rem 0;
+  background: white;
+}
+
+.studio-tour-highlights-container {
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.studio-tour-highlights-title {
+  font-size: 3rem;
+  font-weight: 300;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #111827;
+  text-align: center;
+  margin-bottom: 4rem;
+  letter-spacing: 0.05em;
+}
+
+.studio-tour-highlights-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2rem;
+}
+
+.studio-tour-highlight-card {
+  padding: 2rem;
+  background: #f9fafb;
+  border-radius: 0.5rem;
+  border: 1px solid #e5e7eb;
+  text-align: center;
+  transition: all 0.3s ease;
+}
+
+.studio-tour-highlight-card:hover {
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+  transform: translateY(-2px);
+}
+
+.studio-tour-highlight-icon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+}
+
+.studio-tour-highlight-title {
+  font-size: 1.25rem;
+  font-weight: 500;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #111827;
+  margin-bottom: 1rem;
+  letter-spacing: 0.05em;
+}
+
+.studio-tour-highlight-description {
+  font-size: 1rem;
+  line-height: 1.6;
+  color: #6b7280;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  font-weight: 300;
+}
+
+/* Studio Tour Booking Section */
+.studio-tour-booking {
+  padding: 6rem 0;
+  background: #f9fafb;
+}
+
+.studio-tour-booking-container {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.studio-tour-booking-content {
+  background: white;
+  border-radius: 1rem;
+  padding: 3rem;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+}
+
+.studio-tour-booking-title {
+  font-size: 2.5rem;
+  font-weight: 300;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #111827;
+  text-align: center;
+  margin-bottom: 1rem;
+  letter-spacing: 0.05em;
+}
+
+.studio-tour-booking-description {
+  font-size: 1.125rem;
+  color: #6b7280;
+  text-align: center;
+  font-weight: 300;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  margin-bottom: 3rem;
+  line-height: 1.6;
+}
+
+/* Studio Tour Info */
+.studio-tour-info {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  margin-bottom: 3rem;
+  padding: 2rem;
+  background: #f9fafb;
+  border-radius: 0.5rem;
+  border: 1px solid #e5e7eb;
+}
+
+.studio-tour-info-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.studio-tour-info-item:last-child {
+  border-bottom: none;
+}
+
+.studio-tour-info-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #374151;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  letter-spacing: 0.05em;
+}
+
+.studio-tour-info-value {
+  font-size: 0.875rem;
+  color: #111827;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  font-weight: 400;
+}
+
+/* Studio Tour Form */
+.studio-tour-form {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.studio-tour-form-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+}
+
+.studio-tour-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.studio-tour-form-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #374151;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  letter-spacing: 0.05em;
+}
+
+.studio-tour-form-input,
+.studio-tour-form-select,
+.studio-tour-form-textarea {
+  padding: 0.75rem 1rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.375rem;
+  font-size: 1rem;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  transition: all 0.3s ease;
+  background: white;
+}
+
+.studio-tour-form-input:focus,
+.studio-tour-form-select:focus,
+.studio-tour-form-textarea:focus {
+  outline: none;
+  border-color: #111827;
+  box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.1);
+}
+
+.studio-tour-form-select:disabled {
+  background: #f3f4f6;
+  color: #9ca3af;
+  cursor: not-allowed;
+}
+
+.studio-tour-form-textarea {
+  resize: vertical;
+  min-height: 6rem;
+}
+
+.studio-tour-form-submit {
+  display: flex;
+  justify-content: center;
+  margin-top: 1rem;
+}
+
+.studio-tour-form-button {
+  padding: 1rem 2.5rem;
+  background: #111827;
+  color: white;
+  border: none;
+  border-radius: 0.375rem;
+  font-size: 1rem;
+  font-weight: 600;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.studio-tour-form-button:hover:not(:disabled) {
+  background: #1f2937;
+  transform: translateY(-1px);
+}
+
+.studio-tour-form-button:disabled {
+  background: #9ca3af;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Studio Tour Success */
+.studio-tour-success {
+  text-align: center;
+  padding: 3rem;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 0.5rem;
+}
+
+.studio-tour-success-icon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+}
+
+.studio-tour-success-title {
+  font-size: 1.5rem;
+  font-weight: 500;
+  color: #166534;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  margin-bottom: 1rem;
+  letter-spacing: 0.05em;
+}
+
+.studio-tour-success-message {
+  font-size: 1rem;
+  color: #166534;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  margin-bottom: 1rem;
+  line-height: 1.6;
+}
+
+.studio-tour-success-note {
+  font-size: 0.875rem;
+  color: #059669;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  font-style: italic;
+}
+
+/* Studio Tour Gallery */
+.studio-tour-gallery {
+  padding: 6rem 0;
+  background: white;
+}
+
+.studio-tour-gallery-container {
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.studio-tour-gallery-title {
+  font-size: 3rem;
+  font-weight: 300;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #111827;
+  text-align: center;
+  margin-bottom: 4rem;
+  letter-spacing: 0.05em;
+}
+
+.studio-tour-gallery-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2rem;
+}
+
+.studio-tour-gallery-image {
+  aspect-ratio: 16/9;
+  overflow: hidden;
   border-radius: 0.5rem;
   box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
 }
 
-.artist-studio-img {
+.studio-tour-gallery-image img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   transition: transform 0.3s ease;
 }
 
-.artist-studio-img:hover {
+.studio-tour-gallery-image:hover img {
   transform: scale(1.05);
 }
 
-/* Product Show Image Styles */
-.product-show-image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: all 0.5s ease;
+/* Responsive Studio Tour Page */
+@media (min-width: 768px) {
+  .studio-tour-hero-content {
+    grid-template-columns: 1fr 1fr;
+    gap: 6rem;
+  }
+  
+  .studio-tour-hero-text {
+    text-align: left;
+  }
+  
+  .studio-tour-hero-title {
+    font-size: 5rem;
+  }
+  
+  .studio-tour-hero-subtitle {
+    font-size: 1.75rem;
+  }
+  
+  .studio-tour-hero-description {
+    font-size: 1.25rem;
+  }
+  
+  .studio-tour-highlights-title {
+    font-size: 3.5rem;
+  }
+  
+  .studio-tour-highlights-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .studio-tour-booking-title {
+    font-size: 3rem;
+  }
+  
+  .studio-tour-booking-description {
+    font-size: 1.25rem;
+  }
+  
+  .studio-tour-info {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .studio-tour-form-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .studio-tour-gallery-title {
+    font-size: 3.5rem;
+  }
+  
+  .studio-tour-gallery-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
 }
 
-.product-show-thumbnail img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+@media (min-width: 1024px) {
+  .studio-tour-hero-title {
+    font-size: 6rem;
+  }
+  
+  .studio-tour-hero-subtitle {
+    font-size: 2rem;
+  }
+  
+  .studio-tour-hero-description {
+    font-size: 1.375rem;
+  }
+  
+  .studio-tour-highlights-title {
+    font-size: 4rem;
+  }
+  
+  .studio-tour-highlights-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  
+  .studio-tour-booking-title {
+    font-size: 3.5rem;
+  }
+  
+  .studio-tour-booking-description {
+    font-size: 1.375rem;
+  }
+  
+  .studio-tour-gallery-title {
+    font-size: 4rem;
+  }
+}
+
+/* Contact Page Styles */
+.contact-page {
+  min-height: 100vh;
+  background: white;
+}
+
+/* Contact Hero Section */
+.contact-hero {
+  padding-top: 120px;
+  padding-bottom: 6rem;
+  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+}
+
+.contact-hero-content {
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+  text-align: center;
+}
+
+.contact-hero-text {
+  max-width: 64rem;
+  margin: 0 auto;
+}
+
+.contact-hero-title {
+  font-size: 4rem;
+  font-weight: 300;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #111827;
+  margin-bottom: 2rem;
+  letter-spacing: 0.1em;
+  line-height: 1.1;
+}
+
+.contact-hero-subtitle {
+  font-size: 1.5rem;
+  color: #6b7280;
+  font-weight: 400;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  margin-bottom: 2rem;
+  letter-spacing: 0.05em;
+}
+
+.contact-hero-description {
+  font-size: 1.125rem;
+  line-height: 1.8;
+  color: #374151;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  font-weight: 300;
+  max-width: 48rem;
+  margin: 0 auto;
+}
+
+/* Contact Form Section */
+.contact-form-section {
+  padding: 6rem 0;
+  background: white;
+}
+
+.contact-form-container {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.contact-form-content {
+  background: #f9fafb;
+  border-radius: 1rem;
+  padding: 3rem;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+}
+
+.contact-form-title {
+  font-size: 2.5rem;
+  font-weight: 300;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #111827;
+  text-align: center;
+  margin-bottom: 1rem;
+  letter-spacing: 0.05em;
+}
+
+.contact-form-description {
+  font-size: 1.125rem;
+  color: #6b7280;
+  text-align: center;
+  font-weight: 300;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  margin-bottom: 3rem;
+  line-height: 1.6;
+}
+
+/* Contact Form */
+.contact-form {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.contact-form-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+}
+
+.contact-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.contact-form-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #374151;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  letter-spacing: 0.05em;
+}
+
+.contact-form-input,
+.contact-form-select,
+.contact-form-textarea {
+  padding: 0.75rem 1rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.375rem;
+  font-size: 1rem;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  transition: all 0.3s ease;
+  background: white;
+}
+
+.contact-form-input:focus,
+.contact-form-select:focus,
+.contact-form-textarea:focus {
+  outline: none;
+  border-color: #111827;
+  box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.1);
+}
+
+.contact-form-input-error {
+  border-color: #dc2626;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
+}
+
+.contact-form-error {
+  font-size: 0.875rem;
+  color: #dc2626;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  margin-top: 0.25rem;
+}
+
+.contact-form-textarea {
+  resize: vertical;
+  min-height: 8rem;
+}
+
+.contact-form-submit {
+  display: flex;
+  justify-content: center;
+  margin-top: 1rem;
+}
+
+.contact-form-button {
+  padding: 1rem 2.5rem;
+  background: #111827;
+  color: white;
+  border: none;
+  border-radius: 0.375rem;
+  font-size: 1rem;
+  font-weight: 600;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.contact-form-button:hover:not(:disabled) {
+  background: #1f2937;
+  transform: translateY(-1px);
+}
+
+.contact-form-button:disabled {
+  background: #9ca3af;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Contact Success */
+.contact-success {
+  text-align: center;
+  padding: 3rem;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 0.5rem;
+}
+
+.contact-success-icon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+}
+
+.contact-success-title {
+  font-size: 1.5rem;
+  font-weight: 500;
+  color: #166534;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  margin-bottom: 1rem;
+  letter-spacing: 0.05em;
+}
+
+.contact-success-message {
+  font-size: 1rem;
+  color: #166534;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  margin-bottom: 1rem;
+  line-height: 1.6;
+}
+
+.contact-success-note {
+  font-size: 0.875rem;
+  color: #059669;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  font-style: italic;
+}
+
+/* Contact FAQ Section */
+.contact-faq {
+  padding: 6rem 0;
+  background: #f9fafb;
+}
+
+.contact-faq-container {
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.contact-faq-title {
+  font-size: 3rem;
+  font-weight: 300;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #111827;
+  text-align: center;
+  margin-bottom: 4rem;
+  letter-spacing: 0.05em;
+}
+
+.contact-faq-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2rem;
+}
+
+.contact-faq-item {
+  padding: 2rem;
+  background: white;
+  border-radius: 0.5rem;
+  border: 1px solid #e5e7eb;
+  transition: all 0.3s ease;
+}
+
+.contact-faq-item:hover {
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+  transform: translateY(-2px);
+}
+
+.contact-faq-question {
+  font-size: 1.25rem;
+  font-weight: 500;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #111827;
+  margin-bottom: 1rem;
+  letter-spacing: 0.05em;
+}
+
+.contact-faq-answer {
+  font-size: 1rem;
+  line-height: 1.6;
+  color: #6b7280;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  font-weight: 300;
+}
+
+/* Contact Direct Section */
+.contact-direct {
+  padding: 6rem 0;
+  background: white;
+}
+
+.contact-direct-container {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.contact-direct-content {
+  text-align: center;
+  background: #f9fafb;
+  border-radius: 1rem;
+  padding: 3rem;
+  border: 1px solid #e5e7eb;
+}
+
+.contact-direct-title {
+  font-size: 2.5rem;
+  font-weight: 300;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #111827;
+  margin-bottom: 1rem;
+  letter-spacing: 0.05em;
+}
+
+.contact-direct-description {
+  font-size: 1.125rem;
+  color: #6b7280;
+  font-weight: 300;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  margin-bottom: 2rem;
+  line-height: 1.6;
+}
+
+.contact-direct-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  align-items: center;
+}
+
+.contact-direct-item {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.contact-direct-label {
+  font-size: 1rem;
+  font-weight: 500;
+  color: #374151;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  letter-spacing: 0.05em;
+}
+
+.contact-direct-link {
+  font-size: 1rem;
+  color: #111827;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  text-decoration: underline;
+  transition: color 0.2s ease;
+}
+
+.contact-direct-link:hover {
+  color: #6b7280;
+}
+
+.contact-direct-text {
+  font-size: 1rem;
+  color: #111827;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+}
+
+/* Responsive Contact Page */
+@media (min-width: 768px) {
+  .contact-hero-title {
+    font-size: 5rem;
+  }
+  
+  .contact-hero-subtitle {
+    font-size: 1.75rem;
+  }
+  
+  .contact-hero-description {
+    font-size: 1.25rem;
+  }
+  
+  .contact-form-title {
+    font-size: 3rem;
+  }
+  
+  .contact-form-description {
+    font-size: 1.25rem;
+  }
+  
+  .contact-form-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .contact-faq-title {
+    font-size: 3.5rem;
+  }
+  
+  .contact-faq-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .contact-direct-title {
+    font-size: 3rem;
+  }
+  
+  .contact-direct-description {
+    font-size: 1.25rem;
+  }
+  
+  .contact-direct-info {
+    flex-direction: row;
+    justify-content: center;
+  }
+}
+
+@media (min-width: 1024px) {
+  .contact-hero-title {
+    font-size: 6rem;
+  }
+  
+  .contact-hero-subtitle {
+    font-size: 2rem;
+  }
+  
+  .contact-hero-description {
+    font-size: 1.375rem;
+  }
+  
+  .contact-form-title {
+    font-size: 3.5rem;
+  }
+  
+  .contact-form-description {
+    font-size: 1.375rem;
+  }
+  
+  .contact-faq-title {
+    font-size: 4rem;
+  }
+  
+  .contact-faq-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .contact-direct-title {
+    font-size: 3.5rem;
+  }
+  
+  .contact-direct-description {
+    font-size: 1.375rem;
+  }
 }

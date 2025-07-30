@@ -104,8 +104,7 @@ export default function PotteryPage() {
       products={products}
       breadcrumbPath={{
         artwork: "Artwork",
-        category: "Pottery",
-        subcategory: "Pottery",
+        paintings: "Pottery",
         current: "Pottery"
       }}
       baseUrl="/artwork/pottery"
