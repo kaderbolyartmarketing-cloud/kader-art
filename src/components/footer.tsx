@@ -21,7 +21,7 @@ export default function Footer() {
                   src="/images/KB-white-new.png" 
                   alt="KBA Logo" 
                   width={200}
-                  height={80}
+                  height={100}
                   className="footer-logo-image"
                 />
               </div>
