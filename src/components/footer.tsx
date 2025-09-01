@@ -18,7 +18,7 @@ export default function Footer() {
             <div className="mb-8">
               <div className="footer-logo-container">
                 <Image 
-                  src="/images/KBA logo.jpeg" 
+                  src="/images/KB-white-new.png" 
                   alt="KBA Logo" 
                   width={200}
                   height={80}
