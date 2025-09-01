@@ -42,14 +42,14 @@ export default function PrivacyPolicyPage() {
             >
               <h2>Introduction and Overview</h2>
               <p>
-                Kader Boly Art, LLC ("we", "us" or "our") is a Georgia, USA domestic limited liability company, 
+                Kader Boly Art, LLC (&quot;we&quot;, &quot;us&quot; or &quot;our&quot;) is a Georgia, USA domestic limited liability company, 
                 located at 3535 South Fulton Ave, Unit 101 B Hapeville, GA 30354, USA, Georgia Corporations Division 
                 Control No. 24106194. We sell various medium artworks made by fine artist Kader Boly.
               </p>
               <p>
                 We respect your privacy regarding information we may collect from you while visiting or utilizing any 
-                of the services on our website KaderBoly.Art (the "Site"). Accordingly, we have adopted this privacy 
-                policy ("Privacy Policy" or the "Policy") to explain what information may be collected on our Site, 
+                of the services on our website KaderBoly.Art (the &quot;Site&quot;). Accordingly, we have adopted this privacy 
+                policy (&quot;Privacy Policy&quot; or the &quot;Policy&quot;) to explain what information may be collected on our Site, 
                 how we use the information, our protocols for safeguarding your Personal Data (defined below), and 
                 under what circumstances we may disclose certain information to third parties.
               </p>
@@ -76,7 +76,7 @@ export default function PrivacyPolicyPage() {
             >
               <h2>Personal Data versus non-Personal Data</h2>
               <p>
-                For purposes of this Policy, personal data ("Personal Data") means: any information relating to a 
+                For purposes of this Policy, personal data (&quot;Personal Data&quot;) means: any information relating to a 
                 natural person who can be identified, directly or indirectly, by reference to information you provide 
                 to us. Personal Data you elect to provide may include, for example without limitation: name, email 
                 address, phone number, billing/shipping address, payment/credit card information, details on the items 
@@ -85,7 +85,7 @@ export default function PrivacyPolicyPage() {
               </p>
               <p>
                 We may combine your Personal Data with information we collect from and/or about you offline, including 
-                from third parties (e.g., accessing the U.S. Postal Service's national change of address database to 
+                from third parties (e.g., accessing the U.S. Postal Service&apos;s national change of address database to 
                 verify and update mailing addresses).
               </p>
               <p>
@@ -101,7 +101,7 @@ export default function PrivacyPolicyPage() {
             >
               <h2>Cookies And Other Tracking Technology</h2>
               <p>
-                We use "cookies," "web beacons" and other tracking technologies (collectively "Cookies"), which 
+                We use &quot;cookies,&quot; &quot;web beacons&quot; and other tracking technologies (collectively &quot;Cookies&quot;), which 
                 sometimes distinguish you from other visitors to our Site, to understand better how you interact 
                 with our Site and online communications. A cookie is a small text file that may be stored on your 
                 computer or mobile device when you visit a website.
@@ -129,7 +129,7 @@ export default function PrivacyPolicyPage() {
               <ul>
                 <li>With employees, consultants, vendors, and third-party service providers who provide us with business or logistics support</li>
                 <li>To comply with a request for information by law enforcement, or to the extent required by applicable law</li>
-                <li>If we believe there has been a violation of the Site's Terms and Conditions</li>
+                <li>If we believe there has been a violation of the Site&apos;s Terms and Conditions</li>
                 <li>In connection with any proposed or actual merger, financing or sale or transfer of all or a portion of our assets</li>
                 <li>With our affiliates, licensees and partners in furtherance of legitimate business activity</li>
                 <li>With your consent or at your direction</li>

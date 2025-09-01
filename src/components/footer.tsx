@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { Instagram, Facebook, ShoppingBag } from 'lucide-react';
 
 const socialLinks = [
@@ -16,9 +17,11 @@ export default function Footer() {
           <div className="footer-section">
             <div className="mb-8">
               <div className="footer-logo-container">
-                <img 
-                  src="/images/KB-white-new.png" 
+                <Image 
+                  src="/images/KBA logo.jpeg" 
                   alt="KBA Logo" 
+                  width={200}
+                  height={80}
                   className="footer-logo-image"
                 />
               </div>

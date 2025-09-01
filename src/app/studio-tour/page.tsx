@@ -2,6 +2,7 @@
 
 import { motion } from 'framer-motion';
 import { useState } from 'react';
+import Image from 'next/image';
 import Header from '../../components/header';
 import Footer from '../../components/footer';
 
@@ -130,7 +131,13 @@ export default function StudioTourPage() {
             transition={{ duration: 1, delay: 0.5 }}
             className="studio-tour-hero-image"
           >
-            <img src="/images/journey.jpg" alt="Studio tour preview" />
+            <Image 
+              src="/images/journey.jpg" 
+              alt="Studio tour preview" 
+              fill
+              className="object-cover"
+              priority
+            />
           </motion.div>
         </div>
       </section>
@@ -371,7 +378,13 @@ export default function StudioTourPage() {
                 viewport={{ once: true }}
                 className="studio-tour-gallery-image"
               >
-                <img src={`/images/studio-${num}.jpg`} alt={`Studio preview ${num}`} />
+                <Image 
+                  src={`/images/studio-${num}.jpg`} 
+                  alt={`Studio preview ${num}`} 
+                  width={400}
+                  height={225}
+                  className="w-full h-full object-cover"
+                />
               </motion.div>
             ))}
           </div>

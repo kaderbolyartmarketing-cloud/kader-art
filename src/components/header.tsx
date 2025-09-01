@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { Menu, X, ShoppingBag, Instagram, Facebook } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -34,10 +35,13 @@ export default function Header() {
               whileHover={{ scale: 1.05 }}
               className="header-logo-container"
             >
-              <img 
-                src="/images/KB-black.png" 
+              <Image 
+                src="/images/KBA logo.jpeg" 
                 alt="KBA Logo" 
+                width={180}
+                height={72}
                 className="header-logo-image"
+                priority
               />
             </motion.div>
           </Link>

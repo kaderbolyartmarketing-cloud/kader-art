@@ -42,9 +42,9 @@ export default function TermsOfServicePage() {
             >
               <h2>Introduction and Overview</h2>
               <p>
-                Welcome to the website ("Site") of fine artist Kader Boly and Kader Boly Art, LLC (collectively, 
-                "Kader Boly", "we", "us" or "our") at Kaderboly.art. The following terms and conditions (the 
-                "Terms and Conditions") govern your use of our Site. By accessing, viewing or utilizing our Site 
+                Welcome to the website (&quot;Site&quot;) of fine artist Kader Boly and Kader Boly Art, LLC (collectively, 
+                &quot;Kader Boly&quot;, &quot;we&quot;, &quot;us&quot; or &quot;our&quot;) at Kaderboly.art. The following terms and conditions (the 
+                &quot;Terms and Conditions&quot;) govern your use of our Site. By accessing, viewing or utilizing our Site 
                 for any purpose, you accept, and agree to comply with: (a) these Terms and Conditions, and (b) our 
                 Privacy Policy. If you are making any purchases through our Site, be sure to carefully review the 
                 Terms of Sale outlined below, which are incorporated into and made part of these Terms and Conditions 
@@ -74,8 +74,8 @@ export default function TermsOfServicePage() {
               <p>
                 Kader Boly exclusively owns all rights, title and interest in and to the Site, including all data, 
                 content, graphics, artwork, images, photographs, likeness, code, software and other material on, in, 
-                or made available through the Site (the "Site Contents"), including the look, design and arrangement 
-                of the Site Contents (together with the Site Contents, the "Site Proprietary Content"), including but 
+                or made available through the Site (the &quot;Site Contents&quot;), including the look, design and arrangement 
+                of the Site Contents (together with the Site Contents, the &quot;Site Proprietary Content&quot;), including but 
                 not limited to any copyrights, trademark rights, patent rights, moral rights and other intellectual 
                 property and rights therein.
               </p>
@@ -96,7 +96,7 @@ export default function TermsOfServicePage() {
               <h2>Permitted Uses</h2>
               <p>
                 You may access and view the Site on your computer or other device, contact us via the contact 
-                information above or through the Site, as well as purchase Kader Boly's goods or services through the Site.
+                information above or through the Site, as well as purchase Kader Boly&apos;s goods or services through the Site.
               </p>
             </motion.div>
 
@@ -131,7 +131,7 @@ export default function TermsOfServicePage() {
                 immediately remove or make changes to any Site Proprietary Contents for any reason in our sole discretion.
               </p>
               <p>
-                WE PROVIDE THE SITE ON AN "AS IS" BASIS. YOUR USE OF THE SITE IS AT YOUR OWN RISK. WE DISCLAIM 
+                WE PROVIDE THE SITE ON AN &quot;AS IS&quot; BASIS. YOUR USE OF THE SITE IS AT YOUR OWN RISK. WE DISCLAIM 
                 ALL WARRANTIES OF ANY KIND, WHETHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE IMPLIED 
                 WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, COPYRIGHT OWNERSHIP AND/OR 
                 NONINFRINGEMENT OF COPYRIGHTS OR OTHER THIRD-PARTY PROPRIETARY RIGHTS.
@@ -179,14 +179,14 @@ export default function TermsOfServicePage() {
               <p>
                 The Terms of Sale set forth below govern your purchase of any goods offered for sale through the 
                 Site, including original paintings, prints, textiles, book art, pottery, or any other goods and 
-                works sold on the Site (individually the "Work" or collectively the "Works"). By placing an order 
+                works sold on the Site (individually the &quot;Work&quot; or collectively the &quot;Works&quot;). By placing an order 
                 for any Works you agree to these Terms of Sale, which shall constitute a binding agreement between 
                 you and Kader Boly.
               </p>
               <p>
-                All Works sold on the Site are sold on an "as-is" basis. You are responsible for reviewing all 
+                All Works sold on the Site are sold on an &quot;as-is&quot; basis. You are responsible for reviewing all 
                 information on the Site related to the Work before placing an order, including but not limited to 
-                any information about the Work's physical condition.
+                any information about the Work&apos;s physical condition.
               </p>
             </motion.div>
 
@@ -205,7 +205,7 @@ export default function TermsOfServicePage() {
               </p>
               <p>
                 Under no circumstances will we issue a refund for original paintings or other original or 
-                "one-of-a-kind" Works. If we accept your return you will receive credit towards the purchase of 
+                &quot;one-of-a-kind&quot; Works. If we accept your return you will receive credit towards the purchase of 
                 a new or other Work. We do not issue refunds except for prints in limited circumstances.
               </p>
             </motion.div>

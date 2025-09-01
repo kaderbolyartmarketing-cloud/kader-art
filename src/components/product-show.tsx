@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
 import Header from './header';
 import Footer from './footer';
@@ -134,7 +135,13 @@ export default function ProductShow({
                     onClick={() => setCurrentImageIndex(index)}
                     className={`product-show-thumbnail ${currentImageIndex === index ? 'active' : ''}`}
                   >
-                    <img src={image} alt={`${product.name} view ${index + 1}`} />
+                    <Image 
+                      src={image} 
+                      alt={`${product.name} view ${index + 1}`} 
+                      width={64}
+                      height={64}
+                      className="w-full h-full object-cover"
+                    />
                   </button>
                 ))}
               </div>
