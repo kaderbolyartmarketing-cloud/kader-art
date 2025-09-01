@@ -36,10 +36,10 @@ export default function Header() {
               className="header-logo-container"
             >
               <Image 
-                src="/images/KB-black.png" 
+                src="/images/KB-black-new.png" 
                 alt="KBA Logo" 
-                width={180}
-                height={72}
+                width={340}
+                height={96}
                 className="header-logo-image"
                 priority
               />

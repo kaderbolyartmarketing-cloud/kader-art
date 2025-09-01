@@ -151,12 +151,12 @@ a:focus-visible {
 
 /* Ensure proper spacing for fixed header */
 main {
-  padding-top: 120px !important;
+  padding-top: 140px !important;
 }
 
 /* Additional spacing for pages with fixed headers */
 .pt-header {
-  padding-top: 120px !important;
+  padding-top: 140px !important;
 }
 
 /* Header Styles */
@@ -174,7 +174,7 @@ main {
 .header-nav {
   max-width: 1280px;
   margin: 0 auto;
-  padding: 1rem;
+  padding: 1.5rem 1rem;
 }
 
 .header-logo {
@@ -232,7 +232,7 @@ main {
 .header-container {
   max-width: 1280px;
   margin: 0 auto;
-  padding: 1rem;
+  padding: 1.5rem 1rem;
 }
 
 .header-content {
@@ -932,7 +932,7 @@ main {
 }
 
 .artwork-page-main {
-  padding-top: 120px;
+  padding-top: 140px;
   padding-bottom: 4rem;
   background: white;
 }
@@ -1084,7 +1084,7 @@ main {
 }
 
 .paintings-page-main {
-  padding-top: 120px;
+  padding-top: 140px;
   padding-bottom: 4rem;
   background: white;
 }
@@ -1254,7 +1254,7 @@ main {
 }
 
 .prints-page-main {
-  padding-top: 120px;
+  padding-top: 140px;
   padding-bottom: 4rem;
   background: white;
 }
@@ -1420,7 +1420,7 @@ main {
 }
 
 .animal-migrations-page-main {
-  padding-top: 120px;
+  padding-top: 140px;
   padding-bottom: 4rem;
   background: white;
 }
@@ -1883,7 +1883,7 @@ main {
 
 /* Artist Hero Section */
 .artist-hero {
-  padding-top: 120px;
+  padding-top: 140px;
   padding-bottom: 6rem;
   background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
 }
@@ -2437,7 +2437,7 @@ main {
 
 /* Studio Tour Hero Section */
 .studio-tour-hero {
-  padding-top: 120px;
+  padding-top: 140px;
   padding-bottom: 6rem;
   background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
   position: relative;
@@ -2993,7 +2993,7 @@ main {
 
 /* Contact Hero Section */
 .contact-hero {
-  padding-top: 120px;
+  padding-top: 140px;
   padding-bottom: 6rem;
   background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
 }
@@ -3435,9 +3435,10 @@ main {
 
 /* Header Logo Image */
 .header-logo-image {
-  height: 4.5rem;
-  width: auto;
+  height: 9rem;
+  width: 14rem;
   object-fit: contain;
+  max-width: 150%;
 }
 
 /* Footer Logo Image */
@@ -3527,7 +3528,7 @@ main {
 }
 
 .privacy-policy-page-main {
-  padding-top: 120px;
+  padding-top: 140px;
   padding-bottom: 4rem;
   background: white;
 }
@@ -3620,7 +3621,7 @@ main {
 }
 
 .terms-of-service-page-main {
-  padding-top: 120px;
+  padding-top: 140px;
   padding-bottom: 4rem;
   background: white;
 }
