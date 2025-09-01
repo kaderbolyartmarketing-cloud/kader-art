@@ -5,16 +5,20 @@ import { motion } from 'framer-motion';
 interface NewsletterProps {
   title?: string;
   description?: string;
-  placeholder?: string;
+  firstNamePlaceholder?: string;
+  lastNamePlaceholder?: string;
+  emailPlaceholder?: string;
   buttonText?: string;
-  onSubmit?: (email: string) => void;
+  onSubmit?: (data: { firstName: string; lastName: string; email: string }) => void;
   className?: string;
 }
 
 export default function Newsletter({
-  title = "SUBSCRIBE TO OUR NEWSLETTER!",
-  description = "Get notified about new artwork, exhibitions, & more",
-  placeholder = "Your email address",
+  title = "FOLLOW MY JOURNEY!",
+  description = "Sign up and get the latest updates including tour announcements, print releases, original artwork sneak-peeks + more!",
+  firstNamePlaceholder = "First Name",
+  lastNamePlaceholder = "Last Name",
+  emailPlaceholder = "Email Address",
   buttonText = "Subscribe",
   onSubmit,
   className = ""
@@ -22,13 +26,15 @@ export default function Newsletter({
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
+    const firstName = formData.get('firstName') as string;
+    const lastName = formData.get('lastName') as string;
     const email = formData.get('email') as string;
     
     if (onSubmit) {
-      onSubmit(email);
+      onSubmit({ firstName, lastName, email });
     } else {
       // Default behavior - log to console
-      console.log('Newsletter signup:', email);
+      console.log('Newsletter signup:', { firstName, lastName, email });
     }
   };
 
@@ -52,11 +58,27 @@ export default function Newsletter({
           </div>
           
           <form onSubmit={handleSubmit} className="newsletter-form-container">
-            <div className="newsletter-input-group">
+            <div className="newsletter-name-fields">
+              <input
+                type="text"
+                name="firstName"
+                placeholder={firstNamePlaceholder}
+                required
+                className="newsletter-input"
+              />
+              <input
+                type="text"
+                name="lastName"
+                placeholder={lastNamePlaceholder}
+                required
+                className="newsletter-input"
+              />
+            </div>
+            <div className="newsletter-email-field">
               <input
                 type="email"
                 name="email"
-                placeholder={placeholder}
+                placeholder={emailPlaceholder}
                 required
                 className="newsletter-input"
               />

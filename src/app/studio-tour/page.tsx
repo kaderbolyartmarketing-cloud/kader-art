@@ -39,11 +39,6 @@ const tourHighlights = [
     icon: '🎨'
   },
   {
-    title: 'Technique Demonstration',
-    description: 'Watch Kader demonstrate specific techniques and learn about the materials and methods used.',
-    icon: '🖌️'
-  },
-  {
     title: 'Personal Q&A',
     description: 'Ask questions about the creative process, inspiration, and artistic philosophy.',
     icon: '💭'
@@ -52,7 +47,14 @@ const tourHighlights = [
     title: 'Exclusive Preview',
     description: 'Get a first look at new works before they are publicly exhibited.',
     icon: '👁️'
+  },
+  {
+    title: 'Technique Demonstration',
+    description: 'Watch Kader demonstrate specific techniques and learn about the materials and methods used.',
+    icon: '🖌️'
   }
+
+  
 ];
 
 export default function StudioTourPage() {
@@ -180,7 +182,7 @@ export default function StudioTourPage() {
             </p>
             
             {/* Tour Information */}
-            <div className="studio-tour-info">
+            {/* <div className="studio-tour-info">
               <div className="studio-tour-info-item">
                 <span className="studio-tour-info-label">Duration:</span>
                 <span className="studio-tour-info-value">{studioInfo.duration}</span>
@@ -197,7 +199,7 @@ export default function StudioTourPage() {
                 <span className="studio-tour-info-label">Location:</span>
                 <span className="studio-tour-info-value">{studioInfo.location}</span>
               </div>
-            </div>
+            </div> */}
 
             {/* Booking Form */}
             {!isSubmitted ? (

@@ -664,66 +664,75 @@ main {
   margin-top: -8rem;
   margin-bottom: 8rem;
   z-index: 20;
+  width: 100vw;
+  margin-left: calc(-50vw + 50%);
+  margin-right: calc(-50vw + 50%);
 }
 
 .newsletter-container {
-  max-width: 64rem;
   width: 100%;
-  margin: 0 auto;
-  padding: 0 1rem;
+  padding: 0;
 }
 
 .newsletter-card {
-  border-radius: 1rem;
-  padding: 3rem;
+  border-radius: 0;
+  padding: 2rem 3rem;
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
   background: linear-gradient(to right, #d4a574, #b08968, #8b6f47);
+  max-width: none;
+  margin: 0;
+  width: 100%;
 }
 
 .newsletter-card-content {
   text-align: center;
-  margin-bottom: 3rem;
+  margin-bottom: 2rem;
 }
 
 .newsletter-card-title {
-  font-size: 1.875rem;
+  font-size: 1.5rem;
   font-weight: 300;
   font-family: var(--font-primary), 'Proza Libre', sans-serif;
   color: white;
-  margin-bottom: 1rem;
+  margin-bottom: 0.75rem;
   letter-spacing: 0.05em;
 }
 
 .newsletter-card-description {
   color: white;
-  font-size: 1.125rem;
-  line-height: 1.6;
+  font-size: 1rem;
+  line-height: 1.5;
   opacity: 0.9;
 }
 
 .newsletter-form-container {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
-  max-width: 32rem;
+  gap: 1rem;
+  max-width: 48rem;
   margin: 0 auto;
 }
 
-.newsletter-input-group {
-  position: relative;
-  flex: 1;
+.newsletter-name-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.newsletter-email-field {
+  width: 100%;
 }
 
 .newsletter-input {
   width: 100%;
-  padding: 1rem 1.5rem;
+  padding: 0.875rem 1.25rem;
   background: rgba(255, 255, 255, 0.9);
   border: 2px solid rgba(255, 255, 255, 0.3);
   color: #8b6f47;
   border-radius: 0.5rem;
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
   transition: all 0.3s ease;
-  font-size: 1rem;
+  font-size: 0.875rem;
 }
 
 .newsletter-input:focus {
@@ -734,7 +743,7 @@ main {
 }
 
 .newsletter-submit-button {
-  padding: 1rem 2.5rem;
+  padding: 0.875rem 2rem;
   background: rgba(255, 255, 255, 0.9);
   color: #8b6f47;
   font-weight: 600;
@@ -747,27 +756,13 @@ main {
   border: 2px solid rgba(255, 255, 255, 0.3);
   white-space: nowrap;
   cursor: pointer;
+  font-size: 0.875rem;
 }
 
 .newsletter-submit-button:hover {
   background: white;
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
   transform: translateY(-2px);
-}
-
-/* Responsive Newsletter */
-@media (min-width: 640px) {
-  .newsletter-form-container {
-    flex-direction: row;
-  }
-  
-  .newsletter-input-group {
-    flex: 1;
-  }
-  
-  .newsletter-submit-button {
-    flex-shrink: 0;
-  }
 }
 
 /* Welcome Overlay Styles */
@@ -885,6 +880,11 @@ main {
   .newsletter-popup-description {
     font-size: 0.875rem;
     margin-bottom: 1rem;
+  }
+  
+  .newsletter-popup-name-fields {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
   }
   
   .newsletter-popup-input {
@@ -2440,6 +2440,11 @@ main {
   padding-top: 120px;
   padding-bottom: 6rem;
   background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+  position: relative;
+  overflow: hidden;
+  width: 100vw;
+  margin-left: calc(-50vw + 50%);
+  margin-right: calc(-50vw + 50%);
 }
 
 .studio-tour-hero-content {
@@ -2447,55 +2452,78 @@ main {
   margin: 0 auto;
   padding: 0 1rem;
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: 4rem;
   align-items: center;
+  position: relative;
+  z-index: 3;
 }
 
 .studio-tour-hero-text {
-  text-align: center;
+  text-align: left;
+  z-index: 4;
+  color: white;
 }
 
 .studio-tour-hero-title {
   font-size: 4rem;
   font-weight: 300;
   font-family: var(--font-primary), 'Proza Libre', sans-serif;
-  color: #111827;
+  color: white;
   margin-bottom: 2rem;
   letter-spacing: 0.1em;
   line-height: 1.1;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
 }
 
 .studio-tour-hero-subtitle {
   font-size: 1.5rem;
-  color: #6b7280;
+  color: white;
   font-weight: 400;
   font-family: var(--font-primary), 'Proza Libre', sans-serif;
   margin-bottom: 2rem;
   letter-spacing: 0.05em;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
 }
 
 .studio-tour-hero-description {
   font-size: 1.125rem;
   line-height: 1.8;
-  color: #374151;
+  color: white;
   font-family: var(--font-primary), 'Proza Libre', sans-serif;
   font-weight: 300;
   max-width: 48rem;
-  margin: 0 auto;
+  margin: 0;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
 }
 
 .studio-tour-hero-image {
-  display: flex;
-  justify-content: center;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100vw;
+  height: 100%;
+  z-index: 1;
+}
+
+.studio-tour-hero-image::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.4);
+  z-index: 2;
 }
 
 .studio-tour-hero-image img {
   width: 100%;
-  max-width: 32rem;
-  height: auto;
-  border-radius: 1rem;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
 }
 
 /* Studio Tour Highlights Section */
@@ -2815,6 +2843,51 @@ main {
 }
 
 /* Responsive Studio Tour Page */
+@media (max-width: 767px) {
+  .studio-tour-hero {
+    width: 100vw;
+    margin-left: calc(-50vw + 50%);
+    margin-right: calc(-50vw + 50%);
+  }
+  
+  .studio-tour-hero-content {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    text-align: center;
+  }
+  
+  .studio-tour-hero-text {
+    text-align: center;
+    order: 1;
+  }
+  
+  .studio-tour-hero-title {
+    font-size: 2.5rem;
+  }
+  
+  .studio-tour-hero-subtitle {
+    font-size: 1.25rem;
+  }
+  
+  .studio-tour-hero-description {
+    font-size: 1rem;
+  }
+  
+  .studio-tour-hero-image {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100vw;
+    height: 100%;
+  }
+  
+  .studio-tour-hero-image::before {
+    background: rgba(0, 0, 0, 0.5);
+  }
+}
+
 @media (min-width: 768px) {
   .studio-tour-hero-content {
     grid-template-columns: 1fr 1fr;
@@ -2835,6 +2908,14 @@ main {
   
   .studio-tour-hero-description {
     font-size: 1.25rem;
+  }
+  
+  .studio-tour-hero-image {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 100%;
+    height: 100%;
   }
   
   .studio-tour-highlights-title {
@@ -3349,5 +3430,312 @@ main {
   
   .contact-direct-description {
     font-size: 1.375rem;
+  }
+}
+
+/* Header Logo Image */
+.header-logo-image {
+  height: 4.5rem;
+  width: auto;
+  object-fit: contain;
+}
+
+/* Footer Logo Image */
+.footer-logo-image {
+  height: 5rem;
+  width: auto;
+  object-fit: contain;
+  margin-bottom: 1rem;
+}
+
+/* Newsletter Popup Name Fields */
+.newsletter-popup-name-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+/* Responsive Newsletter */
+@media (max-width: 767px) {
+  .newsletter-section {
+    margin-top: -4rem;
+    margin-bottom: 4rem;
+    width: 100vw;
+    margin-left: calc(-50vw + 50%);
+    margin-right: calc(-50vw + 50%);
+  }
+  
+  .newsletter-container {
+    padding: 0;
+  }
+  
+  .newsletter-card {
+    padding: 1.5rem 2rem;
+    border-radius: 0;
+  }
+  
+  .newsletter-card-title {
+    font-size: 1.25rem;
+  }
+  
+  .newsletter-card-description {
+    font-size: 0.875rem;
+  }
+  
+  .newsletter-name-fields {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+  
+  .newsletter-input {
+    padding: 0.75rem 1rem;
+    font-size: 0.875rem;
+  }
+  
+  .newsletter-submit-button {
+    padding: 0.75rem 1.5rem;
+    font-size: 0.875rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .newsletter-form-container {
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 1rem;
+  }
+  
+  .newsletter-name-fields {
+    flex: 1;
+    gap: 1rem;
+  }
+  
+  .newsletter-email-field {
+    flex: 1;
+  }
+  
+  .newsletter-submit-button {
+    flex-shrink: 0;
+  }
+}
+
+/* Privacy Policy Page Styles */
+.privacy-policy-page {
+  min-height: 100vh;
+  background: white;
+}
+
+.privacy-policy-page-main {
+  padding-top: 120px;
+  padding-bottom: 4rem;
+  background: white;
+}
+
+.privacy-policy-page-container {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.privacy-policy-page-title-section {
+  text-align: center;
+  margin-bottom: 4rem;
+}
+
+.privacy-policy-page-title {
+  font-size: 3rem;
+  font-weight: 300;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #111827;
+  margin-bottom: 1rem;
+  letter-spacing: 0.1em;
+  line-height: 1.2;
+}
+
+.privacy-policy-page-date {
+  font-size: 1.125rem;
+  color: #6b7280;
+  font-weight: 400;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  letter-spacing: 0.05em;
+}
+
+.privacy-policy-content {
+  max-width: 56rem;
+  margin: 0 auto;
+}
+
+.privacy-policy-section {
+  margin-bottom: 3rem;
+}
+
+.privacy-policy-section h2 {
+  font-size: 1.5rem;
+  font-weight: 500;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #111827;
+  margin-bottom: 1.5rem;
+  letter-spacing: 0.05em;
+  line-height: 1.3;
+}
+
+.privacy-policy-section p {
+  font-size: 1rem;
+  line-height: 1.7;
+  color: #374151;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  font-weight: 300;
+  margin-bottom: 1rem;
+}
+
+.privacy-policy-section ul {
+  margin: 1rem 0;
+  padding-left: 1.5rem;
+}
+
+.privacy-policy-section li {
+  font-size: 1rem;
+  line-height: 1.6;
+  color: #374151;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  font-weight: 300;
+  margin-bottom: 0.5rem;
+}
+
+.privacy-policy-link {
+  color: #111827;
+  text-decoration: underline;
+  transition: color 0.2s ease;
+}
+
+.privacy-policy-link:hover {
+  color: #6b7280;
+}
+
+/* Terms of Service Page Styles */
+.terms-of-service-page {
+  min-height: 100vh;
+  background: white;
+}
+
+.terms-of-service-page-main {
+  padding-top: 120px;
+  padding-bottom: 4rem;
+  background: white;
+}
+
+.terms-of-service-page-container {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.terms-of-service-page-title-section {
+  text-align: center;
+  margin-bottom: 4rem;
+}
+
+.terms-of-service-page-title {
+  font-size: 3rem;
+  font-weight: 300;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #111827;
+  margin-bottom: 1rem;
+  letter-spacing: 0.1em;
+  line-height: 1.2;
+}
+
+.terms-of-service-page-date {
+  font-size: 1.125rem;
+  color: #6b7280;
+  font-weight: 400;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  letter-spacing: 0.05em;
+}
+
+.terms-of-service-content {
+  max-width: 56rem;
+  margin: 0 auto;
+}
+
+.terms-of-service-section {
+  margin-bottom: 3rem;
+}
+
+.terms-of-service-section h2 {
+  font-size: 1.5rem;
+  font-weight: 500;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  color: #111827;
+  margin-bottom: 1.5rem;
+  letter-spacing: 0.05em;
+  line-height: 1.3;
+}
+
+.terms-of-service-section p {
+  font-size: 1rem;
+  line-height: 1.7;
+  color: #374151;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  font-weight: 300;
+  margin-bottom: 1rem;
+}
+
+.terms-of-service-link {
+  color: #111827;
+  text-decoration: underline;
+  transition: color 0.2s ease;
+}
+
+.terms-of-service-link:hover {
+  color: #6b7280;
+}
+
+/* Responsive Design for Legal Pages */
+@media (max-width: 767px) {
+  .privacy-policy-page-title,
+  .terms-of-service-page-title {
+    font-size: 2rem;
+  }
+  
+  .privacy-policy-page-date,
+  .terms-of-service-page-date {
+    font-size: 1rem;
+  }
+  
+  .privacy-policy-section h2,
+  .terms-of-service-section h2 {
+    font-size: 1.25rem;
+  }
+  
+  .privacy-policy-section p,
+  .privacy-policy-section li,
+  .terms-of-service-section p {
+    font-size: 0.875rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .privacy-policy-page-title,
+  .terms-of-service-page-title {
+    font-size: 3.5rem;
+  }
+  
+  .privacy-policy-section h2,
+  .terms-of-service-section h2 {
+    font-size: 1.75rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .privacy-policy-page-title,
+  .terms-of-service-page-title {
+    font-size: 4rem;
+  }
+  
+  .privacy-policy-section h2,
+  .terms-of-service-section h2 {
+    font-size: 2rem;
   }
 }

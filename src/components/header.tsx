@@ -32,9 +32,13 @@ export default function Header() {
           <Link href="/" className="header-logo-container">
             <motion.div
               whileHover={{ scale: 1.05 }}
-              className="header-logo-text"
+              className="header-logo-container"
             >
-              KADER BOLY
+              <img 
+                src="/images/KB-black.png" 
+                alt="KBA Logo" 
+                className="header-logo-image"
+              />
             </motion.div>
           </Link>
 

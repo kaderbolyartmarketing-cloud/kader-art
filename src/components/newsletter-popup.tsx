@@ -7,10 +7,12 @@ interface NewsletterPopupProps {
   onClose: () => void;
   title?: string;
   description?: string;
-  placeholder?: string;
+  firstNamePlaceholder?: string;
+  lastNamePlaceholder?: string;
+  emailPlaceholder?: string;
   buttonText?: string;
   disclaimer?: string;
-  onSubmit?: (email: string) => void;
+  onSubmit?: (data: { firstName: string; lastName: string; email: string }) => void;
 }
 
 export default function NewsletterPopup({
@@ -18,7 +20,9 @@ export default function NewsletterPopup({
   onClose,
   title = "Join Our Community",
   description = "Be the first to know about new artwork releases, upcoming exhibitions, and exclusive artist insights.",
-  placeholder = "Enter your email address",
+  firstNamePlaceholder = "First Name",
+  lastNamePlaceholder = "Last Name",
+  emailPlaceholder = "Email Address",
   buttonText = "Subscribe Now",
   disclaimer = "No spam, unsubscribe at any time.",
   onSubmit
@@ -26,13 +30,15 @@ export default function NewsletterPopup({
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
+    const firstName = formData.get('firstName') as string;
+    const lastName = formData.get('lastName') as string;
     const email = formData.get('email') as string;
     
     if (onSubmit) {
-      onSubmit(email);
+      onSubmit({ firstName, lastName, email });
     } else {
       // Default behavior - log to console
-      console.log('Popup newsletter signup:', email);
+      console.log('Popup newsletter signup:', { firstName, lastName, email });
     }
     onClose();
   };
@@ -63,10 +69,26 @@ export default function NewsletterPopup({
               </p>
               
               <form onSubmit={handleSubmit} className="newsletter-popup-form">
+                <div className="newsletter-popup-name-fields">
+                  <input
+                    type="text"
+                    name="firstName"
+                    placeholder={firstNamePlaceholder}
+                    required
+                    className="newsletter-popup-input"
+                  />
+                  <input
+                    type="text"
+                    name="lastName"
+                    placeholder={lastNamePlaceholder}
+                    required
+                    className="newsletter-popup-input"
+                  />
+                </div>
                 <input
                   type="email"
                   name="email"
-                  placeholder={placeholder}
+                  placeholder={emailPlaceholder}
                   required
                   className="newsletter-popup-input"
                 />

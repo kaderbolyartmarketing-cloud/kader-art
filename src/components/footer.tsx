@@ -15,15 +15,19 @@ export default function Footer() {
           {/* Company Info */}
           <div className="footer-section">
             <div className="mb-8">
-              <h4 className="footer-title">
-                KADER BOLY
-              </h4>
+              <div className="footer-logo-container">
+                <img 
+                  src="/images/KB-white-new.png" 
+                  alt="KBA Logo" 
+                  className="footer-logo-image"
+                />
+              </div>
               <p className="footer-subtitle">
                 Contemporary Artist
               </p>
             </div>
             
-            <div className="mb-8">
+            {/* <div className="mb-8">
               <p className="footer-contact">
                 Contact for any inquiries about artwork, commissions, or exhibitions at:
               </p>
@@ -33,7 +37,7 @@ export default function Footer() {
               >
                 contact@kaderboly.com
               </a>
-            </div>
+            </div> */}
 
             {/* Social Links */}
             <div className="footer-social-icons">
@@ -88,7 +92,7 @@ export default function Footer() {
             </h5>
             <div className="footer-links">
               <a href="/exhibitions" className="footer-link">
-                Current Exhibitions
+                Exhibitions
               </a>
               <a href="/studio-tour" className="footer-link">
                 Studio Tour

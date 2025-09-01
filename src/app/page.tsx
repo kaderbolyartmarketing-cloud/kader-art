@@ -12,70 +12,79 @@ import { useState, useEffect } from 'react';
 const artworkItems = [
   {
     id: 1,
-    src: '/images/kader-bg-1.jpg',
+    src: '/images/slider1.jpg',
     alt: 'Contemporary Abstract Painting',
     title: 'Vibrant Expressions',
     description: 'Exploring the intersection of color and emotion through contemporary abstract forms.',
   },
   {
     id: 2,
-    src: '/images/kader-bg-2.jpg',
+    src: '/images/slider2.jpeg',
     alt: 'Modern Art Installation',
     title: 'Urban Reflections',
     description: 'A modern interpretation of city life and human connection.',
   },
   {
     id: 3,
-    src: '/images/kader-bg-3.jpg',
+    src: '/images/slider3.jpg',
     alt: 'Contemporary Sculpture',
     title: 'Forms in Motion',
     description: 'Three-dimensional explorations of movement and space.',
   },
   {
     id: 4,
-    src: '/images/kader-bg-4.jpg',
+    src: '/images/slider4.jpg',
     alt: 'Mixed Media Artwork',
     title: 'Textural Landscapes',
     description: 'Mixed media compositions that blur the lines between painting and sculpture.',
   },
   {
     id: 5,
-    src: '/images/kader-bg-5.jpg',
+    src: '/images/slider5.jpeg',
     alt: 'Artist Studio Work',
     title: 'Studio Sessions',
     description: 'Behind the scenes glimpses into the creative process and artistic journey.',
   },
-  {
-    id: 6,
-    src: '/images/kader-bg-6.jpg',
-    alt: 'Artist Studio Work',
-    title: 'Studio Sessions',
-    description: 'Behind the scenes glimpses into the creative process and artistic journey.',
-  },
+  // {
+  //   id: 6,
+  //   src: '/images/slider6.jpg',
+  //   alt: 'Artist Studio Work',
+  //   title: 'Studio Sessions',
+  //   description: 'Behind the scenes glimpses into the creative process and artistic journey.',
+  // },
 ];
 
 export default function Home() {
   const [showNewsletterPopup, setShowNewsletterPopup] = useState(false);
 
   useEffect(() => {
-    // Show newsletter popup after 10 seconds
-    const timer = setTimeout(() => {
-      setShowNewsletterPopup(true);
-    }, 10000);
+    // Exit intent detection for newsletter popup
+    const handleMouseLeave = (e: MouseEvent) => {
+      // Check if mouse is leaving the viewport from the top
+      if (e.clientY <= 0) {
+        setShowNewsletterPopup(true);
+      }
+    };
 
-    return () => clearTimeout(timer);
+    // Add event listener for mouse leave
+    document.addEventListener('mouseleave', handleMouseLeave);
+
+    // Cleanup
+    return () => {
+      document.removeEventListener('mouseleave', handleMouseLeave);
+    };
   }, []);
 
-  const handleNewsletterSubmit = (email: string) => {
+  const handleNewsletterSubmit = (data: { firstName: string; lastName: string; email: string }) => {
     // Handle newsletter signup
-    console.log('Newsletter signup:', email);
-    // You can add API call here to save the email
+    console.log('Newsletter signup:', data);
+    // You can add API call here to save the data
   };
 
-  const handlePopupSubmit = (email: string) => {
+  const handlePopupSubmit = (data: { firstName: string; lastName: string; email: string }) => {
     // Handle popup newsletter signup
-    console.log('Popup newsletter signup:', email);
-    // You can add API call here to save the email
+    console.log('Popup newsletter signup:', data);
+    // You can add API call here to save the data
   };
 
   return (
