@@ -22,7 +22,7 @@ const categories: Category[] = [
     id: 'paintings',
     name: 'Original Paintings',
     slug: 'paintings',
-    mainImage: `/images/kader-bg-1.jpg?t=${Date.now()}`,
+    mainImage: `/images/original-artwork.jpg?t=${Date.now()}`,
     hoverImages: [
       `/images/kader-bg-2.jpg?t=${Date.now()}`,
       `/images/kader-bg-3.jpg?t=${Date.now()}`,
@@ -34,7 +34,7 @@ const categories: Category[] = [
     id: 'prints',
     name: 'Prints',
     slug: 'prints',
-    mainImage: `/images/kader-bg-2.jpg?t=${Date.now()}`,
+    mainImage: `/images/print-artwork.png?t=${Date.now()}`,
     hoverImages: [
       `/images/kader-bg-3.jpg?t=${Date.now()}`,
       `/images/kader-bg-4.jpg?t=${Date.now()}`,
@@ -44,7 +44,7 @@ const categories: Category[] = [
   },
   {
     id: 'textiles',
-    name: 'Textiles',
+    name: 'Textiles / Mudcloths',
     slug: 'textiles',
     mainImage: `/images/kader-bg-3.jpg?t=${Date.now()}`,
     hoverImages: [
@@ -53,6 +53,18 @@ const categories: Category[] = [
       `/images/kader-bg-6.jpg?t=${Date.now()}`,
     ],
     description: 'Handcrafted textile artworks'
+  },
+  {
+    id: 'furniture',
+    name: 'Furniture',
+    slug: 'furniture',
+    mainImage: `/images/furniture-artwork.jpg?t=${Date.now()}`,
+    hoverImages: [
+      `/images/kader-bg-5.jpg?t=${Date.now()}`,
+      `/images/kader-bg-6.jpg?t=${Date.now()}`,
+      `/images/kader-bg-1.jpg?t=${Date.now()}`,
+    ],
+    description: 'Furniture pieces'
   },
   {
     id: 'pottery',
