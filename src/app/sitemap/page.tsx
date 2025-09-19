@@ -115,8 +115,8 @@ export default function SitemapPage() {
           >
             <p>
               This sitemap provides an overview of all the pages available on our website. 
-              If you're looking for something specific and can't find it here, please 
-              <a href="/contact" className="sitemap-contact-link">contact us</a> and we'll be happy to help.
+              If you&apos;re looking for something specific and can&apos;t find it here, please 
+              <a href="/contact" className="sitemap-contact-link">contact us</a> and we&apos;ll be happy to help.
             </p>
           </motion.div>
         </div>
