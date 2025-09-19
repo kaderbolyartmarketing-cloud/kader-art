@@ -46,12 +46,12 @@ const tourHighlights = [
   },
   {
     title: 'Exclusive Preview',
-    description: 'Get a first look at new works before they are publicly exhibited.',
+    description: 'See my full inventory of artwork including unseen originals on canvas, prints, textiles, sculptures, and more',
     icon: '👁️'
   },
   {
     title: 'Technique Demonstration',
-    description: 'Watch Kader demonstrate specific techniques and learn about the materials and methods used.',
+    description: 'Watch Kader demonstrate specific techniques and learn about the materials and methods used. Only applicable if Kader is present during tour*',
     icon: '🖌️'
   }
 

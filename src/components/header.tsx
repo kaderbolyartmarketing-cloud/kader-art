@@ -81,7 +81,7 @@ export default function Header() {
             
             {/* Shop Icon */}
             <Link
-              href="/shop"
+              href="https://www.google.com/search?newwindow=1&sca_esv=7fc613d9cd9ef286&rlz=1C5XOFX_enUS1157US1158&sxsrf=AE3TifN6hxtDO2M8Xq2v5-yb6TI2eAs83g%3A1756828733808&q=Kader%20Boly%20Art&stick=H4sIAAAAAAAAAONgU1I1qLCwSDNJSzEwMTE3MzQ2SUyzMqgwSTVPM0xOTjIxSzWxNDMyXMTK552Yklqk4JSfU6ngWFQCAKYogmk6AAAA&mat=CZ5ndUA1H5pD&ved=2ahUKEwiykvCEubqPAxXCvokEHZoDPLIQrMcEegQIIBAC"
               className="header-shop-link"
               aria-label="Shop"
             >

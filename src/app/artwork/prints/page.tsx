@@ -22,7 +22,7 @@ const subcategories: Subcategory[] = [
     id: 'animal-migrations',
     name: 'Animal Migrations',
     slug: 'animal-migrations',
-    mainImage: '/images/prints/animal-migrations-1.jpg',
+    mainImage: '/images/animal-migrations.jpg',
     hoverImages: [
       '/images/prints/animal-migrations-2.jpg',
       '/images/prints/animal-migrations-3.jpg',
@@ -32,9 +32,9 @@ const subcategories: Subcategory[] = [
   },
   {
     id: 'portraits',
-    name: 'Portraits',
+    name: 'People',
     slug: 'portraits',
-    mainImage: '/images/prints/portraits-1.jpg',
+    mainImage: '/images/people.jpg',
     hoverImages: [
       '/images/prints/portraits-2.jpg',
       '/images/prints/portraits-3.jpg',

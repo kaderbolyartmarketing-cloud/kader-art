@@ -46,7 +46,7 @@ const categories: Category[] = [
     id: 'textiles',
     name: 'Textiles / Mudcloths',
     slug: 'textiles',
-    mainImage: `/images/kader-bg-3.jpg?t=${Date.now()}`,
+    mainImage: `/images/mudcloth.jpg?t=${Date.now()}`,
     hoverImages: [
       `/images/kader-bg-4.jpg?t=${Date.now()}`,
       `/images/kader-bg-5.jpg?t=${Date.now()}`,

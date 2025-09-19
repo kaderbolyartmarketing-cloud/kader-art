@@ -3,7 +3,6 @@
 import Carousel from '../components/carousel';
 import Header from '../components/header';
 import Footer from '../components/footer';
-import Newsletter from '../components/newsletter';
 import NewsletterPopup from '../components/newsletter-popup';
 import { motion } from 'framer-motion';
 import { useState, useEffect } from 'react';
@@ -75,12 +74,6 @@ export default function Home() {
     };
   }, []);
 
-  const handleNewsletterSubmit = (data: { firstName: string; lastName: string; email: string }) => {
-    // Handle newsletter signup
-    console.log('Newsletter signup:', data);
-    // You can add API call here to save the data
-  };
-
   const handlePopupSubmit = (data: { firstName: string; lastName: string; email: string }) => {
     // Handle popup newsletter signup
     console.log('Popup newsletter signup:', data);
@@ -136,16 +129,8 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Main Content Area with Newsletter */}
-      <div className="relative bg-gray-900">
-        {/* Newsletter Section */}
-        <Newsletter 
-          onSubmit={handleNewsletterSubmit}
-        />
-
-        {/* Footer */}
-        <Footer />
-      </div>
+      {/* Footer */}
+      <Footer />
       
       {/* Newsletter Popup */}
       <NewsletterPopup 

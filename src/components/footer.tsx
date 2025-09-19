@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import { Instagram, Facebook, ShoppingBag } from 'lucide-react';
+import Newsletter from './newsletter';
 
 const socialLinks = [
   { name: 'Instagram', href: 'https://www.instagram.com/KaderBoly', icon: Instagram },
@@ -10,40 +11,46 @@ const socialLinks = [
 
 export default function Footer() {
   return (
-    <footer className="footer">
-      <div className="footer-content">
+    <footer className="footer-white">
+      {/* Newsletter Section */}
+      <div className="footer-newsletter-section">
+        <Newsletter />
+      </div>
+
+      {/* Footer Content */}
+      <div className="footer-content-white">
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-16">
           {/* Company Info */}
-          <div className="footer-section">
+          <div className="footer-section-white">
             <div className="mb-8">
               <div className="footer-logo-container">
                 <Image 
-                  src="/images/KB-white-new.png" 
+                  src="/images/KB-black-new.png" 
                   alt="KBA Logo" 
                   width={200}
                   height={100}
                   className="footer-logo-image"
                 />
               </div>
-              <p className="footer-subtitle">
+              <p className="footer-subtitle-white">
                 Contemporary Artist
               </p>
             </div>
             
-            {/* <div className="mb-8">
-              <p className="footer-contact">
-                Contact for any inquiries about artwork, commissions, or exhibitions at:
+            <div className="mb-8">
+              <p className="footer-contact-white">
+                Contact for any inquiries about artwork, commissions, or exhibitions
               </p>
-              <a 
+              {/* <a 
                 href="mailto:contact@kaderboly.com" 
-                className="footer-email"
+                className="footer-email-white"
               >
                 contact@kaderboly.com
-              </a>
-            </div> */}
+              </a> */}
+            </div>
 
             {/* Social Links */}
-            <div className="footer-social-icons">
+            <div className="footer-social-icons-white">
               {socialLinks.map((social) => {
                 const Icon = social.icon;
                 return (
@@ -52,15 +59,15 @@ export default function Footer() {
                     href={social.href} 
                     target="_blank" 
                     rel="noopener noreferrer"
-                    className="footer-social-icon"
+                    className="footer-social-icon-white"
                   >
                     <Icon className="w-6 h-6" />
                   </a>
                 );
               })}
               <a 
-                href="/shop" 
-                className="footer-social-icon"
+                href="https://www.google.com/search?newwindow=1&sca_esv=7fc613d9cd9ef286&rlz=1C5XOFX_enUS1157US1158&sxsrf=AE3TifN6hxtDO2M8Xq2v5-yb6TI2eAs83g%3A1756828733808&q=Kader%20Boly%20Art&stick=H4sIAAAAAAAAAONgU1I1qLCwSDNJSzEwMTE3MzQ2SUyzMqgwSTVPM0xOTjIxSzWxNDMyXMTK552Yklqk4JSfU6ngWFQCAKYogmk6AAAA&mat=CZ5ndUA1H5pD&ved=2ahUKEwiykvCEubqPAxXCvokEHZoDPLIQrMcEegQIIBAC" 
+                className="footer-social-icon-white"
               >
                 <ShoppingBag className="w-6 h-6" />
               </a>
@@ -68,75 +75,78 @@ export default function Footer() {
           </div>
 
           {/* Artwork Categories */}
-          <div className="footer-section">
-            <h5 className="footer-section-title">
+          <div className="footer-section-white">
+            <h5 className="footer-section-title-white">
               Artwork Categories
             </h5>
-            <div className="footer-links">
-              <a href="/artwork/paintings" className="footer-link">
+            <div className="footer-links-white">
+              <a href="/artwork/paintings" className="footer-link-white">
                 Original Paintings
               </a>
-              <a href="/artwork/prints" className="footer-link">
+              <a href="/artwork/prints" className="footer-link-white">
                 Prints
               </a>
-              <a href="/artwork/textiles" className="footer-link">
-                Textiles
+              <a href="/artwork/textiles" className="footer-link-white">
+                Textiles / Mudcloths
               </a>
-              <a href="/artwork/pottery" className="footer-link">
+              <a href="/artwork/furniture" className="footer-link-white">
+                Furniture
+              </a>
+              <a href="/artwork/pottery" className="footer-link-white">
                 Pottery
               </a>
             </div>
           </div>
 
           {/* Services & Information */}
-          <div className="footer-section">
-            <h5 className="footer-section-title">
+          <div className="footer-section-white">
+            <h5 className="footer-section-title-white">
               Services & Information
             </h5>
-            <div className="footer-links">
-              <a href="/exhibitions" className="footer-link">
-                Exhibitions
-              </a>
-              <a href="/studio-tour" className="footer-link">
+            <div className="footer-links-white">
+              {/* <a href="/exhibitions" className="footer-link-white">
+                Current Exhibitions
+              </a> */}
+              <a href="/studio-tour" className="footer-link-white">
                 Studio Tour
               </a>
-              <a href="/artist" className="footer-link">
+              <a href="/artist" className="footer-link-white">
                 Artist Biography
               </a>
-              <a href="/contact" className="footer-link">
+              {/* <a href="/press" className="footer-link-white">
                 Press & Media
-              </a>
-              <a href="/contact" className="footer-link">
+              </a> */}
+              {/* <a href="/shipping" className="footer-link-white">
                 Shipping & Handling
               </a>
-              <a href="/contact" className="footer-link">
+              <a href="/care-instructions" className="footer-link-white">
                 Artwork Care
-              </a>
+              </a> */}
             </div>
           </div>
 
           {/* Resources & Support */}
-          <div className="footer-section">
-            <h5 className="footer-section-title">
+          <div className="footer-section-white">
+            <h5 className="footer-section-title-white">
               Resources & Support
             </h5>
-            <div className="footer-links">
-              <a href="/contact" className="footer-link">
+            <div className="footer-links-white">
+              <a href="/contact" className="footer-link-white">
                 Contact & Inquiries
               </a>
-              <a href="/faq" className="footer-link">
+              {/* <a href="/faq" className="footer-link-white">
                 Frequently Asked Questions
-              </a>
-              <a href="/privacy-policy" className="footer-link">
+              </a> */}
+              <a href="/privacy-policy" className="footer-link-white">
                 Privacy Policy
               </a>
-              <a href="/terms-of-service" className="footer-link">
+              <a href="/terms-of-service" className="footer-link-white">
                 Terms of Service
               </a>
-              <a href="/accessibility" className="footer-link">
+              {/* <a href="/accessibility" className="footer-link-white">
                 Accessibility
-              </a>
-              <a href="/sitemap" className="footer-link">
+              </a> */}
+              <a href="/sitemap" className="footer-link-white">
                 Sitemap
               </a>
             </div>
@@ -144,7 +154,7 @@ export default function Footer() {
         </div>
 
         {/* Copyright */}
-        <div className="footer-copyright">
+        <div className="footer-copyright-white">
           <p>
             © 2024 Kader Boly. All rights reserved. This website is managed by Kader Boly Studio.
           </p>

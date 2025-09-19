@@ -22,7 +22,7 @@ const subcategories: Subcategory[] = [
     id: 'animal-migrations',
     name: 'Animal Migrations',
     slug: 'animal-migrations',
-    mainImage: '/images/paintings/animal-migrations-1.jpg',
+    mainImage: '/images/animal-migrations.jpg',
     hoverImages: [
       '/images/paintings/animal-migrations-2.jpg',
       '/images/paintings/animal-migrations-3.jpg',
@@ -32,9 +32,9 @@ const subcategories: Subcategory[] = [
   },
   {
     id: 'portraits',
-    name: 'Portraits',
+    name: 'People',
     slug: 'portraits',
-    mainImage: '/images/paintings/portraits-1.jpg',
+    mainImage: '/images/people.jpg',
     hoverImages: [
       '/images/paintings/portraits-2.jpg',
       '/images/paintings/portraits-3.jpg',
@@ -44,9 +44,9 @@ const subcategories: Subcategory[] = [
   },
   {
     id: 'landscapes',
-    name: 'Landscapes',
+    name: 'People & Animals',
     slug: 'landscapes',
-    mainImage: '/images/paintings/landscapes-1.jpg',
+    mainImage: '/images/people-animals.jpg',
     hoverImages: [
       '/images/paintings/landscapes-2.jpg',
       '/images/paintings/landscapes-3.jpg',
@@ -58,7 +58,7 @@ const subcategories: Subcategory[] = [
     id: 'abstracts',
     name: 'Abstracts',
     slug: 'abstracts',
-    mainImage: '/images/paintings/abstracts-1.jpg',
+    mainImage: '/images/abstract.jpg',
     hoverImages: [
       '/images/paintings/abstracts-2.jpg',
       '/images/paintings/abstracts-3.jpg',
