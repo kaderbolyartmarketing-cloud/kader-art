@@ -5,13 +5,13 @@ import ProductShow from '../../../../../components/product-show';
 // Sample product data for Migration Patterns I - Print with configuration options
 const product = {
   id: 1,
-  name: 'Migration Patterns I - Print',
+  name: 'Migration (Red Rock) - Print',
   price: '$240',
-  mainImage: '/images/prints/animal-migrations-1.jpg',
+  mainImage: '/images/animal-migrations.jpg',
   hoverImages: [
-    '/images/prints/animal-migrations-1-hover-1.jpg',
-    '/images/prints/animal-migrations-1-hover-2.jpg',
-    '/images/prints/animal-migrations-1-hover-3.jpg',
+    // '/images/animal-migrations-1.jpg',
+    // '/images/animal-migrations.jpg',
+    // '/images/animal-migrations.jpg',
   ],
   dimensions: '24" x 32"',
   medium: 'Giclee Print',

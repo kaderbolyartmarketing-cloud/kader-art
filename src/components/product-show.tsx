@@ -53,6 +53,44 @@ export default function ProductShow({
 
   const allImages = [product.mainImage, ...product.hoverImages];
   
+  // --- Wall Mockup Helpers (for prints) ---
+  const parseDimensionsFromSize = (sizeLabel: string | null): { widthInches: number; heightInches: number } | null => {
+    if (!sizeLabel) return null;
+    // Expect formats like: Small (16" x 20") or Large (24" x 32")
+    const match = sizeLabel.match(/(\d+)["”]?\s*x\s*(\d+)["”]?/i);
+    if (!match) return null;
+    const widthInches = Number(match[1]);
+    const heightInches = Number(match[2]);
+    return { widthInches, heightInches };
+  };
+
+  // Map inches to percentage of mockup container width (approximate visual scale)
+  const getWidthPercentForInches = (widthInches: number): number => {
+    // Assume the wall mockup represents ~160 inches width; scale accordingly
+    const referenceWallWidthInches = 160; // arbitrary reference
+    const pct = Math.min(85, Math.max(10, (widthInches / referenceWallWidthInches) * 100));
+    return pct;
+  };
+
+  const getFrameStyle = (): { borderWidth: number; borderColor: string; backgroundColor: string } => {
+    if (!selectedPrintOption) {
+      return { borderWidth: 0, borderColor: 'transparent', backgroundColor: 'transparent' };
+    }
+    const isCanvas = selectedPrintOption === 'canvas';
+    if (selectedFrameType === 'fullFrame') {
+      return { borderWidth: 16, borderColor: '#1f2937', backgroundColor: isCanvas ? '#fafafa' : '#ffffff' };
+    }
+    if (selectedFrameType === 'scrollFrame') {
+      return { borderWidth: 8, borderColor: '#a16207', backgroundColor: isCanvas ? '#fafafa' : '#ffffff' };
+    }
+    // noFrame
+    return { borderWidth: 0, borderColor: 'transparent', backgroundColor: 'transparent' };
+  };
+
+  const sizeDims = parseDimensionsFromSize(selectedSize);
+  const artworkWidthPct = sizeDims ? getWidthPercentForInches(sizeDims.widthInches) : 20;
+  const frameStyle = getFrameStyle();
+  
   const handlePrintOptionSelect = (option: 'canvas' | 'paper') => {
     setSelectedPrintOption(option);
     setSelectedFrameType(null);
@@ -113,20 +151,60 @@ export default function ProductShow({
 
           {/* Product Details */}
           <div className="product-show-container">
-            {/* Image Gallery */}
+            {/* Visualizer */}
             <div className="product-show-gallery">
-              <div className="product-show-main-image">
-                <motion.img
-                  key={currentImageIndex}
-                  src={allImages[currentImageIndex]}
-                  alt={product.name}
-                  className="product-show-image"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ duration: 0.5 }}
-                />
-              </div>
-              
+              {product.isPrint ? (
+                <div
+                  className="relative w-full overflow-hidden rounded-lg"
+                  style={{
+                    aspectRatio: '16 / 9',
+                    backgroundImage: `url('/images/prints-background.jpg')`,
+                    backgroundSize: 'cover',
+                    backgroundPosition: 'center',
+                  }}
+                >
+                  {/* Artwork overlay with frame simulation */}
+                  {/**
+                   * NOTE: Wall placement controls
+                   * - Adjust `left` and `top` below to position the artwork over the mockup scene.
+                   * - `width` is determined by the selected size via `artworkWidthPct`.
+                   * - This is the primary spot to tweak placement for different background scenes.
+                   */}
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.5 }}
+                    className="absolute shadow-xl"
+                    style={{
+                      left: '35%',
+                      top: '18%',
+                      width: `${artworkWidthPct}%`,
+                      backgroundColor: frameStyle.backgroundColor,
+                      border: frameStyle.borderWidth ? `${frameStyle.borderWidth}px solid ${frameStyle.borderColor}` : undefined,
+                      boxShadow: selectedPrintOption === 'canvas' ? '0 8px 24px rgba(0,0,0,0.35)' : '0 10px 30px rgba(0,0,0,0.35)',
+                    }}
+                  >
+                    <img
+                      src={allImages[currentImageIndex]}
+                      alt={product.name}
+                      style={{ display: 'block', width: '100%', height: 'auto' }}
+                    />
+                  </motion.div>
+                </div>
+              ) : (
+                <div className="product-show-main-image">
+                  <motion.img
+                    key={currentImageIndex}
+                    src={allImages[currentImageIndex]}
+                    alt={product.name}
+                    className="product-show-image"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.5 }}
+                  />
+                </div>
+              )}
+
               {/* Thumbnail Navigation */}
               <div className="product-show-thumbnails">
                 {allImages.map((image, index) => (
