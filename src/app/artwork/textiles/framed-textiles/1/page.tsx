@@ -1,6 +1,6 @@
 'use client';
 
-import ProductShow from '../../../../components/product-show';
+import ProductShow from '../../../../../components/product-show';
 
 // Sample product data for Woven Narrative I
 const product = {
