@@ -20,7 +20,7 @@ interface Subcategory {
 const subcategories: Subcategory[] = [
   {
     id: 'animal-migrations',
-    name: 'Animal Migrations',
+    name: 'Migrations (Red Rock)',
     slug: 'animal-migrations',
     mainImage: '/images/animal-migrations.jpg',
     hoverImages: [
