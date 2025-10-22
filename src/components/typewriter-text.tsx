@@ -13,7 +13,6 @@ interface TypewriterTextProps {
 export default function TypewriterText({ 
   text, 
   speed = 50, 
-  delay = 0, 
   className = '', 
   tag = 'p' 
 }: TypewriterTextProps) {

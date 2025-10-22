@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { Instagram, Facebook, ShoppingBag } from 'lucide-react';
+import { Instagram, Facebook } from 'lucide-react';
 import Newsletter from './newsletter';
 
 const socialLinks = [

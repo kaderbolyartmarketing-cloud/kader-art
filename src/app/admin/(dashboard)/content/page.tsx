@@ -113,7 +113,7 @@ export default async function ContentPage() {
       <div className="admin-import-instructions">
         <h4 className="admin-import-instructions-title">Content Management Tips</h4>
         <ul className="admin-import-instructions-list">
-          <li>• Click "Create" or "Edit" to manage content for each section</li>
+          <li>• Click &quot;Create&quot; or &quot;Edit&quot; to manage content for each section</li>
           <li>• Content supports rich text formatting</li>
           <li>• Changes are saved automatically</li>
           <li>• You can preview content before publishing</li>

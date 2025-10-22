@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { parse } from 'csv-parse/sync'
 import { z } from 'zod'
-import { createClient } from '../../../../lib/supabase/server'
-import { requireAdmin } from '../../../../lib/auth/admin'
-import { csvRowSchema, type ImportResult } from '../../../../lib/validation/csv'
+import { createClient } from '../../../../../lib/supabase/server'
+import { requireAdmin } from '../../../../../lib/auth/admin'
+import { csvRowSchema, type ImportResult } from '../../../../../lib/validation/csv'
 
 export async function POST(request: NextRequest) {
   try {
     // Verify admin access
-    const admin = await requireAdmin()
+    await requireAdmin()
     
     const formData = await request.formData()
     const file = formData.get('file') as File
@@ -338,8 +338,8 @@ export async function POST(request: NextRequest) {
         if (error instanceof z.ZodError) {
           result.errors.push({
             row: i + 2,
-            field: error.errors[0]?.path.join('.'),
-            message: error.errors[0]?.message || 'Validation error'
+            field: error.issues[0]?.path.join('.'),
+            message: error.issues[0]?.message || 'Validation error'
           })
         } else {
           result.errors.push({

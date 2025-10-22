@@ -205,7 +205,7 @@ export interface Database {
           id: string
           key: string
           title: string
-          body_rich: any | null
+          body_rich: unknown | null
           body_text: string | null
           updated_by: string | null
           updated_at: string
@@ -214,7 +214,7 @@ export interface Database {
           id?: string
           key: string
           title: string
-          body_rich?: any | null
+          body_rich?: unknown | null
           body_text?: string | null
           updated_by?: string | null
           updated_at?: string
@@ -223,7 +223,7 @@ export interface Database {
           id?: string
           key?: string
           title?: string
-          body_rich?: any | null
+          body_rich?: unknown | null
           body_text?: string | null
           updated_by?: string | null
           updated_at?: string
@@ -236,8 +236,8 @@ export interface Database {
           action: string
           table_name: string | null
           record_id: string | null
-          old_values: any | null
-          new_values: any | null
+          old_values: unknown | null
+          new_values: unknown | null
           ip_address: string | null
           user_agent: string | null
           created_at: string
@@ -248,8 +248,8 @@ export interface Database {
           action: string
           table_name?: string | null
           record_id?: string | null
-          old_values?: any | null
-          new_values?: any | null
+          old_values?: unknown | null
+          new_values?: unknown | null
           ip_address?: string | null
           user_agent?: string | null
           created_at?: string
@@ -260,8 +260,8 @@ export interface Database {
           action?: string
           table_name?: string | null
           record_id?: string | null
-          old_values?: any | null
-          new_values?: any | null
+          old_values?: unknown | null
+          new_values?: unknown | null
           ip_address?: string | null
           user_agent?: string | null
           created_at?: string

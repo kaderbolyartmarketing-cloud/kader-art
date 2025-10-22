@@ -77,26 +77,26 @@ const exhibitions = [
 ];
 
 // Press highlights
-const pressHighlights = [
-  {
-    year: '2024',
-    publication: 'Art Forum',
-    title: 'The Bridge Between Ancient and Modern',
-    excerpt: 'Kader Boly\'s work represents a rare synthesis of ancient wisdom and contemporary expression...'
-  },
-  {
-    year: '2023',
-    publication: 'Contemporary Art Review',
-    title: 'Where Petroglyphs Meet Canvas',
-    excerpt: 'In an age of digital reproduction, Boly\'s hand-crafted approach feels both revolutionary and deeply traditional...'
-  },
-  {
-    year: '2022',
-    publication: 'Art Collector Magazine',
-    title: 'The Emotional Language of Migration',
-    excerpt: 'Boly\'s animal migration series speaks to universal themes of movement, change, and adaptation...'
-  }
-];
+// const pressHighlights = [
+//   {
+//     year: '2024',
+//     publication: 'Art Forum',
+//     title: 'The Bridge Between Ancient and Modern',
+//     excerpt: 'Kader Boly\'s work represents a rare synthesis of ancient wisdom and contemporary expression...'
+//   },
+//   {
+//     year: '2023',
+//     publication: 'Contemporary Art Review',
+//     title: 'Where Petroglyphs Meet Canvas',
+//     excerpt: 'In an age of digital reproduction, Boly\'s hand-crafted approach feels both revolutionary and deeply traditional...'
+//   },
+//   {
+//     year: '2022',
+//     publication: 'Art Collector Magazine',
+//     title: 'The Emotional Language of Migration',
+//     excerpt: 'Boly\'s animal migration series speaks to universal themes of movement, change, and adaptation...'
+//   }
+// ];
 
 export default function ArtistPage() {
   return (

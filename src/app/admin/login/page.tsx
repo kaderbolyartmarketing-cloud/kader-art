@@ -31,7 +31,7 @@ export default function AdminLoginPage() {
       } else {
         setMessage('Check your email for the login link!')
       }
-    } catch (err) {
+    } catch {
       setError('An unexpected error occurred')
     } finally {
       setIsLoading(false)

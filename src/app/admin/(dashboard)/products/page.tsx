@@ -132,7 +132,7 @@ export default async function ProductsPage() {
                         </span>
                       </div>
                       <p className="admin-product-meta">
-                        {product.product_categories?.map(pc => pc.categories?.name).join(', ') || 'No categories'}
+                        {product.product_categories?.map((pc: { categories?: { name: string } }) => pc.categories?.name).join(', ') || 'No categories'}
                       </p>
                       <p className="admin-product-meta">
                         SKU: {product.variants?.[0]?.sku || 'No SKU'} | 

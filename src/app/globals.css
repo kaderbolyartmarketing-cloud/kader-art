@@ -5,6 +5,7 @@
   --background: #ffffff;
   --foreground: #171717;
   --font-primary: 'Proza Libre', sans-serif;
+  --font-secondary: var(--font-inter), 'Inter', sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -27,7 +28,7 @@ html {
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-primary), 'Proza Libre', sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-family: var(--font-secondary), 'Inter', sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   font-feature-settings: 'rlig' 1, 'calt' 1;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
