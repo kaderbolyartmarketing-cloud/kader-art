@@ -2,8 +2,10 @@
 
 import { motion } from 'framer-motion';
 import { useState } from 'react';
+import Image from 'next/image';
 import Header from '../../components/header';
 import Footer from '../../components/footer';
+import TypewriterText from '../../components/typewriter-text';
 
 // Contact information
 const contactInfo = {
@@ -175,17 +177,49 @@ export default function ContactPage() {
       
       {/* Hero Section */}
       <section className="contact-hero">
-        <div className="contact-hero-content">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1, delay: 0.2 }}
-            className="contact-hero-text"
-          >
-            <h1 className="contact-hero-title">{contactInfo.title}</h1>
-            <p className="contact-hero-subtitle">{contactInfo.subtitle}</p>
-            <p className="contact-hero-description">{contactInfo.description}</p>
-          </motion.div>
+        {/* Background Image */}
+        <div className="contact-hero-image">
+          <Image 
+            src="/images/creative.jpg" 
+            alt="Contact Kader" 
+            width={1920}
+            height={1080}
+            className="w-full h-full object-cover"
+          />
+        </div>
+        
+        {/* Brushstroke Overlay */}
+        <div className="contact-hero-brushstroke">
+          <div className="contact-hero-content">
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 1, delay: 0.2 }}
+              className="contact-hero-text"
+            >
+              <TypewriterText 
+                text={contactInfo.title}
+                speed={100}
+                delay={500}
+                className="contact-hero-title"
+                tag="h1"
+              />
+              <TypewriterText 
+                text={contactInfo.subtitle}
+                speed={50}
+                delay={1500}
+                className="contact-hero-subtitle"
+                tag="p"
+              />
+              <TypewriterText 
+                text={contactInfo.description}
+                speed={20}
+                delay={3000}
+                className="contact-hero-description"
+                tag="p"
+              />
+            </motion.div>
+          </div>
         </div>
       </section>
 
@@ -365,7 +399,7 @@ export default function ContactPage() {
       </section>
 
       {/* Direct Contact Info */}
-      <section className="contact-direct">
+      {/* <section className="contact-direct">
         <div className="contact-direct-container">
           <motion.div
             initial={{ opacity: 0, y: 30 }}
@@ -392,7 +426,7 @@ export default function ContactPage() {
             </div>
           </motion.div>
         </div>
-      </section>
+      </section> */}
 
       <Footer />
     </div>

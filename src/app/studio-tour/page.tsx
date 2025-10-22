@@ -5,6 +5,7 @@ import { useState } from 'react';
 import Image from 'next/image';
 import Header from '../../components/header';
 import Footer from '../../components/footer';
+import TypewriterText from '../../components/typewriter-text';
 
 // Studio tour information
 const studioInfo = {
@@ -114,31 +115,49 @@ export default function StudioTourPage() {
       
       {/* Hero Section */}
       <section className="studio-tour-hero">
-        <div className="studio-tour-hero-content">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1, delay: 0.2 }}
-            className="studio-tour-hero-text"
-          >
-            <h1 className="studio-tour-hero-title">{studioInfo.title}</h1>
-            <p className="studio-tour-hero-subtitle">{studioInfo.subtitle}</p>
-            <p className="studio-tour-hero-description">{studioInfo.description}</p>
-          </motion.div>
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 1, delay: 0.5 }}
-            className="studio-tour-hero-image"
-          >
-            <Image 
-              src="/images/journey.jpg" 
-              alt="Studio tour preview" 
-              fill
-              className="object-cover"
-              priority
-            />
-          </motion.div>
+        {/* Background Image */}
+        <div className="studio-tour-hero-image">
+          <Image 
+            src="/images/new-1.jpg" 
+            alt="Studio tour preview" 
+            width={1920}
+            height={1080}
+            className="w-full h-full object-cover"
+          />
+        </div>
+        
+        {/* Brushstroke Overlay */}
+        <div className="studio-tour-hero-brushstroke">
+          <div className="studio-tour-hero-content">
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 1, delay: 0.2 }}
+              className="studio-tour-hero-text"
+            >
+              <TypewriterText 
+                text={studioInfo.title}
+                speed={100}
+                delay={500}
+                className="studio-tour-hero-title"
+                tag="h1"
+              />
+              <TypewriterText 
+                text={studioInfo.subtitle}
+                speed={50}
+                delay={1500}
+                className="studio-tour-hero-subtitle"
+                tag="p"
+              />
+              <TypewriterText 
+                text={studioInfo.description}
+                speed={20}
+                delay={3000}
+                className="studio-tour-hero-description"
+                tag="p"
+              />
+            </motion.div>
+          </div>
         </div>
       </section>
 

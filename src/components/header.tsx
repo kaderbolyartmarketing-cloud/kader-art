@@ -5,6 +5,8 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Menu, X, ShoppingBag, Instagram, Facebook } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useCart } from '../lib/contexts/CartContext';
+import ShoppingCart from './shopping-cart';
 
 const navigationItems = [
   // { name: 'Home', href: '/' },
@@ -22,8 +24,10 @@ const socialLinks = [
 
 export default function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const { cart, isOpen: isCartOpen, setIsOpen: setIsCartOpen } = useCart();
 
   const toggleMenu = () => setIsMenuOpen(!isMenuOpen);
+  const toggleCart = () => setIsCartOpen(!isCartOpen);
 
   return (
     <header className="header">
@@ -80,13 +84,24 @@ export default function Header() {
             })}
             
             {/* Shop Icon */}
-            <Link
-              href="https://www.google.com/search?newwindow=1&sca_esv=7fc613d9cd9ef286&rlz=1C5XOFX_enUS1157US1158&sxsrf=AE3TifN6hxtDO2M8Xq2v5-yb6TI2eAs83g%3A1756828733808&q=Kader%20Boly%20Art&stick=H4sIAAAAAAAAAONgU1I1qLCwSDNJSzEwMTE3MzQ2SUyzMqgwSTVPM0xOTjIxSzWxNDMyXMTK552Yklqk4JSfU6ngWFQCAKYogmk6AAAA&mat=CZ5ndUA1H5pD&ved=2ahUKEwiykvCEubqPAxXCvokEHZoDPLIQrMcEegQIIBAC"
+            <button
+              onClick={toggleCart}
               className="header-shop-link"
-              aria-label="Shop"
+              aria-label="Shopping Cart"
             >
-              <ShoppingBag className="w-5 h-5" />
-            </Link>
+              <div className="relative">
+                <ShoppingBag className="w-5 h-5" />
+                {cart.itemCount > 0 && (
+                  <motion.span
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    className="cart-badge"
+                  >
+                    {cart.itemCount}
+                  </motion.span>
+                )}
+              </div>
+            </button>
           </div>
 
           {/* Mobile Menu Button */}
@@ -139,20 +154,32 @@ export default function Header() {
                       </Link>
                     );
                   })}
-                  <Link
-                    href="https://www.google.com/search?newwindow=1&sca_esv=7fc613d9cd9ef286&rlz=1C5XOFX_enUS1157US1158&sxsrf=AE3TifN6hxtDO2M8Xq2v5-yb6TI2eAs83g%3A1756828733808&q=Kader%20Boly%20Art&stick=H4sIAAAAAAAAAONgU1I1qLCwSDNJSzEwMTE3MzQ2SUyzMqgwSTVPM0xOTjIxSzWxNDMyXMTK552Yklqk4JSfU6ngWFQCAKYogmk6AAAA&mat=CZ5ndUA1H5pD&ved=2ahUKEwiykvCEubqPAxXCvokEHZoDPLIQrMcEegQIIBAC"
-                    onClick={() => setIsMenuOpen(false)}
+                  <button
+                    onClick={() => {
+                      setIsMenuOpen(false);
+                      toggleCart();
+                    }}
                     className="header-mobile-shop"
                   >
-                    <ShoppingBag className="w-4 h-4" />
-                    <span>Shop</span>
-                  </Link>
+                    <div className="relative">
+                      <ShoppingBag className="w-4 h-4" />
+                      {cart.itemCount > 0 && (
+                        <span className="cart-badge-mobile">
+                          {cart.itemCount}
+                        </span>
+                      )}
+                    </div>
+                    <span>Cart</span>
+                  </button>
                 </div>
               </div>
             </motion.div>
           )}
         </AnimatePresence>
       </nav>
+      
+      {/* Shopping Cart */}
+      <ShoppingCart isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} />
     </header>
   );
 } 

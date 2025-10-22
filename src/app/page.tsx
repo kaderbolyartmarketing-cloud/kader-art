@@ -4,6 +4,7 @@ import Carousel from '../components/carousel';
 import Header from '../components/header';
 import Footer from '../components/footer';
 import NewsletterPopup from '../components/newsletter-popup';
+import TypewriterText from '../components/typewriter-text';
 import { motion } from 'framer-motion';
 import { useState, useEffect } from 'react';
 
@@ -13,36 +14,36 @@ const artworkItems = [
     id: 1,
     src: '/images/slider1.jpg',
     alt: 'Contemporary Abstract Painting',
-    title: 'Vibrant Expressions',
-    description: 'Exploring the intersection of color and emotion through contemporary abstract forms.',
+    // title: 'Vibrant Expressions',
+    // description: 'Exploring the intersection of color and emotion through contemporary abstract forms.',
   },
   {
     id: 2,
     src: '/images/slider2.jpeg',
     alt: 'Modern Art Installation',
-    title: 'Urban Reflections',
-    description: 'A modern interpretation of city life and human connection.',
+    // title: 'Urban Reflections',
+    // description: 'A modern interpretation of city life and human connection.',
   },
   {
     id: 3,
     src: '/images/slider3.jpg',
     alt: 'Contemporary Sculpture',
-    title: 'Forms in Motion',
-    description: 'Three-dimensional explorations of movement and space.',
+    // title: 'Forms in Motion',
+    // description: 'Three-dimensional explorations of movement and space.',
   },
   {
     id: 4,
     src: '/images/slider4.jpg',
     alt: 'Mixed Media Artwork',
-    title: 'Textural Landscapes',
-    description: 'Mixed media compositions that blur the lines between painting and sculpture.',
+    // title: 'Textural Landscapes',
+    // description: 'Mixed media compositions that blur the lines between painting and sculpture.',
   },
   {
     id: 5,
     src: '/images/slider5.jpeg',
     alt: 'Artist Studio Work',
-    title: 'Studio Sessions',
-    description: 'Behind the scenes glimpses into the creative process and artistic journey.',
+    // title: 'Studio Sessions',
+    // description: 'Behind the scenes glimpses into the creative process and artistic journey.',
   },
   // {
   //   id: 6,
@@ -57,6 +58,12 @@ export default function Home() {
   const [showNewsletterPopup, setShowNewsletterPopup] = useState(false);
 
   useEffect(() => {
+    // Check if user has previously closed the popup
+    const hasClosedPopup = localStorage.getItem('newsletter-popup-closed');
+    if (hasClosedPopup === 'true') {
+      return; // Don't show popup if user has closed it before
+    }
+
     // Exit intent detection for newsletter popup
     const handleMouseLeave = (e: MouseEvent) => {
       // Check if mouse is leaving the viewport from the top
@@ -80,6 +87,12 @@ export default function Home() {
     // You can add API call here to save the data
   };
 
+  const handlePopupClose = () => {
+    setShowNewsletterPopup(false);
+    // Remember that user has closed the popup
+    localStorage.setItem('newsletter-popup-closed', 'true');
+  };
+
   return (
     <div className="min-h-screen bg-gray-900">
       <Header />
@@ -96,22 +109,32 @@ export default function Home() {
         {/* Welcome overlay */}
         <div className="welcome-overlay">
           <div className="welcome-overlay-content">
-            <motion.h1 
+            <motion.div
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 1, delay: 0.5 }}
-              className="welcome-overlay-title"
             >
-              KADER BOLY ART
-            </motion.h1>
-            <motion.p 
+              <TypewriterText 
+                text="KADER BOLY ART"
+                speed={100}
+                delay={1000}
+                className="welcome-overlay-title"
+                tag="h1"
+              />
+            </motion.div>
+            <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 1, delay: 0.8 }}
-              className="welcome-overlay-subtitle"
             >
-              I create unique expressions from ancient petroglyphs against modern landscapes.
-            </motion.p>
+              <TypewriterText 
+                text="I create unique expressions from ancient petroglyphs against modern landscapes."
+                speed={30}
+                delay={3000}
+                className="welcome-overlay-subtitle"
+                tag="p"
+              />
+            </motion.div>
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -135,7 +158,7 @@ export default function Home() {
       {/* Newsletter Popup */}
       <NewsletterPopup 
         isOpen={showNewsletterPopup} 
-        onClose={() => setShowNewsletterPopup(false)}
+        onClose={handlePopupClose}
         onSubmit={handlePopupSubmit}
       />
     </div>

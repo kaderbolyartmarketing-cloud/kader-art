@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import Image from 'next/image';
 import Header from '../../components/header';
 import Footer from '../../components/footer';
+import TypewriterText from '../../components/typewriter-text';
 
 // Artist story sections
 const storySections = [
@@ -104,32 +105,42 @@ export default function ArtistPage() {
       
       {/* Hero Section */}
       <section className="artist-hero">
-        <div className="artist-hero-content">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1, delay: 0.2 }}
-            className="artist-hero-text"
-          >
-            <h1 className="artist-hero-title">KADER BOLY</h1>
-            <p className="artist-hero-subtitle">
-              Creating unique expressions from ancient petroglyphs against modern landscapes
-            </p>
-          </motion.div>
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 1, delay: 0.5 }}
-            className="artist-hero-image"
-          >
-            <Image 
-              src="/images/profile.webp" 
-              alt="Kader Boly portrait" 
-              width={384}
-              height={512}
-              className="w-full h-auto"
-            />
-          </motion.div>
+        {/* Background Image */}
+        <div className="artist-hero-image">
+          <Image 
+            src="/images/profile.webp" 
+            alt="Kader Boly portrait" 
+            width={1920}
+            height={1080}
+            className="w-full h-full object-cover"
+          />
+        </div>
+        
+        {/* Brushstroke Overlay */}
+        <div className="artist-hero-brushstroke">
+          <div className="artist-hero-content">
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 1, delay: 0.2 }}
+              className="artist-hero-text"
+            >
+              <TypewriterText 
+                text="KADER BOLY" 
+                speed={100}
+                delay={500}
+                className="artist-hero-title"
+                tag="h1"
+              />
+              <TypewriterText 
+                text="Creating unique expressions from ancient petroglyphs against modern landscapes"
+                speed={30}
+                delay={2000}
+                className="artist-hero-subtitle"
+                tag="p"
+              />
+            </motion.div>
+          </div>
         </div>
       </section>
 
@@ -167,7 +178,7 @@ export default function ArtistPage() {
       </section>
 
       {/* Studio Gallery */}
-      <section className="artist-studio">
+      {/* <section className="artist-studio">
         <div className="artist-studio-container">
           <motion.h2
             initial={{ opacity: 0, y: 30 }}
@@ -208,7 +219,7 @@ export default function ArtistPage() {
             ))}
           </div>
         </div>
-      </section>
+      </section> */}
 
       {/* Exhibition Highlights */}
       <section className="artist-exhibitions">
@@ -243,7 +254,7 @@ export default function ArtistPage() {
       </section>
 
       {/* Press Highlights */}
-      <section className="artist-press">
+      {/* <section className="artist-press">
         <div className="artist-press-container">
           <motion.h2
             initial={{ opacity: 0, y: 30 }}
@@ -272,7 +283,7 @@ export default function ArtistPage() {
             ))}
           </div>
         </div>
-      </section>
+      </section> */}
 
       {/* Contact Section */}
       <section className="artist-contact">
@@ -289,16 +300,9 @@ export default function ArtistPage() {
               For inquiries about commissions, collaborations, or studio visits, please reach out directly.
             </p>
             <div className="artist-contact-info">
-              <div className="artist-contact-item">
-                <span className="artist-contact-label">Email:</span>
-                <a href="mailto:kader@kaderbolyart.com" className="artist-contact-link">
-                  kader@kaderbolyart.com
-                </a>
-              </div>
-              <div className="artist-contact-item">
-                <span className="artist-contact-label">Studio:</span>
-                <span className="artist-contact-text">By appointment only</span>
-              </div>
+              <a href="/contact" className="artist-contact-button">
+                Contact Kader
+              </a>
             </div>
           </motion.div>
         </div>

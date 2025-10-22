@@ -40,7 +40,7 @@ const categories: Category[] = [
       `/images/kader-bg-4.jpg?t=${Date.now()}`,
       `/images/kader-bg-5.jpg?t=${Date.now()}`,
     ],
-    description: 'Limited edition prints'
+    description: 'Canvas Prints'
   },
   {
     id: 'textiles',

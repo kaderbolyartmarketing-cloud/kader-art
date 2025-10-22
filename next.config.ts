@@ -17,9 +17,10 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  experimental: {
-    optimizePackageImports: ['lucide-react', 'framer-motion'],
-  },
+  // Remove experimental features that might cause issues
+  // experimental: {
+  //   optimizePackageImports: ['lucide-react', 'framer-motion'],
+  // },
 };
 
 export default nextConfig;

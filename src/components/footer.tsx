@@ -69,7 +69,9 @@ export default function Footer() {
                 href="https://www.google.com/search?newwindow=1&sca_esv=7fc613d9cd9ef286&rlz=1C5XOFX_enUS1157US1158&sxsrf=AE3TifN6hxtDO2M8Xq2v5-yb6TI2eAs83g%3A1756828733808&q=Kader%20Boly%20Art&stick=H4sIAAAAAAAAAONgU1I1qLCwSDNJSzEwMTE3MzQ2SUyzMqgwSTVPM0xOTjIxSzWxNDMyXMTK552Yklqk4JSfU6ngWFQCAKYogmk6AAAA&mat=CZ5ndUA1H5pD&ved=2ahUKEwiykvCEubqPAxXCvokEHZoDPLIQrMcEegQIIBAC" 
                 className="footer-social-icon-white"
               >
-                <ShoppingBag className="w-6 h-6" />
+                <svg className="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12.545,10.239v3.821h5.445c-0.712,2.315-2.647,3.972-5.445,3.972c-3.332,0-6.033-2.701-6.033-6.032s2.701-6.032,6.033-6.032c1.498,0,2.866,0.549,3.921,1.453l2.814-2.814C17.503,2.988,15.139,2,12.545,2C7.021,2,2.543,6.477,2.543,12s4.478,10,10.002,10c8.396,0,10.249-7.85,9.426-11.748L12.545,10.239z"/>
+                </svg>
               </a>
             </div>
           </div>

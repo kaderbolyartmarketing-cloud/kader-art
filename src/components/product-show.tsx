@@ -72,23 +72,46 @@ export default function ProductShow({
     return pct;
   };
 
-  const getFrameStyle = (): { borderWidth: number; borderColor: string; backgroundColor: string } => {
+  const sizeDims = parseDimensionsFromSize(selectedSize);
+  const artworkWidthPct = sizeDims ? getWidthPercentForInches(sizeDims.widthInches) : 20;
+
+  const getFrameStyle = (): { 
+    borderWidth: number; 
+    borderColor: string; 
+    backgroundColor: string;
+    borderTopWidth?: number;
+    borderBottomWidth?: number;
+    borderLeftWidth?: number;
+    borderRightWidth?: number;
+  } => {
     if (!selectedPrintOption) {
       return { borderWidth: 0, borderColor: 'transparent', backgroundColor: 'transparent' };
     }
     const isCanvas = selectedPrintOption === 'canvas';
+    
+    // Calculate frame thickness based on artwork size for better proportion
+    const baseFrameThickness = 6; // Base thickness in pixels
+    const sizeMultiplier = sizeDims ? Math.max(0.5, Math.min(1.5, sizeDims.widthInches / 20)) : 1;
+    const frameThickness = Math.round(baseFrameThickness * sizeMultiplier);
+    
     if (selectedFrameType === 'fullFrame') {
-      return { borderWidth: 16, borderColor: '#1f2937', backgroundColor: isCanvas ? '#fafafa' : '#ffffff' };
+      return { borderWidth: frameThickness, borderColor: '#1f2937', backgroundColor: isCanvas ? '#fafafa' : '#ffffff' };
     }
     if (selectedFrameType === 'scrollFrame') {
-      return { borderWidth: 8, borderColor: '#a16207', backgroundColor: isCanvas ? '#fafafa' : '#ffffff' };
+      return { 
+        borderWidth: 0,
+        borderTopWidth: Math.round(frameThickness * 0.7), 
+        borderBottomWidth: Math.round(frameThickness * 0.7),
+        borderLeftWidth: 0,
+        borderRightWidth: 0,
+        borderColor: '#1f2937', 
+        backgroundColor: isCanvas ? '#fafafa' : '#ffffff' 
+      };
     }
     // noFrame
     return { borderWidth: 0, borderColor: 'transparent', backgroundColor: 'transparent' };
   };
 
-  const sizeDims = parseDimensionsFromSize(selectedSize);
-  const artworkWidthPct = sizeDims ? getWidthPercentForInches(sizeDims.widthInches) : 20;
   const frameStyle = getFrameStyle();
   
   const handlePrintOptionSelect = (option: 'canvas' | 'paper') => {
@@ -180,7 +203,21 @@ export default function ProductShow({
                       top: '18%',
                       width: `${artworkWidthPct}%`,
                       backgroundColor: frameStyle.backgroundColor,
-                      border: frameStyle.borderWidth ? `${frameStyle.borderWidth}px solid ${frameStyle.borderColor}` : undefined,
+                      // Use individual border properties to avoid conflicts
+                      borderTopWidth: frameStyle.borderTopWidth ? `${frameStyle.borderTopWidth}px` : undefined,
+                      borderBottomWidth: frameStyle.borderBottomWidth ? `${frameStyle.borderBottomWidth}px` : undefined,
+                      borderLeftWidth: frameStyle.borderLeftWidth ? `${frameStyle.borderLeftWidth}px` : undefined,
+                      borderRightWidth: frameStyle.borderRightWidth ? `${frameStyle.borderRightWidth}px` : undefined,
+                      borderColor: frameStyle.borderColor,
+                      borderStyle: 'solid',
+                      // Fallback for full frame using shorthand
+                      ...(selectedFrameType === 'fullFrame' && {
+                        border: `${frameStyle.borderWidth}px solid ${frameStyle.borderColor}`,
+                        borderTopWidth: undefined,
+                        borderBottomWidth: undefined,
+                        borderLeftWidth: undefined,
+                        borderRightWidth: undefined,
+                      }),
                       boxShadow: selectedPrintOption === 'canvas' ? '0 8px 24px rgba(0,0,0,0.35)' : '0 10px 30px rgba(0,0,0,0.35)',
                     }}
                   >
