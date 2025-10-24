@@ -5467,6 +5467,52 @@ main {
   background-color: #f9fafb;
 }
 
+/* Page Card Styles */
+.admin-page-card {
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.2s ease;
+}
+
+.admin-page-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px -5px rgba(0, 0, 0, 0.1);
+}
+
+.admin-page-card-icon {
+  width: 48px;
+  height: 48px;
+  background: #f0f9ff;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #0ea5e9;
+  margin-bottom: 1rem;
+}
+
+.admin-content-actions {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+
+.admin-content-blocks {
+  animation: fadeIn 0.3s ease-in-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 /* Admin Categories Page Styles */
 .admin-categories {
   display: flex;
