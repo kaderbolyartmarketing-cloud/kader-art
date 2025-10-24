@@ -178,7 +178,7 @@ export default function AdminDashboard() {
                 <div className="admin-table-cell">
                   <div className="admin-product-info">
                     <div className="admin-product-image admin-product-coat"></div>
-                    <span>Women&apos;s Vintage Peacoat</span>
+                    <span>Valley of Choices - Original Painting</span>
                   </div>
                 </div>
                 <div className="admin-table-cell">
@@ -190,7 +190,7 @@ export default function AdminDashboard() {
                 <div className="admin-table-cell">
                   <div className="admin-product-info">
                     <div className="admin-product-image admin-product-sweater"></div>
-                    <span>Women&apos;s Oatmeal Sweater</span>
+                    <span>Animal Kingdom - Original Painting</span>
                   </div>
                 </div>
                 <div className="admin-table-cell">
@@ -202,7 +202,7 @@ export default function AdminDashboard() {
                 <div className="admin-table-cell">
                   <div className="admin-product-info">
                     <div className="admin-product-image admin-product-shirt"></div>
-                    <span>Women&apos;s Denim Shirt</span>
+                    <span>A Bird in the Hand - Original Painting</span>
                   </div>
                 </div>
                 <div className="admin-table-cell">
