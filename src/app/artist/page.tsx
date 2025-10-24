@@ -2,9 +2,11 @@
 
 import { motion } from 'framer-motion';
 import Image from 'next/image';
+import { useState, useEffect } from 'react';
 import Header from '../../components/header';
 import Footer from '../../components/footer';
 import TypewriterText from '../../components/typewriter-text';
+import { useHeroVersion, getHeroImage } from '../../lib/hero-utils';
 
 // Artist story sections
 const storySections = [
@@ -99,16 +101,27 @@ const exhibitions = [
 // ];
 
 export default function ArtistPage() {
+  const [heroVersion, setHeroVersion] = useState<'v1' | 'v2'>('v1');
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+    setHeroVersion(useHeroVersion());
+  }, []);
+
+  const heroImage = getHeroImage('artist', heroVersion);
+  const isV2 = heroVersion === 'v2';
+
   return (
     <div className="artist-page">
       <Header />
       
       {/* Hero Section */}
-      <section className="artist-hero">
+      <section className={`artist-hero ${isV2 ? 'artist-hero-v2' : ''}`}>
         {/* Background Image */}
         <div className="artist-hero-image">
           <Image 
-            src="/images/profile.webp" 
+            src={heroImage} 
             alt="Kader Boly portrait" 
             width={1920}
             height={1080}
@@ -116,32 +129,61 @@ export default function ArtistPage() {
           />
         </div>
         
-        {/* Brushstroke Overlay */}
-        <div className="artist-hero-brushstroke">
-          <div className="artist-hero-content">
+        {/* Brushstroke Overlay - Only show for v1 */}
+        {!isV2 && (
+          <div className="artist-hero-brushstroke">
+            <div className="artist-hero-content">
+              <motion.div
+                initial={{ opacity: 0, y: 30 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 1, delay: 0.2 }}
+                className="artist-hero-text"
+              >
+                <TypewriterText 
+                  text="KADER BOLY" 
+                  speed={100}
+                  delay={500}
+                  className="artist-hero-title"
+                  tag="h1"
+                />
+                <TypewriterText 
+                  text="Creating unique expressions from ancient petroglyphs against modern landscapes"
+                  speed={30}
+                  delay={2000}
+                  className="artist-hero-subtitle"
+                  tag="p"
+                />
+              </motion.div>
+            </div>
+          </div>
+        )}
+
+        {/* V2 Content - Overlay on combined image */}
+        {isV2 && (
+          <div className="artist-hero-content-v2">
             <motion.div
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 1, delay: 0.2 }}
-              className="artist-hero-text"
+              className="artist-hero-text-v2"
             >
               <TypewriterText 
                 text="KADER BOLY" 
                 speed={100}
                 delay={500}
-                className="artist-hero-title"
+                className="artist-hero-title-v2"
                 tag="h1"
               />
               <TypewriterText 
                 text="Creating unique expressions from ancient petroglyphs against modern landscapes"
                 speed={30}
                 delay={2000}
-                className="artist-hero-subtitle"
+                className="artist-hero-subtitle-v2"
                 tag="p"
               />
             </motion.div>
           </div>
-        </div>
+        )}
       </section>
 
       {/* Story Sections */}

@@ -1,11 +1,12 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Header from '../../components/header';
 import Footer from '../../components/footer';
 import TypewriterText from '../../components/typewriter-text';
+import { useHeroVersion, getHeroImage } from '../../lib/hero-utils';
 
 // Studio tour information
 const studioInfo = {
@@ -60,6 +61,8 @@ const tourHighlights = [
 ];
 
 export default function StudioTourPage() {
+  const [heroVersion, setHeroVersion] = useState<'v1' | 'v2'>('v1');
+  const [mounted, setMounted] = useState(false);
   const [selectedDate, setSelectedDate] = useState('');
   const [selectedTime, setSelectedTime] = useState('');
   const [formData, setFormData] = useState({
@@ -71,6 +74,14 @@ export default function StudioTourPage() {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+    setHeroVersion(useHeroVersion());
+  }, []);
+
+  const heroImage = getHeroImage('studio-tour', heroVersion);
+  const isV2 = heroVersion === 'v2';
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -114,11 +125,11 @@ export default function StudioTourPage() {
       <Header />
       
       {/* Hero Section */}
-      <section className="studio-tour-hero">
+      <section className={`studio-tour-hero ${isV2 ? 'studio-tour-hero-v2' : ''}`}>
         {/* Background Image */}
         <div className="studio-tour-hero-image">
           <Image 
-            src="/images/new-1.jpg" 
+            src={heroImage} 
             alt="Studio tour preview" 
             width={1920}
             height={1080}
@@ -126,39 +137,75 @@ export default function StudioTourPage() {
           />
         </div>
         
-        {/* Brushstroke Overlay */}
-        <div className="studio-tour-hero-brushstroke">
-          <div className="studio-tour-hero-content">
+        {/* Brushstroke Overlay - Only show for v1 */}
+        {!isV2 && (
+          <div className="studio-tour-hero-brushstroke">
+            <div className="studio-tour-hero-content">
+              <motion.div
+                initial={{ opacity: 0, y: 30 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 1, delay: 0.2 }}
+                className="studio-tour-hero-text"
+              >
+                <TypewriterText 
+                  text={studioInfo.title}
+                  speed={100}
+                  delay={500}
+                  className="studio-tour-hero-title"
+                  tag="h1"
+                />
+                <TypewriterText 
+                  text={studioInfo.subtitle}
+                  speed={50}
+                  delay={1500}
+                  className="studio-tour-hero-subtitle"
+                  tag="p"
+                />
+                <TypewriterText 
+                  text={studioInfo.description}
+                  speed={20}
+                  delay={3000}
+                  className="studio-tour-hero-description"
+                  tag="p"
+                />
+              </motion.div>
+            </div>
+          </div>
+        )}
+
+        {/* V2 Content - Overlay on combined image */}
+        {isV2 && (
+          <div className="studio-tour-hero-content-v2">
             <motion.div
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 1, delay: 0.2 }}
-              className="studio-tour-hero-text"
+              className="studio-tour-hero-text-v2"
             >
               <TypewriterText 
                 text={studioInfo.title}
                 speed={100}
                 delay={500}
-                className="studio-tour-hero-title"
+                className="studio-tour-hero-title-v2"
                 tag="h1"
               />
               <TypewriterText 
                 text={studioInfo.subtitle}
                 speed={50}
                 delay={1500}
-                className="studio-tour-hero-subtitle"
+                className="studio-tour-hero-subtitle-v2"
                 tag="p"
               />
               <TypewriterText 
                 text={studioInfo.description}
                 speed={20}
                 delay={3000}
-                className="studio-tour-hero-description"
+                className="studio-tour-hero-description-v2"
                 tag="p"
               />
             </motion.div>
           </div>
-        </div>
+        )}
       </section>
 
       {/* Tour Highlights */}

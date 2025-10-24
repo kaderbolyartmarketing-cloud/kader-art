@@ -1,11 +1,12 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Header from '../../components/header';
 import Footer from '../../components/footer';
 import TypewriterText from '../../components/typewriter-text';
+import { useHeroVersion, getHeroImage } from '../../lib/hero-utils';
 
 // Contact information
 const contactInfo = {
@@ -76,6 +77,8 @@ const faqItems = [
 ];
 
 export default function ContactPage() {
+  const [heroVersion, setHeroVersion] = useState<'v1' | 'v2'>('v1');
+  const [mounted, setMounted] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -87,6 +90,14 @@ export default function ContactPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [errors, setErrors] = useState<{[key: string]: string}>({});
+
+  useEffect(() => {
+    setMounted(true);
+    setHeroVersion(useHeroVersion());
+  }, []);
+
+  const heroImage = getHeroImage('contact', heroVersion);
+  const isV2 = heroVersion === 'v2';
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -176,11 +187,11 @@ export default function ContactPage() {
       <Header />
       
       {/* Hero Section */}
-      <section className="contact-hero">
+      <section className={`contact-hero ${isV2 ? 'contact-hero-v2' : ''}`}>
         {/* Background Image */}
         <div className="contact-hero-image">
           <Image 
-            src="/images/creative.jpg" 
+            src={heroImage} 
             alt="Contact Kader" 
             width={1920}
             height={1080}
@@ -188,39 +199,75 @@ export default function ContactPage() {
           />
         </div>
         
-        {/* Brushstroke Overlay */}
-        <div className="contact-hero-brushstroke">
-          <div className="contact-hero-content">
+        {/* Brushstroke Overlay - Only show for v1 */}
+        {!isV2 && (
+          <div className="contact-hero-brushstroke">
+            <div className="contact-hero-content">
+              <motion.div
+                initial={{ opacity: 0, y: 30 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 1, delay: 0.2 }}
+                className="contact-hero-text"
+              >
+                <TypewriterText 
+                  text={contactInfo.title}
+                  speed={100}
+                  delay={500}
+                  className="contact-hero-title"
+                  tag="h1"
+                />
+                <TypewriterText 
+                  text={contactInfo.subtitle}
+                  speed={50}
+                  delay={1500}
+                  className="contact-hero-subtitle"
+                  tag="p"
+                />
+                <TypewriterText 
+                  text={contactInfo.description}
+                  speed={20}
+                  delay={3000}
+                  className="contact-hero-description"
+                  tag="p"
+                />
+              </motion.div>
+            </div>
+          </div>
+        )}
+
+        {/* V2 Content - Overlay on combined image */}
+        {isV2 && (
+          <div className="contact-hero-content-v2">
             <motion.div
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 1, delay: 0.2 }}
-              className="contact-hero-text"
+              className="contact-hero-text-v2"
             >
               <TypewriterText 
                 text={contactInfo.title}
                 speed={100}
                 delay={500}
-                className="contact-hero-title"
+                className="contact-hero-title-v2"
                 tag="h1"
               />
               <TypewriterText 
                 text={contactInfo.subtitle}
                 speed={50}
                 delay={1500}
-                className="contact-hero-subtitle"
+                className="contact-hero-subtitle-v2"
                 tag="p"
               />
               <TypewriterText 
                 text={contactInfo.description}
                 speed={20}
                 delay={3000}
-                className="contact-hero-description"
+                className="contact-hero-description-v2"
                 tag="p"
               />
             </motion.div>
           </div>
-        </div>
+        )}
       </section>
 
       {/* Contact Form Section */}
