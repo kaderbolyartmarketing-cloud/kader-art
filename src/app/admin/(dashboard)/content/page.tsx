@@ -120,13 +120,20 @@ const pages = [
   }
 ]
 
+interface ContentBlock {
+  id: string
+  key: string
+  title: string
+  content: string
+  created_at: string
+  updated_at: string
+}
+
 export default function ContentPage() {
   const [selectedPage, setSelectedPage] = useState<string | null>(null)
-  const [contentBlocks, setContentBlocks] = useState<any[]>([])
-  const [loading, setLoading] = useState(false)
+  const [contentBlocks, setContentBlocks] = useState<ContentBlock[]>([])
 
   const fetchContentBlocks = async () => {
-    setLoading(true)
     try {
       const supabase = createClient()
       const { data, error } = await supabase
@@ -141,8 +148,6 @@ export default function ContentPage() {
       }
     } catch (error) {
       console.error('Error:', error)
-    } finally {
-      setLoading(false)
     }
   }
 
