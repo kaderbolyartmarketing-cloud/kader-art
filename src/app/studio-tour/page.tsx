@@ -62,7 +62,7 @@ const tourHighlights = [
 
 export default function StudioTourPage() {
   const [heroVersion, setHeroVersion] = useState<'v1' | 'v2'>('v1');
-  const [mounted, setMounted] = useState(false);
+  const currentHeroVersion = useHeroVersion();
   const [selectedDate, setSelectedDate] = useState('');
   const [selectedTime, setSelectedTime] = useState('');
   const [formData, setFormData] = useState({
@@ -76,9 +76,8 @@ export default function StudioTourPage() {
   const [isSubmitted, setIsSubmitted] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
-    setHeroVersion(useHeroVersion());
-  }, []);
+    setHeroVersion(currentHeroVersion);
+  }, [currentHeroVersion]);
 
   const heroImage = getHeroImage('studio-tour', heroVersion);
   const isV2 = heroVersion === 'v2';

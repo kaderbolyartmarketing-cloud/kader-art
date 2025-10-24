@@ -78,7 +78,7 @@ const faqItems = [
 
 export default function ContactPage() {
   const [heroVersion, setHeroVersion] = useState<'v1' | 'v2'>('v1');
-  const [mounted, setMounted] = useState(false);
+  const currentHeroVersion = useHeroVersion();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -92,9 +92,8 @@ export default function ContactPage() {
   const [errors, setErrors] = useState<{[key: string]: string}>({});
 
   useEffect(() => {
-    setMounted(true);
-    setHeroVersion(useHeroVersion());
-  }, []);
+    setHeroVersion(currentHeroVersion);
+  }, [currentHeroVersion]);
 
   const heroImage = getHeroImage('contact', heroVersion);
   const isV2 = heroVersion === 'v2';

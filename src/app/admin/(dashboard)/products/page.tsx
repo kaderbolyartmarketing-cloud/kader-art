@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import Image from 'next/image'
 import { createClient } from '../../../../lib/supabase/server'
 
 export default async function ProductsPage() {
@@ -99,9 +100,12 @@ export default async function ProductsPage() {
                   <div className="admin-product-content">
                     <div className="admin-product-image">
                       {product.product_images && product.product_images.length > 0 ? (
-                        <img
+                        <Image
                           src={product.product_images[0].file_path}
                           alt={product.product_images[0].alt || product.title}
+                          width={80}
+                          height={80}
+                          className="w-full h-full object-cover"
                         />
                       ) : (
                         <div className="admin-product-image-placeholder">

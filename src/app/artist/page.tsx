@@ -102,12 +102,11 @@ const exhibitions = [
 
 export default function ArtistPage() {
   const [heroVersion, setHeroVersion] = useState<'v1' | 'v2'>('v1');
-  const [mounted, setMounted] = useState(false);
+  const currentHeroVersion = useHeroVersion();
 
   useEffect(() => {
-    setMounted(true);
-    setHeroVersion(useHeroVersion());
-  }, []);
+    setHeroVersion(currentHeroVersion);
+  }, [currentHeroVersion]);
 
   const heroImage = getHeroImage('artist', heroVersion);
   const isV2 = heroVersion === 'v2';

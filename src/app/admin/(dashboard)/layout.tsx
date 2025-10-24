@@ -13,7 +13,6 @@ import {
   HelpCircle, 
   LogOut,
   Menu,
-  X,
   Search,
   Bell,
   Mail,

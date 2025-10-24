@@ -221,24 +221,32 @@ export default function ProductShow({
                       boxShadow: selectedPrintOption === 'canvas' ? '0 8px 24px rgba(0,0,0,0.35)' : '0 10px 30px rgba(0,0,0,0.35)',
                     }}
                   >
-                    <img
+                    <Image
                       src={allImages[currentImageIndex]}
                       alt={product.name}
+                      width={400}
+                      height={300}
                       style={{ display: 'block', width: '100%', height: 'auto' }}
                     />
                   </motion.div>
                 </div>
               ) : (
                 <div className="product-show-main-image">
-                  <motion.img
+                  <motion.div
                     key={currentImageIndex}
-                    src={allImages[currentImageIndex]}
-                    alt={product.name}
-                    className="product-show-image"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={{ duration: 0.5 }}
-                  />
+                    className="product-show-image"
+                  >
+                    <Image
+                      src={allImages[currentImageIndex]}
+                      alt={product.name}
+                      width={600}
+                      height={400}
+                      className="w-full h-full object-cover"
+                    />
+                  </motion.div>
                 </div>
               )}
 

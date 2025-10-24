@@ -1,18 +1,6 @@
-import Link from 'next/link'
 import { 
-  Package, 
-  Upload, 
-  Edit3, 
-  Tag, 
   Plus,
-  TrendingUp,
-  Calendar,
-  Users,
-  BarChart3,
-  Clock,
-  CheckCircle,
-  Play,
-  Square
+  BarChart3
 } from 'lucide-react'
 
 export default function AdminDashboard() {
@@ -190,7 +178,7 @@ export default function AdminDashboard() {
                 <div className="admin-table-cell">
                   <div className="admin-product-info">
                     <div className="admin-product-image admin-product-coat"></div>
-                    <span>Women's Vintage Peacoat</span>
+                    <span>Women&apos;s Vintage Peacoat</span>
                   </div>
                 </div>
                 <div className="admin-table-cell">
@@ -202,7 +190,7 @@ export default function AdminDashboard() {
                 <div className="admin-table-cell">
                   <div className="admin-product-info">
                     <div className="admin-product-image admin-product-sweater"></div>
-                    <span>Women's Oatmeal Sweater</span>
+                    <span>Women&apos;s Oatmeal Sweater</span>
                   </div>
                 </div>
                 <div className="admin-table-cell">
@@ -214,7 +202,7 @@ export default function AdminDashboard() {
                 <div className="admin-table-cell">
                   <div className="admin-product-info">
                     <div className="admin-product-image admin-product-shirt"></div>
-                    <span>Women's Denim Shirt</span>
+                    <span>Women&apos;s Denim Shirt</span>
                   </div>
                 </div>
                 <div className="admin-table-cell">
