@@ -38,6 +38,32 @@ export const csvRowSchema = z.object({
     }
     return num
   }),
+  // Additional fields for product show page
+  dimensions: z.string().optional().default(''),
+  medium: z.string().optional().default(''),
+  year: z.string().optional().default(''),
+  is_print: z.string().optional().transform(val => {
+    return val === 'true' || val === '1' || val === 'yes'
+  }).default('false'),
+  // Print options (comma-separated sizes for each type)
+  print_canvas_full_frame: z.string().optional().transform(val => 
+    val ? val.split('|').map(s => s.trim()).filter(Boolean) : []
+  ),
+  print_canvas_scroll_frame: z.string().optional().transform(val => 
+    val ? val.split('|').map(s => s.trim()).filter(Boolean) : []
+  ),
+  print_canvas_no_frame: z.string().optional().transform(val => 
+    val ? val.split('|').map(s => s.trim()).filter(Boolean) : []
+  ),
+  print_paper_full_frame: z.string().optional().transform(val => 
+    val ? val.split('|').map(s => s.trim()).filter(Boolean) : []
+  ),
+  print_paper_scroll_frame: z.string().optional().transform(val => 
+    val ? val.split('|').map(s => s.trim()).filter(Boolean) : []
+  ),
+  print_paper_no_frame: z.string().optional().transform(val => 
+    val ? val.split('|').map(s => s.trim()).filter(Boolean) : []
+  ),
 })
 
 export type CSVRow = z.infer<typeof csvRowSchema>

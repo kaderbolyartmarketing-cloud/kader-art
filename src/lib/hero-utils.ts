@@ -15,7 +15,7 @@ export function getHeroImage(page: 'artist' | 'studio-tour' | 'contact', version
   if (version === 'v2') {
     return {
       artist: '/images/Artist_page.jpg',
-      'studio-tour': '/images/Studio_Hero.jpg',
+      'studio-tour': '/images/slider1.jpg',
       contact: '/images/Contact_Hero.jpg'
     }[page];
   }
@@ -23,7 +23,7 @@ export function getHeroImage(page: 'artist' | 'studio-tour' | 'contact', version
   // Return original images for v1
   return {
     artist: '/images/profile.webp',
-    'studio-tour': '/images/new-1.jpg',
+    'studio-tour': '/images/slider1.jpg',
     contact: '/images/creative.jpg'
   }[page];
 }

@@ -69,6 +69,10 @@ export async function POST(request: NextRequest) {
               title: validatedRow.product_title,
               description: validatedRow.product_description,
               status: validatedRow.product_status,
+              dimensions: validatedRow.dimensions,
+              medium: validatedRow.medium,
+              year: validatedRow.year,
+              is_print: validatedRow.is_print,
             })
             .eq('slug', validatedRow.product_slug)
 
@@ -91,6 +95,10 @@ export async function POST(request: NextRequest) {
               title: validatedRow.product_title,
               description: validatedRow.product_description,
               status: validatedRow.product_status,
+              dimensions: validatedRow.dimensions,
+              medium: validatedRow.medium,
+              year: validatedRow.year,
+              is_print: validatedRow.is_print,
             })
             .select('id')
             .single()
@@ -331,6 +339,38 @@ export async function POST(request: NextRequest) {
               row: i + 2,
               message: `Failed to create inventory: ${inventoryError.message}`
             })
+          }
+        }
+
+        // Handle print options if this is a print product
+        if (validatedRow.is_print) {
+          // Store print options as JSON in product metadata
+          const printOptions = {
+            canvas: {
+              fullFrame: validatedRow.print_canvas_full_frame,
+              scrollFrame: validatedRow.print_canvas_scroll_frame,
+              noFrame: validatedRow.print_canvas_no_frame,
+            },
+            paper: {
+              fullFrame: validatedRow.print_paper_full_frame,
+              scrollFrame: validatedRow.print_paper_scroll_frame,
+              noFrame: validatedRow.print_paper_no_frame,
+            },
+          };
+
+          // Update product with print options
+          const { error: printOptionsError } = await supabase
+            .from('products')
+            .update({
+              metadata: { printOptions },
+            })
+            .eq('id', productId);
+
+          if (printOptionsError) {
+            result.errors.push({
+              row: i + 2,
+              message: `Failed to save print options: ${printOptionsError.message}`
+            });
           }
         }
 

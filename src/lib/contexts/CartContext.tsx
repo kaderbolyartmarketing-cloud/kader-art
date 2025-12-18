@@ -92,6 +92,25 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const addItem = (item: Omit<CartItem, 'quantity'>) => {
     dispatch({ type: 'ADD_ITEM', payload: item });
+    
+    // Track add to cart event
+    if (typeof window !== 'undefined' && window.KaderBolyAnalytics) {
+      const cartTotal = [...cart.items, { ...item, quantity: 1 }].reduce(
+        (sum, cartItem) => sum + (cartItem.price * cartItem.quantity),
+        0
+      );
+      
+      window.KaderBolyAnalytics.trackAddToCart({
+        product_id: item.id,
+        product_name: item.name,
+        product_price: item.price,
+        product_quantity: 1,
+        cart_value: cartTotal,
+        // Include size and material if available
+        ...(item.size && { size: item.size }),
+        ...(item.material && { material: item.material }),
+      });
+    }
   };
 
   const removeItem = (id: string) => {

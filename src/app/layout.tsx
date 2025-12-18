@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import JsonLd, { artistStructuredData, websiteStructuredData } from '../components/json-ld';
 import { CartProvider } from '../lib/contexts/CartContext';
+import CookieConsent from '../components/cookie-consent';
 
 const inter = Inter({
   variable: "--font-inter",
@@ -52,7 +53,9 @@ export default function RootLayout({
       >
         <CartProvider>
           {children}
+          <CookieConsent />
         </CartProvider>
+        <script src="/analytics.js" defer></script>
       </body>
     </html>
   );

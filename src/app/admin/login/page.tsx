@@ -1,14 +1,24 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { createClient } from '../../../lib/supabase/client'
 import './login.css'
 
 export default function AdminLoginPage() {
+  const searchParams = useSearchParams()
   const [email, setEmail] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    // Check for error in URL params
+    const errorParam = searchParams.get('error')
+    if (errorParam === 'not_admin') {
+      setError('You are not authorized to access the admin area. Please contact an administrator.')
+    }
+  }, [searchParams])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -17,12 +27,13 @@ export default function AdminLoginPage() {
     setMessage('')
 
     const supabase = createClient()
+    const redirectTo = searchParams.get('redirectTo') || '/admin'
 
     try {
       const { error } = await supabase.auth.signInWithOtp({
         email,
         options: {
-          emailRedirectTo: `${window.location.origin}/api/auth/callback?next=/admin`,
+          emailRedirectTo: `${window.location.origin}/api/auth/callback?next=${redirectTo}`,
         },
       })
 

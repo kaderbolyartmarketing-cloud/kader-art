@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createSquareOrder, createSquareCheckoutLink, SQUARE_CONFIG } from '../../../lib/square/checkout';
+import { createQuickPayRequest, createQuickPayLink, SQUARE_CONFIG } from '../../../lib/square/checkout';
 
 export async function POST(request: NextRequest) {
   try {
@@ -13,40 +13,46 @@ export async function POST(request: NextRequest) {
     }
 
     // Validate required Square configuration
-    if (!SQUARE_CONFIG.applicationId || !SQUARE_CONFIG.accessToken || !SQUARE_CONFIG.locationId) {
+    if (!SQUARE_CONFIG.accessToken || !SQUARE_CONFIG.locationId) {
       console.error('Square configuration missing:', {
-        hasAppId: !!SQUARE_CONFIG.applicationId,
         hasAccessToken: !!SQUARE_CONFIG.accessToken,
         hasLocationId: !!SQUARE_CONFIG.locationId
       });
       
       return NextResponse.json(
-        { error: 'Payment system not configured' },
+        { error: 'Payment system not configured. Please check your Square credentials.' },
         { status: 500 }
       );
     }
 
-    // Create Square order
-    const order = createSquareOrder(cartItems, SQUARE_CONFIG.locationId);
+    // Create Quick Pay request
+    const quickPayRequest = createQuickPayRequest(cartItems, SQUARE_CONFIG.locationId);
 
-    // Create checkout link
-    const checkoutLink = await createSquareCheckoutLink(
-      order,
-      SQUARE_CONFIG.applicationId,
+    // Create Quick Pay checkout link
+    const paymentLinkResponse = await createQuickPayLink(
+      quickPayRequest,
       SQUARE_CONFIG.accessToken,
-      `${request.nextUrl.origin}/checkout/success`
+      SQUARE_CONFIG.environment
     );
 
     return NextResponse.json({
-      checkoutUrl: checkoutLink.payment_link.url,
-      orderId: checkoutLink.payment_link.order_id
+      checkoutUrl: paymentLinkResponse.payment_link.url,
+      orderId: paymentLinkResponse.payment_link.order_id,
+      paymentLinkId: paymentLinkResponse.payment_link.id
     });
 
   } catch (error) {
     console.error('Checkout error:', error);
     
+    const errorMessage = error instanceof Error 
+      ? error.message 
+      : 'Failed to create checkout session';
+    
     return NextResponse.json(
-      { error: 'Failed to create checkout session' },
+      { 
+        error: errorMessage,
+        details: process.env.NODE_ENV === 'development' ? String(error) : undefined
+      },
       { status: 500 }
     );
   }

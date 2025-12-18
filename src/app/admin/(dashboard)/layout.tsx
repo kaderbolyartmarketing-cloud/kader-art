@@ -16,15 +16,44 @@ import {
   Search,
   Bell,
   Mail,
-  ChevronDown
+  ChevronDown,
+  ChevronRight,
+  BarChart2,
+  TrendingUp,
+  Users,
+  DollarSign
 } from 'lucide-react'
 
-const navigationItems = [
+interface SubNavItem {
+  name: string
+  href: string
+  icon: React.ComponentType<{ className?: string }>
+}
+
+interface NavItem {
+  name: string
+  href?: string
+  icon: React.ComponentType<{ className?: string }>
+  active?: boolean
+  badge?: string
+  subItems?: SubNavItem[]
+}
+
+const navigationItems: NavItem[] = [
   { name: 'Dashboard', href: '/admin', icon: LayoutDashboard, active: true },
   { name: 'Products', href: '/admin/products', icon: Package, badge: '12+' },
   { name: 'Import', href: '/admin/import', icon: Upload },
   { name: 'Content', href: '/admin/content', icon: Edit3 },
   { name: 'Categories', href: '/admin/categories', icon: Tag },
+  { 
+    name: 'Analytics', 
+    icon: BarChart2, 
+    subItems: [
+      { name: 'Traffic', href: '/admin/analytics/traffic', icon: TrendingUp },
+      { name: 'Engagement', href: '/admin/analytics/engagement', icon: Users },
+      { name: 'Sales', href: '/admin/analytics/sales', icon: DollarSign },
+    ]
+  },
 ]
 
 const generalItems = [
@@ -37,8 +66,9 @@ export default function AdminDashboardLayout({
 }: {
   children: React.ReactNode
 }) {
-  const [sidebarOpen, setSidebarOpen] = useState(false)
   const pathname = usePathname()
+  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [analyticsOpen, setAnalyticsOpen] = useState(pathname.startsWith('/admin/analytics'))
 
   return (
     <div className="admin-layout">
@@ -70,23 +100,66 @@ export default function AdminDashboardLayout({
             {navigationItems.map((item) => {
               const Icon = item.icon
               const isActive = pathname === item.href
+              const hasSubItems = item.subItems && item.subItems.length > 0
+              const isAnalyticsPage = pathname.startsWith('/admin/analytics')
               
-              return (
-                <Link
-                  key={item.name}
-                  href={item.href}
-                  className={`admin-nav-item ${isActive ? 'admin-nav-item-active' : ''}`}
-                  onClick={() => setSidebarOpen(false)}
-                >
-                  <div className="admin-nav-icon">
-                    <Icon className="w-5 h-5" />
+              if (hasSubItems) {
+                return (
+                  <div key={item.name}>
+                    <button
+                      className={`admin-nav-item ${isAnalyticsPage ? 'admin-nav-item-active' : ''}`}
+                      onClick={() => setAnalyticsOpen(!analyticsOpen)}
+                    >
+                      <div className="admin-nav-icon">
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      <span className="admin-nav-text">{item.name}</span>
+                      <ChevronRight 
+                        className={`admin-nav-chevron ${analyticsOpen ? 'admin-nav-chevron-open' : ''}`} 
+                      />
+                    </button>
+                     {analyticsOpen && item.subItems && (
+                       <div className="admin-submenu">
+                         {item.subItems.map((subItem) => {
+                          const SubIcon = subItem.icon
+                          const isSubActive = pathname === subItem.href
+                          
+                          return (
+                            <Link
+                              key={subItem.name}
+                              href={subItem.href}
+                              className={`admin-submenu-item ${isSubActive ? 'admin-submenu-item-active' : ''}`}
+                              onClick={() => setSidebarOpen(false)}
+                            >
+                              <div className="admin-nav-icon">
+                                <SubIcon className="w-4 h-4" />
+                              </div>
+                              <span className="admin-nav-text">{subItem.name}</span>
+                            </Link>
+                          )
+                        })}
+                      </div>
+                    )}
                   </div>
-                  <span className="admin-nav-text">{item.name}</span>
-                  {item.badge && (
-                    <span className="admin-nav-badge">{item.badge}</span>
-                  )}
-                </Link>
-              )
+                )
+              }
+               
+               return (
+                 <Link
+                   key={item.name}
+                   href={item.href || '#'}
+                   className={`admin-nav-item ${isActive ? 'admin-nav-item-active' : ''}`}
+                   onClick={() => setSidebarOpen(false)}
+                 >
+                   <div className="admin-nav-icon">
+                     <Icon className="w-5 h-5" />
+                   </div>
+                   <span className="admin-nav-text">{item.name}</span>
+                   {item.badge && (
+                     <span className="admin-nav-badge">{item.badge}</span>
+                   )}
+                 </Link>
+               )
             })}
           </div>
 

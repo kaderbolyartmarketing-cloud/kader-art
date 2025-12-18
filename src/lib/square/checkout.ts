@@ -1,47 +1,55 @@
 // Square Checkout Integration
-// This file handles the integration with Square's Checkout API
+// This file handles the integration with Square's Quick Pay Checkout API
 
-export interface SquareOrderItem {
-  name: string;
-  quantity: string;
-  base_price_money: {
-    amount: number; // Amount in cents
-    currency: string;
-  };
-  variation_name?: string;
-  item_type?: string;
-}
-
-export interface SquareOrder {
-  order: {
-    location_id: string;
-    line_items: SquareOrderItem[];
-    taxes?: Array<{
-      name: string;
-      percentage: string;
-      scope: string;
-    }>;
-    discounts?: Array<{
-      name: string;
-      percentage: string;
-      scope: string;
-    }>;
-  };
+export interface SquareQuickPayRequest {
   idempotency_key: string;
+  quick_pay: {
+    name: string;
+    price_money: {
+      amount: number; // Amount in cents
+      currency: string;
+    };
+    location_id: string;
+  };
 }
 
-export interface SquareCheckoutLink {
+export interface SquarePaymentLinkResponse {
   payment_link: {
     id: string;
-    url: string;
-    long_url: string;
-    created_at: string;
+    version: number;
+    description: string;
     order_id: string;
+    url: string;
+    created_at: string;
+  };
+  related_resources?: {
+    orders?: Array<{
+      id: string;
+      location_id: string;
+      state: string;
+      total_money: {
+        amount: number;
+        currency: string;
+      };
+      line_items?: Array<{
+        uid: string;
+        name: string;
+        quantity: string;
+        base_price_money: {
+          amount: number;
+          currency: string;
+        };
+        total_money: {
+          amount: number;
+          currency: string;
+        };
+      }>;
+    }>;
   };
 }
 
-// Convert cart items to Square order format
-export function createSquareOrder(
+// Create a Quick Pay payment link request
+export function createQuickPayRequest(
   cartItems: Array<{
     id: string;
     name: string;
@@ -51,57 +59,73 @@ export function createSquareOrder(
     material?: string;
   }>,
   locationId: string
-): SquareOrder {
-  const idempotencyKey = `cart-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+): SquareQuickPayRequest {
+  // Calculate total from all cart items
+  const totalAmount = cartItems.reduce(
+    (sum, item) => sum + (item.price * item.quantity),
+    0
+  );
+
+  // Create a descriptive name from cart items
+  const itemNames = cartItems.map(item => {
+    const parts = [item.name];
+    if (item.size) parts.push(`(${item.size})`);
+    if (item.quantity > 1) parts.push(`x${item.quantity}`);
+    return parts.join(' ');
+  });
   
-  const lineItems: SquareOrderItem[] = cartItems.map(item => ({
-    name: item.name,
-    quantity: item.quantity.toString(),
-    base_price_money: {
-      amount: Math.round(item.price * 100), // Convert to cents
-      currency: 'USD'
-    },
-    variation_name: item.size ? `Size: ${item.size}` : undefined,
-    item_type: 'ITEM'
-  }));
+  const paymentName = itemNames.length === 1 
+    ? itemNames[0]
+    : `Order: ${itemNames.slice(0, 2).join(', ')}${itemNames.length > 2 ? ` +${itemNames.length - 2} more` : ''}`;
+
+  // Generate unique idempotency key
+  const idempotencyKey = `quickpay-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
 
   return {
-    order: {
-      location_id: locationId,
-      line_items: lineItems
-    },
-    idempotency_key: idempotencyKey
+    idempotency_key: idempotencyKey,
+    quick_pay: {
+      name: paymentName,
+      price_money: {
+        amount: Math.round(totalAmount * 100), // Convert to cents
+        currency: 'USD'
+      },
+      location_id: locationId
+    }
   };
 }
 
-// Create a Square checkout link
-export async function createSquareCheckoutLink(
-  order: SquareOrder,
-  applicationId: string,
+// Create a Square Quick Pay checkout link
+export async function createQuickPayLink(
+  request: SquareQuickPayRequest,
   accessToken: string,
-  redirectUrl?: string
-): Promise<SquareCheckoutLink> {
-  const response = await fetch('https://connect.squareup.com/v2/checkout/payment-links', {
+  environment: 'sandbox' | 'production' = 'sandbox'
+): Promise<SquarePaymentLinkResponse> {
+  const baseUrl = environment === 'production'
+    ? 'https://connect.squareup.com'
+    : 'https://connect.squareupsandbox.com';
+
+  const response = await fetch(`${baseUrl}/v2/online-checkout/payment-links`, {
     method: 'POST',
     headers: {
-      'Square-Version': '2024-01-18',
+      'Square-Version': '2025-10-16',
       'Authorization': `Bearer ${accessToken}`,
-      'Content-Type': 'application/json',
-      'Square-Application-Id': applicationId
+      'Content-Type': 'application/json'
     },
-    body: JSON.stringify({
-      ...order,
-      checkout_options: {
-        ask_for_shipping_address: true,
-        ask_for_email_address: true,
-        redirect_url: redirectUrl || `${window.location.origin}/checkout/success`
-      }
-    })
+    body: JSON.stringify(request)
   });
 
   if (!response.ok) {
-    const error = await response.text();
-    throw new Error(`Square API error: ${error}`);
+    const errorText = await response.text();
+    let errorMessage = `Square API error: ${response.status} ${response.statusText}`;
+    
+    try {
+      const errorJson = JSON.parse(errorText);
+      errorMessage = errorJson.errors?.[0]?.detail || errorMessage;
+    } catch {
+      errorMessage = errorText || errorMessage;
+    }
+    
+    throw new Error(errorMessage);
   }
 
   return response.json();
@@ -109,8 +133,7 @@ export async function createSquareCheckoutLink(
 
 // Environment variables for Square configuration
 export const SQUARE_CONFIG = {
-  applicationId: process.env.NEXT_PUBLIC_SQUARE_APPLICATION_ID || '',
   accessToken: process.env.SQUARE_ACCESS_TOKEN || '',
   locationId: process.env.NEXT_PUBLIC_SQUARE_LOCATION_ID || '',
-  environment: process.env.NODE_ENV === 'production' ? 'production' : 'sandbox'
+  environment: (process.env.SQUARE_ENVIRONMENT || process.env.NODE_ENV === 'production' ? 'production' : 'sandbox') as 'sandbox' | 'production'
 };

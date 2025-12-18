@@ -17,6 +17,35 @@ export default function CheckoutSuccess() {
     return () => clearTimeout(timer);
   }, []);
 
+  useEffect(() => {
+    // Track purchase event after payment success
+    if (!isLoading && typeof window !== 'undefined' && window.KaderBolyAnalytics) {
+      const orderId = sessionStorage.getItem('pending_order_id');
+      const orderValue = sessionStorage.getItem('pending_order_value');
+      const orderItems = sessionStorage.getItem('pending_order_items');
+
+      if (orderId && orderValue) {
+        try {
+          const items = orderItems ? JSON.parse(orderItems) : [];
+          
+          window.KaderBolyAnalytics.trackPurchase({
+            order_id: orderId,
+            order_value: parseFloat(orderValue),
+            order_currency: 'USD',
+            cart_items: items,
+          });
+
+          // Clear session storage after tracking
+          sessionStorage.removeItem('pending_order_id');
+          sessionStorage.removeItem('pending_order_value');
+          sessionStorage.removeItem('pending_order_items');
+        } catch (error) {
+          console.error('Error tracking purchase:', error);
+        }
+      }
+    }
+  }, [isLoading]);
+
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">

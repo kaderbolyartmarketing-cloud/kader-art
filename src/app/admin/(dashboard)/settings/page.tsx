@@ -1,0 +1,86 @@
+import { createClient } from '../../../../lib/supabase/server';
+import SettingsClient from './settings-client';
+
+export const metadata = {
+  title: 'Settings - Admin Dashboard',
+  description: 'Manage admin users and system settings',
+};
+
+interface AdminUser {
+  id: string;
+  email: string;
+  display_name: string | null;
+  role: 'admin' | 'super_admin';
+  created_at: string;
+  updated_at: string | null;
+  last_login: string | null;
+  created_by: string | null;
+}
+
+export default async function SettingsPage() {
+  const supabase = await createClient();
+
+  // Get current user first
+  const { data: { user } } = await supabase.auth.getUser();
+  
+  console.log('Current authenticated user:', user?.email);
+
+  // If no user, show auth error
+  if (!user) {
+    return (
+      <SettingsClient 
+        adminUsers={[]} 
+        currentUserEmail={''}
+        isSuperAdmin={false}
+        error="You are not authenticated. Please log in again."
+      />
+    );
+  }
+
+  // Fetch all admin users
+  const { data: adminUsers, error } = await supabase
+    .from('admin_users')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  console.log('Admin users query result:', { adminUsers, error });
+
+  if (error) {
+    console.error('Error fetching admin users:', error);
+    // Return error state to client
+    return (
+      <SettingsClient 
+        adminUsers={[]} 
+        currentUserEmail={user.email || ''}
+        isSuperAdmin={false}
+        error={`Failed to load admin users: ${error.message}. Your email (${user.email}) may not be in the admin_users table.`}
+      />
+    );
+  }
+
+  const currentUserData = adminUsers?.find((u: AdminUser) => u.email === user?.email);
+  const isSuperAdmin = currentUserData?.role === 'super_admin';
+
+  console.log('Current user data:', { currentUserData, isSuperAdmin });
+
+  // If user is authenticated but not in admin_users table
+  if (!currentUserData) {
+    return (
+      <SettingsClient 
+        adminUsers={adminUsers || []} 
+        currentUserEmail={user.email || ''}
+        isSuperAdmin={false}
+        error={`Your email (${user.email}) is not in the admin_users table. Please ask a super admin to add you.`}
+      />
+    );
+  }
+
+  return (
+    <SettingsClient 
+      adminUsers={adminUsers || []} 
+      currentUserEmail={user.email || ''}
+      isSuperAdmin={isSuperAdmin}
+    />
+  );
+}
+

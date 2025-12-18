@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
 import Header from './header';
 import Footer from './footer';
+import { useCart } from '../lib/contexts/CartContext';
 
 interface Product {
   id: number;
@@ -50,6 +51,7 @@ export default function ProductShow({
   const [selectedFrameType, setSelectedFrameType] = useState<'fullFrame' | 'scrollFrame' | 'noFrame' | null>(null);
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
   const [currentPrice, setCurrentPrice] = useState(product.price);
+  const { addItem, setIsOpen } = useCart();
 
   const allImages = [product.mainImage, ...product.hoverImages];
   
@@ -147,6 +149,25 @@ export default function ProductShow({
     if (!selectedPrintOption || !selectedFrameType) return [];
     return product.printOptions?.[selectedPrintOption]?.[selectedFrameType] || [];
   };
+
+  // Track product view
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.KaderBolyAnalytics) {
+      // Extract price as number (remove $ and commas)
+      const priceMatch = product.price.match(/[\d,]+\.?\d*/);
+      const priceValue = priceMatch ? parseFloat(priceMatch[0].replace(/,/g, '')) : null;
+      
+      // Determine category from breadcrumb path
+      const category = breadcrumbPath.category || 'Unknown';
+      
+      window.KaderBolyAnalytics.trackProductView({
+        product_id: product.id?.toString() || product.name,
+        product_name: product.name,
+        product_category: category,
+        product_price: priceValue,
+      });
+    }
+  }, [product, breadcrumbPath]);
 
   return (
     <div className="animal-migrations-page">
@@ -394,7 +415,25 @@ export default function ProductShow({
                   <span className="product-show-price-label">Price:</span>
                   <span className="product-show-price-value">{currentPrice}</span>
                 </div>
-                <button className="product-show-purchase-button">
+                <button 
+                  className="product-show-purchase-button"
+                  onClick={() => {
+                    const priceValue = parseFloat(currentPrice.replace('$', '').replace(/,/g, ''));
+                    
+                    // Add item to cart (tracking happens in CartContext)
+                    addItem({
+                      id: `${product.id}-${selectedSize || 'default'}-${selectedPrintOption || 'original'}-${selectedFrameType || 'none'}`,
+                      name: product.name,
+                      price: priceValue,
+                      image: product.mainImage,
+                      size: selectedSize || product.dimensions,
+                      material: selectedPrintOption || product.medium,
+                    });
+                    
+                    // Open cart to show the item was added
+                    setIsOpen(true);
+                  }}
+                >
                   Add to Cart
                 </button>
               </div>

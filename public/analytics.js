@@ -1,0 +1,308 @@
+/**
+ * Kader Boly Analytics Tracking Pixel
+ * GDPR-compliant cookie-based analytics
+ */
+
+(function() {
+  'use strict';
+
+  // Configuration
+  const CONFIG = {
+    apiEndpoint: '/api/analytics/track',
+    consentEndpoint: '/api/analytics/consent',
+    cookiePrefix: '_kb_',
+    sessionTimeout: 30 * 60 * 1000, // 30 minutes
+    visitorCookieExpiry: 365, // days
+    sessionCookieExpiry: 1, // days
+    consentCookieExpiry: 365, // days
+  };
+
+  // Check if consent is given
+  function hasConsent() {
+    const consent = getCookie(CONFIG.cookiePrefix + 'consent');
+    return consent === 'true';
+  }
+
+  // Cookie utilities
+  function setCookie(name, value, days) {
+    const expires = new Date();
+    expires.setTime(expires.getTime() + (days * 24 * 60 * 60 * 1000));
+    document.cookie = `${name}=${value};expires=${expires.toUTCString()};path=/;SameSite=Lax`;
+  }
+
+  function getCookie(name) {
+    const nameEQ = name + '=';
+    const ca = document.cookie.split(';');
+    for (let i = 0; i < ca.length; i++) {
+      let c = ca[i];
+      while (c.charAt(0) === ' ') c = c.substring(1, c.length);
+      if (c.indexOf(nameEQ) === 0) return c.substring(nameEQ.length, c.length);
+    }
+    return null;
+  }
+
+  function deleteCookie(name) {
+    document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 UTC;path=/;`;
+  }
+
+  // Generate unique ID
+  function generateId() {
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+      const r = Math.random() * 16 | 0;
+      const v = c === 'x' ? r : (r & 0x3 | 0x8);
+      return v.toString(16);
+    });
+  }
+
+  // Get or create visitor ID
+  function getVisitorId() {
+    let visitorId = getCookie(CONFIG.cookiePrefix + 'visitor_id');
+    if (!visitorId) {
+      visitorId = generateId();
+      setCookie(CONFIG.cookiePrefix + 'visitor_id', visitorId, CONFIG.visitorCookieExpiry);
+    }
+    return visitorId;
+  }
+
+  // Get or create session ID
+  function getSessionId() {
+    let sessionId = getCookie(CONFIG.cookiePrefix + 'session_id');
+    const sessionTime = getCookie(CONFIG.cookiePrefix + 'session_time');
+    
+    // Check if session expired
+    if (!sessionId || !sessionTime || (Date.now() - parseInt(sessionTime)) > CONFIG.sessionTimeout) {
+      sessionId = generateId();
+      setCookie(CONFIG.cookiePrefix + 'session_id', sessionId, CONFIG.sessionCookieExpiry);
+      setCookie(CONFIG.cookiePrefix + 'session_time', Date.now().toString(), CONFIG.sessionCookieExpiry);
+    } else {
+      // Update session time
+      setCookie(CONFIG.cookiePrefix + 'session_time', Date.now().toString(), CONFIG.sessionCookieExpiry);
+    }
+    
+    return sessionId;
+  }
+
+  // Device detection
+  function getDeviceInfo() {
+    const ua = navigator.userAgent;
+    const width = window.screen.width;
+    const height = window.screen.height;
+    
+    let deviceType = 'desktop';
+    if (/tablet|ipad|playbook|silk/i.test(ua)) {
+      deviceType = 'tablet';
+    } else if (/mobile|iphone|ipod|android|blackberry|opera|mini|windows\sce|palm|smartphone|iemobile/i.test(ua)) {
+      deviceType = 'mobile';
+    }
+
+    // Browser detection
+    let browser = 'unknown';
+    let browserVersion = '';
+    if (ua.indexOf('Firefox') > -1) {
+      browser = 'Firefox';
+      browserVersion = ua.match(/Firefox\/(\d+)/)?.[1] || '';
+    } else if (ua.indexOf('Chrome') > -1 && ua.indexOf('Edg') === -1) {
+      browser = 'Chrome';
+      browserVersion = ua.match(/Chrome\/(\d+)/)?.[1] || '';
+    } else if (ua.indexOf('Safari') > -1 && ua.indexOf('Chrome') === -1) {
+      browser = 'Safari';
+      browserVersion = ua.match(/Version\/(\d+)/)?.[1] || '';
+    } else if (ua.indexOf('Edg') > -1) {
+      browser = 'Edge';
+      browserVersion = ua.match(/Edg\/(\d+)/)?.[1] || '';
+    }
+
+    // OS detection
+    let os = 'unknown';
+    let osVersion = '';
+    if (ua.indexOf('Windows') > -1) {
+      os = 'Windows';
+      osVersion = ua.match(/Windows NT ([\d.]+)/)?.[1] || '';
+    } else if (ua.indexOf('Mac') > -1) {
+      os = 'macOS';
+      osVersion = ua.match(/Mac OS X ([\d_]+)/)?.[1]?.replace(/_/g, '.') || '';
+    } else if (ua.indexOf('Linux') > -1) {
+      os = 'Linux';
+    } else if (ua.indexOf('Android') > -1) {
+      os = 'Android';
+      osVersion = ua.match(/Android ([\d.]+)/)?.[1] || '';
+    } else if (ua.indexOf('iOS') > -1 || ua.indexOf('iPhone') > -1 || ua.indexOf('iPad') > -1) {
+      os = 'iOS';
+      osVersion = ua.match(/OS ([\d_]+)/)?.[1]?.replace(/_/g, '.') || '';
+    }
+
+    return {
+      deviceType,
+      browser,
+      browserVersion,
+      os,
+      osVersion,
+      screenWidth: width,
+      screenHeight: height,
+    };
+  }
+
+  // Parse referrer
+  function getReferrerInfo() {
+    const referrer = document.referrer;
+    if (!referrer) {
+      return { referrer: null, referrerDomain: null };
+    }
+    
+    try {
+      const url = new URL(referrer);
+      return {
+        referrer: referrer,
+        referrerDomain: url.hostname.replace('www.', ''),
+      };
+    } catch (e) {
+      return { referrer: referrer, referrerDomain: null };
+    }
+  }
+
+  // Parse UTM parameters
+  function getUTMParams() {
+    const params = new URLSearchParams(window.location.search);
+    return {
+      utm_source: params.get('utm_source'),
+      utm_medium: params.get('utm_medium'),
+      utm_campaign: params.get('utm_campaign'),
+      utm_term: params.get('utm_term'),
+      utm_content: params.get('utm_content'),
+    };
+  }
+
+  // Track event
+  function trackEvent(eventType, eventData = {}) {
+    if (!hasConsent()) {
+      console.log('[Analytics] Tracking disabled - no consent');
+      return;
+    }
+
+    const deviceInfo = getDeviceInfo();
+    const referrerInfo = getReferrerInfo();
+    const utmParams = getUTMParams();
+
+    const payload = {
+      event_type: eventType,
+      visitor_id: getVisitorId(),
+      session_id: getSessionId(),
+      page_path: window.location.pathname,
+      page_title: document.title,
+      page_referrer: referrerInfo.referrer,
+      referrer_domain: referrerInfo.referrerDomain,
+      ...utmParams,
+      device_type: deviceInfo.deviceType,
+      browser: deviceInfo.browser,
+      browser_version: deviceInfo.browserVersion,
+      os: deviceInfo.os,
+      os_version: deviceInfo.osVersion,
+      screen_width: deviceInfo.screenWidth,
+      screen_height: deviceInfo.screenHeight,
+      user_agent: navigator.userAgent,
+      ...eventData,
+    };
+
+    // Send to API (fire and forget)
+    fetch(CONFIG.apiEndpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+      keepalive: true, // Ensure request completes even if page unloads
+    }).catch(err => {
+      console.error('[Analytics] Tracking error:', err);
+    });
+  }
+
+  // Consent management
+  function setConsent(given) {
+    setCookie(CONFIG.cookiePrefix + 'consent', given ? 'true' : 'false', CONFIG.consentCookieExpiry);
+    
+    // Send consent to server
+    fetch(CONFIG.consentEndpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        consent_given: given,
+        visitor_id: getVisitorId(),
+      }),
+    }).catch(err => {
+      console.error('[Analytics] Consent update error:', err);
+    });
+
+    // If consent given, track pageview
+    if (given) {
+      trackEvent('pageview');
+    }
+  }
+
+  // Public API
+  window.KaderBolyAnalytics = {
+    track: trackEvent,
+    setConsent: setConsent,
+    hasConsent: hasConsent,
+    
+    // Convenience methods
+    trackPageView: () => trackEvent('pageview'),
+    trackProductView: (productData) => trackEvent('product_view', productData),
+    trackAddToCart: (cartData) => trackEvent('add_to_cart', cartData),
+    trackCheckout: (checkoutData) => trackEvent('checkout', checkoutData),
+    trackPurchase: (orderData) => trackEvent('purchase', orderData),
+    trackFormSubmit: (formData) => trackEvent('form_submit', formData),
+    trackButtonClick: (buttonData) => trackEvent('button_click', buttonData),
+  };
+
+  // Auto-track pageview on load (if consent given)
+  if (hasConsent()) {
+    // Wait for page to fully load
+    if (document.readyState === 'complete') {
+      trackEvent('pageview');
+    } else {
+      window.addEventListener('load', () => {
+        trackEvent('pageview');
+      });
+    }
+
+    // Track page visibility changes (for session duration)
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        // Page is hidden, session will timeout
+      } else {
+        // Page is visible again, update session
+        getSessionId(); // This will refresh session time
+      }
+    });
+  }
+
+  // Track SPA navigation (for Next.js)
+  if (typeof window !== 'undefined' && window.history) {
+    const originalPushState = window.history.pushState;
+    const originalReplaceState = window.history.replaceState;
+
+    window.history.pushState = function(...args) {
+      originalPushState.apply(window.history, args);
+      if (hasConsent()) {
+        setTimeout(() => trackEvent('pageview'), 100);
+      }
+    };
+
+    window.history.replaceState = function(...args) {
+      originalReplaceState.apply(window.history, args);
+      if (hasConsent()) {
+        setTimeout(() => trackEvent('pageview'), 100);
+      }
+    };
+
+    // Listen for popstate (back/forward)
+    window.addEventListener('popstate', () => {
+      if (hasConsent()) {
+        setTimeout(() => trackEvent('pageview'), 100);
+      }
+    });
+  }
+})();
+

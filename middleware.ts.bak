@@ -1,0 +1,29 @@
+import { NextResponse } from 'next/server'
+import type { NextRequest } from 'next/server'
+
+console.log('✅ MIDDLEWARE FILE LOADED')
+
+export function middleware(request: NextRequest) {
+  const path = request.nextUrl.pathname
+  
+  // Log every request to verify middleware is working
+  console.log('🚀 MIDDLEWARE CALLED:', path)
+  
+  // Check if accessing admin routes
+  if (path.startsWith('/admin')) {
+    console.log('🔒 Admin route detected, checking auth...')
+    
+    // For now, just redirect all /admin requests to /admin/login
+    // We'll add proper auth checking after we verify this works
+    const url = request.nextUrl.clone()
+    url.pathname = '/admin/login'
+    console.log('⚠️  Redirecting to login')
+    return NextResponse.redirect(url)
+  }
+  
+  return NextResponse.next()
+}
+
+export const config = {
+  matcher: '/admin/:path*',
+}

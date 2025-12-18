@@ -32,6 +32,21 @@ export default function ShoppingCart({ isOpen, onClose }: ShoppingCartProps) {
 
   const handleCheckout = async () => {
     try {
+      // Track checkout event
+      if (typeof window !== 'undefined' && window.KaderBolyAnalytics) {
+        window.KaderBolyAnalytics.trackCheckout({
+          cart_value: cart.total,
+          cart_items: cart.items.map(item => ({
+            id: item.id,
+            name: item.name,
+            price: item.price,
+            quantity: item.quantity,
+            ...(item.size && { size: item.size }),
+            ...(item.material && { material: item.material }),
+          })),
+        });
+      }
+
       // Prepare cart items for Square
       const cartItems = cart.items.map(item => ({
         id: item.id,
@@ -55,7 +70,14 @@ export default function ShoppingCart({ isOpen, onClose }: ShoppingCartProps) {
         throw new Error('Failed to create checkout session');
       }
 
-      const { checkoutUrl } = await response.json();
+      const { checkoutUrl, orderId } = await response.json();
+      
+      // Store order data in sessionStorage for purchase tracking
+      // Generate a tracking ID if Square doesn't provide one
+      const trackingOrderId = orderId || `checkout-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+      sessionStorage.setItem('pending_order_id', trackingOrderId);
+      sessionStorage.setItem('pending_order_value', cart.total.toString());
+      sessionStorage.setItem('pending_order_items', JSON.stringify(cart.items));
       
       // Redirect to Square checkout
       window.location.href = checkoutUrl;

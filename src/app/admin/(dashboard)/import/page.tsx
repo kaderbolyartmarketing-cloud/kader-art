@@ -192,6 +192,12 @@ export default function ImportPage() {
           <li>• Prices should be in dollars (e.g., 25.00 for $25.00)</li>
           <li>• Product slugs must be unique and URL-friendly</li>
           <li>• SKUs must be unique across all products</li>
+          <li>• <strong>dimensions</strong>: Product dimensions (e.g., &quot;24 x 36 inches&quot;)</li>
+          <li>• <strong>medium</strong>: Art medium (e.g., &quot;Oil on Canvas&quot;)</li>
+          <li>• <strong>year</strong>: Year created (e.g., &quot;2024&quot;)</li>
+          <li>• <strong>is_print</strong>: Set to &quot;true&quot; for print products, &quot;false&quot; for originals</li>
+          <li>• <strong>Print options</strong>: For prints, separate size options with pipe (|) characters</li>
+          <li>• Available print option columns: print_canvas_full_frame, print_canvas_scroll_frame, print_canvas_no_frame, print_paper_full_frame, print_paper_scroll_frame, print_paper_no_frame</li>
         </ul>
       </div>
     </div>
