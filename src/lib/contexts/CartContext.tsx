@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useReducer, useState } from 'react';
+import React, { createContext, useContext, useReducer, useState, useEffect, useRef } from 'react';
 import { CartItem, CartState, CartContextType } from '../types/cart';
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -89,6 +89,58 @@ const initialState: CartState = {
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [cart, dispatch] = useReducer(cartReducer, initialState);
   const [isOpen, setIsOpen] = useState(false);
+  const checkoutInitiatedRef = useRef(false);
+
+  // Track cart abandonment when user leaves with items in cart
+  useEffect(() => {
+    const handleBeforeUnload = () => {
+      // Check if checkout was initiated (from sessionStorage)
+      const checkoutInitiated = sessionStorage.getItem('checkout_initiated') === 'true';
+      const checkoutTime = sessionStorage.getItem('checkout_initiated_at');
+      
+      // Only track abandonment if:
+      // 1. Cart has items
+      // 2. Checkout was not initiated (or was initiated more than 5 minutes ago - likely abandoned on Square's page)
+      // 3. Analytics is available
+      const shouldTrackAbandonment = 
+        cart.items.length > 0 &&
+        typeof window !== 'undefined' &&
+        window.KaderBolyAnalytics &&
+        (!checkoutInitiated || (checkoutTime && Date.now() - parseInt(checkoutTime) > 5 * 60 * 1000));
+
+      if (shouldTrackAbandonment) {
+        const abandonmentData = {
+          cart_value: cart.total,
+          cart_items: cart.items.map(item => ({
+            id: item.id,
+            name: item.name,
+            price: item.price,
+            quantity: item.quantity,
+            ...(item.size && { size: item.size }),
+            ...(item.material && { material: item.material }),
+          })),
+          abandoned_at: new Date().toISOString(),
+          abandoned_on_square: checkoutInitiated ? true : false, // Track if abandoned on Square's page
+        };
+
+        // Track via analytics pixel
+        window.KaderBolyAnalytics.trackEvent('cart_abandonment', abandonmentData);
+      }
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
+  }, [cart.items, cart.total]);
+
+  // Reset checkout flag when cart is cleared
+  useEffect(() => {
+    if (cart.items.length === 0) {
+      checkoutInitiatedRef.current = false;
+    }
+  }, [cart.items.length]);
 
   const addItem = (item: Omit<CartItem, 'quantity'>) => {
     dispatch({ type: 'ADD_ITEM', payload: item });

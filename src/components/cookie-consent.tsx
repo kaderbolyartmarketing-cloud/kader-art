@@ -6,16 +6,16 @@ import { X } from 'lucide-react'
 declare global {
   interface Window {
     KaderBolyAnalytics?: {
-      track: (eventName: string, eventData?: Record<string, any>) => void
+      track: (eventName: string, eventData?: Record<string, unknown>) => void
       setConsent: (given: boolean) => void
       hasConsent: () => boolean
       trackPageView: () => void
-      trackProductView: (productData?: Record<string, any>) => void
-      trackAddToCart: (cartData?: Record<string, any>) => void
-      trackCheckout: (checkoutData?: Record<string, any>) => void
-      trackPurchase: (orderData?: Record<string, any>) => void
-      trackFormSubmit: (formData?: Record<string, any>) => void
-      trackButtonClick: (buttonData?: Record<string, any>) => void
+      trackProductView: (productData?: Record<string, unknown>) => void
+      trackAddToCart: (cartData?: Record<string, unknown>) => void
+      trackCheckout: (checkoutData?: Record<string, unknown>) => void
+      trackPurchase: (orderData?: Record<string, unknown>) => void
+      trackFormSubmit: (formData?: Record<string, unknown>) => void
+      trackButtonClick: (buttonData?: Record<string, unknown>) => void
     }
   }
 }

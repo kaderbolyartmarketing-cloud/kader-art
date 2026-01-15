@@ -42,9 +42,9 @@ export const csvRowSchema = z.object({
   dimensions: z.string().optional().default(''),
   medium: z.string().optional().default(''),
   year: z.string().optional().default(''),
-  is_print: z.string().optional().transform(val => {
+  is_print: z.string().optional().default('false').transform(val => {
     return val === 'true' || val === '1' || val === 'yes'
-  }).default('false'),
+  }),
   // Print options (comma-separated sizes for each type)
   print_canvas_full_frame: z.string().optional().transform(val => 
     val ? val.split('|').map(s => s.trim()).filter(Boolean) : []

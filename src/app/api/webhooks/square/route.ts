@@ -1,0 +1,258 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '../../../../lib/supabase/server';
+import { sendSalesConfirmationEmail } from '../../../../lib/resend/email';
+import crypto from 'crypto';
+
+/**
+ * Square Webhook Handler
+ * 
+ * Receives webhook events from Square when payments are processed.
+ * This allows us to:
+ * 1. Confirm completed purchases
+ * 2. Update analytics with actual purchase data
+ * 3. Calculate true cart abandonment rates
+ * 
+ * Webhook Events:
+ * - payment.created: Payment was created
+ * - payment.updated: Payment status changed
+ * - order.created: Order was created
+ * - order.updated: Order status changed
+ */
+
+// Verify Square webhook signature
+function verifySquareSignature(
+  signature: string,
+  url: string,
+  body: string,
+  webhookSecret: string
+): boolean {
+  try {
+    // Square uses HMAC-SHA256 to sign webhooks
+    const hmac = crypto.createHmac('sha256', webhookSecret);
+    hmac.update(url + body);
+    const computedSignature = hmac.digest('base64');
+    
+    return crypto.timingSafeEqual(
+      Buffer.from(signature),
+      Buffer.from(computedSignature)
+    );
+  } catch (error) {
+    console.error('Error verifying Square signature:', error);
+    return false;
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const signature = request.headers.get('x-square-signature');
+    const squareSignature = request.headers.get('x-square-hmacsha256-signature');
+    
+    if (!signature && !squareSignature) {
+      return NextResponse.json(
+        { error: 'Missing signature' },
+        { status: 401 }
+      );
+    }
+
+    const body = await request.text();
+    const url = request.url;
+
+    // Get webhook secret from environment
+    const webhookSecret = process.env.SQUARE_WEBHOOK_SECRET;
+    
+    if (!webhookSecret) {
+      console.warn('SQUARE_WEBHOOK_SECRET not set - skipping signature verification');
+      // In development, allow without verification
+      if (process.env.NODE_ENV === 'production') {
+        return NextResponse.json(
+          { error: 'Webhook secret not configured' },
+          { status: 500 }
+        );
+      }
+    } else {
+      // Verify signature (use the appropriate header)
+      const sigToVerify = squareSignature || signature;
+      if (!verifySquareSignature(sigToVerify || '', url, body, webhookSecret)) {
+        return NextResponse.json(
+          { error: 'Invalid signature' },
+          { status: 401 }
+        );
+      }
+    }
+
+    const event = JSON.parse(body);
+
+    // Handle different event types
+    if (event.type === 'payment.updated' || event.type === 'payment.created') {
+      const payment = event.data?.object?.payment;
+      
+      if (payment && payment.status === 'COMPLETED') {
+        // Payment completed - update analytics and send emails
+        const supabase = await createClient();
+        
+        // Find the checkout event for this order
+        const orderId = payment.order_id;
+        
+        if (orderId) {
+          // Update analytics: Mark checkout as completed purchase
+          // This helps calculate true abandonment rate
+          await supabase
+            .from('analytics_events')
+            .update({
+              event_data: {
+                ...payment,
+                payment_status: 'completed',
+                completed_at: new Date().toISOString()
+              }
+            })
+            .eq('event_type', 'checkout')
+            .eq('event_data->>order_id', orderId);
+
+          // Also create a purchase event if it doesn't exist
+          const { data: existingPurchase } = await supabase
+            .from('analytics_events')
+            .select('id')
+            .eq('event_type', 'purchase')
+            .eq('event_data->>order_id', orderId)
+            .single();
+
+          const orderValue = payment.amount_money?.amount ? payment.amount_money.amount / 100 : 0;
+          const orderCurrency = payment.amount_money?.currency || 'USD';
+
+          if (!existingPurchase) {
+            // Create purchase event from webhook
+            await supabase.from('analytics_events').insert({
+              event_type: 'purchase',
+              event_data: {
+                order_id: orderId,
+                order_value: orderValue,
+                order_currency: orderCurrency,
+                payment_id: payment.id,
+                payment_status: 'completed',
+                completed_at: new Date().toISOString(),
+                source: 'square_webhook'
+              },
+              page_path: '/checkout/success',
+              page_title: 'Checkout Success'
+            });
+          }
+
+          // Get order details from Square API to extract items
+          // For now, we'll get items from the order if available in the webhook
+          const order = event.data?.object?.order;
+          const lineItems = order?.line_items || [];
+          
+          // Format items for email
+          const emailItems = lineItems.map((item: any) => ({
+            name: item.name || 'Unknown Item',
+            quantity: parseInt(item.quantity || '1'),
+            price: item.total_money?.amount ? item.total_money.amount / 100 / parseInt(item.quantity || '1') : 0,
+            size: item.variation_name || undefined,
+            material: undefined, // Square doesn't provide this in webhook
+          }));
+
+          // If no items from order, create a placeholder
+          const items = emailItems.length > 0 ? emailItems : [{
+            name: payment.description || 'Order Items',
+            quantity: 1,
+            price: orderValue,
+          }];
+
+          // Get customer email if available
+          const customerEmail = payment.buyer_email_address || order?.customer_id ? undefined : undefined;
+          const customerName = payment.buyer_email_address ? undefined : undefined;
+
+          // Get admin users who should receive sales emails
+          const { data: adminUsers } = await supabase
+            .from('admin_users')
+            .select('email, display_name, notification_email, receive_sales_emails')
+            .eq('receive_sales_emails', true);
+
+          // Get default email from environment
+          const defaultEmail = process.env.DEFAULT_SALES_EMAIL;
+
+          // Send emails to opted-in admins
+          if (adminUsers && adminUsers.length > 0) {
+            const emailPromises = adminUsers.map(async (admin) => {
+              const recipientEmail = admin.notification_email || admin.email;
+              const recipientName = admin.display_name || undefined;
+
+              return sendSalesConfirmationEmail(
+                {
+                  orderId,
+                  orderValue,
+                  orderCurrency,
+                  customerEmail,
+                  customerName,
+                  items,
+                  paymentId: payment.id,
+                  paymentDate: new Date().toISOString(),
+                },
+                recipientEmail,
+                recipientName
+              );
+            });
+
+            await Promise.allSettled(emailPromises);
+          }
+
+          // Also send to default email if configured
+          if (defaultEmail) {
+            await sendSalesConfirmationEmail(
+              {
+                orderId,
+                orderValue,
+                orderCurrency,
+                customerEmail,
+                customerName,
+                items,
+                paymentId: payment.id,
+                paymentDate: new Date().toISOString(),
+              },
+              defaultEmail
+            );
+          }
+        }
+      }
+    } else if (event.type === 'order.updated' || event.type === 'order.created') {
+      const order = event.data?.object?.order;
+      
+      if (order && order.state === 'OPEN') {
+        // Order completed - similar handling
+        const supabase = await createClient();
+        const orderId = order.id;
+
+        // Update checkout events to mark as completed
+        await supabase
+          .from('analytics_events')
+          .update({
+            event_data: {
+              order_status: 'completed',
+              completed_at: new Date().toISOString()
+            }
+          })
+          .eq('event_type', 'checkout')
+          .eq('event_data->>order_id', orderId);
+      }
+    }
+
+    // Return 200 to acknowledge receipt
+    return NextResponse.json({ received: true });
+
+  } catch (error) {
+    console.error('Square webhook error:', error);
+    return NextResponse.json(
+      { error: 'Webhook processing failed' },
+      { status: 500 }
+    );
+  }
+}
+
+// Square requires GET endpoint for webhook verification
+export async function GET() {
+  return NextResponse.json({ 
+    message: 'Square webhook endpoint',
+    status: 'active'
+  });
+}
+

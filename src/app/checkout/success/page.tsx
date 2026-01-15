@@ -39,6 +39,8 @@ export default function CheckoutSuccess() {
           sessionStorage.removeItem('pending_order_id');
           sessionStorage.removeItem('pending_order_value');
           sessionStorage.removeItem('pending_order_items');
+          sessionStorage.removeItem('checkout_initiated');
+          sessionStorage.removeItem('checkout_initiated_at');
         } catch (error) {
           console.error('Error tracking purchase:', error);
         }

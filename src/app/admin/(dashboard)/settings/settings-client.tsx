@@ -14,6 +14,8 @@ interface AdminUser {
   updated_at: string | null;
   last_login: string | null;
   created_by: string | null;
+  notification_email: string | null;
+  receive_sales_emails: boolean;
 }
 
 interface SettingsClientProps {
@@ -32,6 +34,11 @@ export default function SettingsClient({
   const [adminUsers, setAdminUsers] = useState<AdminUser[]>(initialAdminUsers);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
+  const [isEditingEmail, setIsEditingEmail] = useState<string | null>(null);
+  const [editingEmailData, setEditingEmailData] = useState<{
+    notification_email: string;
+    receive_sales_emails: boolean;
+  } | null>(null);
   const [newUser, setNewUser] = useState({
     email: '',
     display_name: '',
@@ -136,6 +143,55 @@ export default function SettingsClient({
     }
   };
 
+  const handleEditEmailPreferences = (user: AdminUser) => {
+    setIsEditingEmail(user.id);
+    setEditingEmailData({
+      notification_email: user.notification_email || user.email,
+      receive_sales_emails: user.receive_sales_emails || false,
+    });
+  };
+
+  const handleSaveEmailPreferences = async (userId: string) => {
+    if (!editingEmailData) return;
+
+    setError(null);
+    setSuccess(null);
+
+    try {
+      const supabase = createClient();
+      
+      const { error: updateError } = await supabase
+        .from('admin_users')
+        .update({
+          notification_email: editingEmailData.notification_email || null,
+          receive_sales_emails: editingEmailData.receive_sales_emails,
+        })
+        .eq('id', userId);
+
+      if (updateError) {
+        console.error('Error updating email preferences:', updateError);
+        setError(updateError.message || 'Failed to update email preferences');
+        return;
+      }
+
+      // Update local state
+      setAdminUsers(adminUsers.map(u => 
+        u.id === userId 
+          ? { ...u, ...editingEmailData }
+          : u
+      ));
+      
+      setSuccess('Email preferences updated successfully!');
+      setIsEditingEmail(null);
+      setEditingEmailData(null);
+
+      setTimeout(() => setSuccess(null), 3000);
+    } catch (err) {
+      console.error('Error:', err);
+      setError('An unexpected error occurred');
+    }
+  };
+
   const formatDate = (dateString: string | null) => {
     if (!dateString) return 'Never';
     return new Date(dateString).toLocaleDateString('en-US', {
@@ -191,12 +247,39 @@ export default function SettingsClient({
         </motion.div>
       )}
 
+      {/* System Settings */}
+      {isSuperAdmin && (
+        <div className="admin-settings-section">
+          <div className="admin-settings-section-header">
+            <h2 className="admin-settings-section-title">System Settings</h2>
+            <p className="admin-settings-section-description">
+              Configure default email notifications
+            </p>
+          </div>
+          
+          <div style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '20px' }}>
+            <div style={{ marginBottom: '16px' }}>
+              <label className="admin-form-label" style={{ marginBottom: '8px', display: 'block' }}>
+                Default Sales Email Address
+              </label>
+              <div style={{ background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '6px', padding: '12px', color: '#6b7280', fontSize: '14px' }}>
+                Configure via <code style={{ background: '#ffffff', padding: '2px 6px', borderRadius: '4px', color: '#111827' }}>DEFAULT_SALES_EMAIL</code> environment variable
+              </div>
+              <p className="admin-form-help" style={{ marginTop: '8px', fontSize: '12px', color: '#6b7280' }}>
+                This email will receive all sales confirmations in addition to opted-in admins.
+                Set this in your <code style={{ background: '#f3f4f6', padding: '2px 6px', borderRadius: '4px' }}>.env.local</code> file.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Admin Users Table */}
       <div className="admin-settings-section">
         <div className="admin-settings-section-header">
           <h2 className="admin-settings-section-title">Admin Users</h2>
           <p className="admin-settings-section-description">
-            Manage who has access to the admin dashboard
+            Manage who has access to the admin dashboard and email notifications
           </p>
         </div>
 
@@ -206,6 +289,7 @@ export default function SettingsClient({
               <tr>
                 <th>User</th>
                 <th>Role</th>
+                <th>Email Notifications</th>
                 <th>Last Login</th>
                 <th>Created</th>
                 {isSuperAdmin && <th>Actions</th>}
@@ -242,6 +326,77 @@ export default function SettingsClient({
                       <Shield className="w-3 h-3" />
                       {user.role === 'super_admin' ? 'Super Admin' : 'Admin'}
                     </span>
+                  </td>
+                  <td>
+                    {isEditingEmail === user.id ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: '200px' }}>
+                        <input
+                          type="email"
+                          value={editingEmailData?.notification_email || ''}
+                          onChange={(e) => setEditingEmailData({
+                            ...editingEmailData!,
+                            notification_email: e.target.value
+                          })}
+                          placeholder="Notification email"
+                          className="admin-form-input"
+                          style={{ fontSize: '12px', padding: '6px' }}
+                        />
+                        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px' }}>
+                          <input
+                            type="checkbox"
+                            checked={editingEmailData?.receive_sales_emails || false}
+                            onChange={(e) => setEditingEmailData({
+                              ...editingEmailData!,
+                              receive_sales_emails: e.target.checked
+                            })}
+                          />
+                          Receive sales emails
+                        </label>
+                        <div style={{ display: 'flex', gap: '4px' }}>
+                          <button
+                            onClick={() => handleSaveEmailPreferences(user.id)}
+                            className="admin-button primary"
+                            style={{ fontSize: '11px', padding: '4px 8px' }}
+                          >
+                            Save
+                          </button>
+                          <button
+                            onClick={() => {
+                              setIsEditingEmail(null);
+                              setEditingEmailData(null);
+                            }}
+                            className="admin-button secondary"
+                            style={{ fontSize: '11px', padding: '4px 8px' }}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        <div style={{ fontSize: '12px', color: '#6b7280' }}>
+                          {user.notification_email || user.email}
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11px' }}>
+                          {user.receive_sales_emails ? (
+                            <span style={{ color: '#16a34a', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                              ✓ Sales emails enabled
+                            </span>
+                          ) : (
+                            <span style={{ color: '#6b7280' }}>Sales emails disabled</span>
+                          )}
+                        </div>
+                        {(user.email === currentUserEmail || isSuperAdmin) && (
+                          <button
+                            onClick={() => handleEditEmailPreferences(user)}
+                            className="admin-button secondary"
+                            style={{ fontSize: '11px', padding: '4px 8px', marginTop: '4px' }}
+                          >
+                            Edit
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </td>
                   <td>
                     <div className="admin-date-cell">

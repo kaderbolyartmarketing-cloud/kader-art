@@ -37,10 +37,10 @@ export default async function SettingsPage() {
     );
   }
 
-  // Fetch all admin users
+  // Fetch all admin users with email preferences
   const { data: adminUsers, error } = await supabase
     .from('admin_users')
-    .select('*')
+    .select('id, email, display_name, role, created_at, updated_at, last_login, created_by, notification_email, receive_sales_emails')
     .order('created_at', { ascending: false });
 
   console.log('Admin users query result:', { adminUsers, error });

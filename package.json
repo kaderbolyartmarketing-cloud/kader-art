@@ -9,6 +9,7 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@square/web-sdk": "^2.1.0",
     "@supabase/ssr": "^0.7.0",
     "@supabase/supabase-js": "^2.75.0",
     "class-variance-authority": "^0.7.1",
@@ -19,6 +20,7 @@
     "next": "^15.0.3",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
+    "resend": "^6.6.0",
     "zod": "^4.1.12"
   },
   "devDependencies": {

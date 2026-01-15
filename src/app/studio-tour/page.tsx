@@ -56,8 +56,6 @@ const tourHighlights = [
     description: 'Watch Kader demonstrate specific techniques and learn about the materials and methods used. Only applicable if Kader is present during tour*',
     icon: '🖌️'
   }
-
-  
 ];
 
 export default function StudioTourPage() {
@@ -252,26 +250,6 @@ export default function StudioTourPage() {
             <p className="studio-tour-booking-description">
               Select your preferred date and time to schedule a private studio tour with Kader.
             </p>
-            
-            {/* Tour Information */}
-            {/* <div className="studio-tour-info">
-              <div className="studio-tour-info-item">
-                <span className="studio-tour-info-label">Duration:</span>
-                <span className="studio-tour-info-value">{studioInfo.duration}</span>
-              </div>
-              <div className="studio-tour-info-item">
-                <span className="studio-tour-info-label">Group Size:</span>
-                <span className="studio-tour-info-value">{studioInfo.groupSize}</span>
-              </div>
-              <div className="studio-tour-info-item">
-                <span className="studio-tour-info-label">Availability:</span>
-                <span className="studio-tour-info-value">{studioInfo.availability}</span>
-              </div>
-              <div className="studio-tour-info-item">
-                <span className="studio-tour-info-label">Location:</span>
-                <span className="studio-tour-info-value">{studioInfo.location}</span>
-              </div>
-            </div> */}
 
             {/* Booking Form */}
             {!isSubmitted ? (
@@ -459,4 +437,4 @@ export default function StudioTourPage() {
       <Footer />
     </div>
   );
-} 
+}

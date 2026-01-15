@@ -14,14 +14,13 @@ export default function JsonLd({ data }: JsonLdProps) {
 export const artistStructuredData = {
   "@context": "https://schema.org",
   "@type": "Person",
-  "name": "Hunt Slonem",
+  "name": "Kader Boly Art",
   "jobTitle": "Contemporary Artist",
   "description": "Contemporary artist and painter known for vibrant paintings, sculptures, and artistic collections.",
   "url": "https://huntslonem.com",
   "sameAs": [
-    "https://www.instagram.com/huntslonem",
-    "https://www.facebook.com/huntslonem",
-    "https://en.wikipedia.org/wiki/Hunt_Slonem"
+    "https://www.instagram.com/KaderBoly",
+    "https://www.facebook.com/kaderbolyartist"
   ],
   "knowsAbout": [
     "Contemporary Art",
@@ -32,16 +31,16 @@ export const artistStructuredData = {
   ],
   "worksFor": {
     "@type": "Organization",
-    "name": "Hunt Slonem Studio"
+    "name": "Kader Boly Art Studio"
   }
 };
 
 export const websiteStructuredData = {
   "@context": "https://schema.org",
   "@type": "WebSite",
-  "name": "Hunt Slonem - Contemporary Artist",
+  "name": "Kader Boly Art - Contemporary Artist",
   "url": "https://huntslonem.com",
-  "description": "Official website of contemporary artist Hunt Slonem featuring paintings, sculptures, exhibitions, and available artwork.",
+  "description": "Official website of contemporary artist Kader Boly Art featuring paintings, sculptures, exhibitions, and available artwork.",
   "potentialAction": {
     "@type": "SearchAction",
     "target": "https://huntslonem.com/search?q={search_term_string}",

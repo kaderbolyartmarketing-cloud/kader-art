@@ -32,6 +32,11 @@ export default function ShoppingCart({ isOpen, onClose }: ShoppingCartProps) {
 
   const handleCheckout = async () => {
     try {
+      // Mark checkout as initiated to prevent abandonment tracking
+      // This is handled via sessionStorage since we're redirecting
+      sessionStorage.setItem('checkout_initiated', 'true');
+      sessionStorage.setItem('checkout_initiated_at', Date.now().toString());
+
       // Track checkout event
       if (typeof window !== 'undefined' && window.KaderBolyAnalytics) {
         window.KaderBolyAnalytics.trackCheckout({

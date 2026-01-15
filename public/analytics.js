@@ -172,6 +172,69 @@
     };
   }
 
+  // Push event to Google Tag Manager data layer
+  function pushToGTM(eventName, eventData = {}) {
+    if (typeof window !== 'undefined' && window.dataLayer) {
+      // Format for GTM e-commerce tracking
+      let gtmData = {
+        event: eventName,
+        ...eventData
+      };
+
+      // Format e-commerce events for GTM
+      if (eventName === 'product_view' && eventData.product_id) {
+        gtmData.ecommerce = {
+          currency: 'USD',
+          value: eventData.product_price || 0,
+          items: [{
+            item_id: eventData.product_id,
+            item_name: eventData.product_name,
+            item_category: eventData.product_category,
+            price: eventData.product_price || 0,
+            quantity: 1
+          }]
+        };
+      } else if (eventName === 'add_to_cart' && eventData.cart_items) {
+        gtmData.ecommerce = {
+          currency: 'USD',
+          value: eventData.cart_value || 0,
+          items: eventData.cart_items.map(item => ({
+            item_id: item.id,
+            item_name: item.name,
+            price: item.price || 0,
+            quantity: item.quantity || 1
+          }))
+        };
+      } else if (eventName === 'checkout' && eventData.cart_items) {
+        gtmData.ecommerce = {
+          currency: 'USD',
+          value: eventData.cart_value || 0,
+          checkout_step: 1,
+          items: eventData.cart_items.map(item => ({
+            item_id: item.id,
+            item_name: item.name,
+            price: item.price || 0,
+            quantity: item.quantity || 1
+          }))
+        };
+      } else if (eventName === 'purchase' && eventData.order_id) {
+        gtmData.ecommerce = {
+          transaction_id: eventData.order_id,
+          value: eventData.order_value || 0,
+          currency: eventData.order_currency || 'USD',
+          items: (eventData.cart_items || []).map(item => ({
+            item_id: item.id,
+            item_name: item.name,
+            price: item.price || 0,
+            quantity: item.quantity || 1
+          }))
+        };
+      }
+
+      window.dataLayer.push(gtmData);
+    }
+  }
+
   // Track event
   function trackEvent(eventType, eventData = {}) {
     if (!hasConsent()) {
@@ -202,6 +265,9 @@
       user_agent: navigator.userAgent,
       ...eventData,
     };
+
+    // Push to GTM data layer (if available)
+    pushToGTM(eventType, eventData);
 
     // Send to API (fire and forget)
     fetch(CONFIG.apiEndpoint, {
