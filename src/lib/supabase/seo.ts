@@ -32,20 +32,25 @@ export interface SEOMetadata {
  * Fetch SEO metadata for a specific page
  */
 export async function getSEOMetadata(pageId: string): Promise<SEOMetadata | null> {
-  const supabase = await createClient()
-  
-  const { data, error } = await supabase
-    .from('seo_metadata')
-    .select('*')
-    .eq('page_id', pageId)
-    .single()
+  try {
+    const supabase = await createClient()
+    
+    const { data, error } = await supabase
+      .from('seo_metadata')
+      .select('*')
+      .eq('page_id', pageId)
+      .single()
 
-  if (error) {
-    console.error(`Error fetching SEO metadata for page "${pageId}":`, error)
+    if (error) {
+      console.error(`Error fetching SEO metadata for page "${pageId}":`, error)
+      return null
+    }
+
+    return data as SEOMetadata
+  } catch (error) {
+    console.error(`Error creating Supabase client for SEO metadata "${pageId}":`, error)
     return null
   }
-
-  return data as SEOMetadata
 }
 
 /**

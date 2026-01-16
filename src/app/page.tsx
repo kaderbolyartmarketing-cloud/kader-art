@@ -5,8 +5,16 @@ import JsonLd from '../components/json-ld';
 
 // Generate metadata for SEO
 export async function generateMetadata() {
-  const seo = await getSEOMetadata('home');
-  return genMeta(seo);
+  try {
+    const seo = await getSEOMetadata('home');
+    return genMeta(seo);
+  } catch (error) {
+    console.error('Error generating metadata:', error);
+    return {
+      title: 'Kader Boly Art',
+      description: 'Contemporary artwork by Kader Boly',
+    };
+  }
 }
 
 // Sample artwork data - in a real application, this would come from a CMS or API
@@ -39,10 +47,25 @@ const artworkItems = [
 ];
 
 export default async function Home() {
-  // Fetch content from database
-  const content = await getPageContent('home');
-  const seo = await getSEOMetadata('home');
-  const structuredData = generateStructuredData(seo);
+  // Fetch content from database with error handling
+  let content: Record<string, string> = {};
+  let seo = null;
+  let structuredData = null;
+
+  try {
+    content = await getPageContent('home');
+  } catch (error) {
+    console.error('Error fetching page content:', error);
+    // Continue with empty content
+  }
+
+  try {
+    seo = await getSEOMetadata('home');
+    structuredData = generateStructuredData(seo);
+  } catch (error) {
+    console.error('Error fetching SEO metadata:', error);
+    // Continue without SEO metadata
+  }
 
   return (
     <>

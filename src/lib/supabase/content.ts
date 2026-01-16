@@ -60,24 +60,29 @@ export async function getContentBlocks(keys: string[]): Promise<Record<string, s
  * Fetch all content blocks for a specific page
  */
 export async function getPageContent(pageId: string): Promise<Record<string, string>> {
-  const supabase = await createClient();
-  
-  const { data, error } = await supabase
-    .from('content_blocks')
-    .select('key, content')
-    .eq('page_id', pageId);
+  try {
+    const supabase = await createClient();
+    
+    const { data, error } = await supabase
+      .from('content_blocks')
+      .select('key, content')
+      .eq('page_id', pageId);
 
-  if (error) {
-    console.error(`Error fetching content for page "${pageId}":`, error);
+    if (error) {
+      console.error(`Error fetching content for page "${pageId}":`, error);
+      return {};
+    }
+
+    // Convert array to object with key-value pairs
+    const contentMap: Record<string, string> = {};
+    data?.forEach((block) => {
+      contentMap[block.key] = block.content;
+    });
+
+    return contentMap;
+  } catch (error) {
+    console.error(`Error creating Supabase client for page "${pageId}":`, error);
     return {};
   }
-
-  // Convert array to object with key-value pairs
-  const contentMap: Record<string, string> = {};
-  data?.forEach((block) => {
-    contentMap[block.key] = block.content;
-  });
-
-  return contentMap;
 }
 
