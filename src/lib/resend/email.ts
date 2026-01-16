@@ -1,7 +1,13 @@
 import { Resend } from 'resend';
 
-// Initialize Resend client
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Lazy initialization - only create Resend client when needed
+function getResendClient(): Resend | null {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    return null;
+  }
+  return new Resend(apiKey);
+}
 
 export interface SalesConfirmationEmailData {
   orderId: string;
@@ -168,6 +174,11 @@ export async function sendSalesConfirmationEmail(
 </body>
 </html>
     `;
+
+    const resend = getResendClient();
+    if (!resend) {
+      return { success: false, error: 'Email service not configured' };
+    }
 
     const { data, error } = await resend.emails.send({
       from: `${fromName} <${fromEmail}>`,
