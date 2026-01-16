@@ -1,0 +1,11 @@
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+# Configure secrets scanning to exclude intentionally public environment variables
+# Variables prefixed with NEXT_PUBLIC_ are meant to be exposed to the client-side code
+# This prevents Netlify from flagging them as secrets during the build
+[build.environment]
+  SECRETS_SCAN_OMIT_KEYS = "NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_ANON_KEY,NEXT_PUBLIC_SQUARE_APPLICATION_ID,NEXT_PUBLIC_SQUARE_LOCATION_ID"
+  SECRETS_SCAN_OMIT_PATHS = ".netlify/.next/cache/**,.next/cache/**,.netlify/.next/**,.next/_next/**"
+
