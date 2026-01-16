@@ -124,7 +124,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         };
 
         // Track via analytics pixel
-        window.KaderBolyAnalytics.trackEvent('cart_abandonment', abandonmentData);
+        if (typeof window !== 'undefined' && window.KaderBolyAnalytics) {
+          window.KaderBolyAnalytics.track('cart_abandonment', abandonmentData);
+        }
       }
     };
 

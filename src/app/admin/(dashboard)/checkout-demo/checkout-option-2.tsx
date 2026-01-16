@@ -121,7 +121,7 @@ export default function CheckoutOption2({ cartItems, total }: CheckoutOption2Pro
 
       // Track checkout form submission
       if (typeof window !== 'undefined' && window.KaderBolyAnalytics) {
-        window.KaderBolyAnalytics.trackEvent('checkout_form_submit', {
+        window.KaderBolyAnalytics.track('checkout_form_submit', {
           checkout_type: 'embedded',
           cart_value: total,
         })
