@@ -17,6 +17,8 @@ function AdminLoginForm() {
     const errorParam = searchParams.get('error')
     if (errorParam === 'not_admin') {
       setError('You are not authorized to access the admin area. Please contact an administrator.')
+    } else if (errorParam === 'config') {
+      setError('Server configuration error: Missing Supabase environment variables. Please contact the administrator.')
     }
   }, [searchParams])
 

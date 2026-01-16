@@ -35,6 +35,8 @@ export default async function SettingsPage() {
         adminUsers={[]} 
         currentUserEmail={''}
         isSuperAdmin={false}
+        gtmContainerId={''}
+        facebookPixelId={''}
         error="You are not authenticated. Please log in again."
       />
     );
@@ -48,6 +50,15 @@ export default async function SettingsPage() {
 
   console.log('Admin users query result:', { adminUsers, error });
 
+  // Fetch site settings (tracking pixels)
+  const { data: siteSettings } = await supabase
+    .from('site_settings')
+    .select('setting_key, setting_value')
+    .in('setting_key', ['gtm_container_id', 'facebook_pixel_id']);
+
+  const gtmId = siteSettings?.find(s => s.setting_key === 'gtm_container_id')?.setting_value || '';
+  const fbPixelId = siteSettings?.find(s => s.setting_key === 'facebook_pixel_id')?.setting_value || '';
+
   if (error) {
     console.error('Error fetching admin users:', error);
     // Return error state to client
@@ -56,6 +67,8 @@ export default async function SettingsPage() {
         adminUsers={[]} 
         currentUserEmail={user.email || ''}
         isSuperAdmin={false}
+        gtmContainerId={gtmId}
+        facebookPixelId={fbPixelId}
         error={`Failed to load admin users: ${error.message}. Your email (${user.email}) may not be in the admin_users table.`}
       />
     );
@@ -73,6 +86,8 @@ export default async function SettingsPage() {
         adminUsers={adminUsers || []} 
         currentUserEmail={user.email || ''}
         isSuperAdmin={false}
+        gtmContainerId={gtmId}
+        facebookPixelId={fbPixelId}
         error={`Your email (${user.email}) is not in the admin_users table. Please ask a super admin to add you.`}
       />
     );
@@ -83,6 +98,8 @@ export default async function SettingsPage() {
       adminUsers={adminUsers || []} 
       currentUserEmail={user.email || ''}
       isSuperAdmin={isSuperAdmin}
+      gtmContainerId={gtmId}
+      facebookPixelId={fbPixelId}
     />
   );
 }

@@ -22,6 +22,8 @@ interface SettingsClientProps {
   adminUsers: AdminUser[];
   currentUserEmail: string;
   isSuperAdmin: boolean;
+  gtmContainerId: string;
+  facebookPixelId: string;
   error?: string;
 }
 
@@ -29,6 +31,8 @@ export default function SettingsClient({
   adminUsers: initialAdminUsers, 
   currentUserEmail,
   isSuperAdmin,
+  gtmContainerId: initialGtmId,
+  facebookPixelId: initialFbPixelId,
   error: initialError 
 }: SettingsClientProps) {
   const [adminUsers, setAdminUsers] = useState<AdminUser[]>(initialAdminUsers);
@@ -46,6 +50,11 @@ export default function SettingsClient({
   });
   const [error, setError] = useState<string | null>(initialError || null);
   const [success, setSuccess] = useState<string | null>(null);
+  
+  // Tracking pixels state
+  const [gtmContainerId, setGtmContainerId] = useState(initialGtmId);
+  const [facebookPixelId, setFacebookPixelId] = useState(initialFbPixelId);
+  const [isSavingPixels, setIsSavingPixels] = useState(false);
 
   const handleAddUser = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -192,6 +201,60 @@ export default function SettingsClient({
     }
   };
 
+  const handleSaveTrackingPixels = async () => {
+    if (!isSuperAdmin) {
+      setError('Only super admins can update tracking pixels');
+      return;
+    }
+
+    setIsSavingPixels(true);
+    setError(null);
+    setSuccess(null);
+
+    try {
+      const supabase = createClient();
+      
+      // Update GTM Container ID
+      const { error: gtmError } = await supabase
+        .from('site_settings')
+        .upsert({
+          setting_key: 'gtm_container_id',
+          setting_value: gtmContainerId,
+          setting_type: 'string',
+          description: 'Google Tag Manager Container ID',
+          updated_by: currentUserEmail
+        }, {
+          onConflict: 'setting_key'
+        });
+
+      if (gtmError) throw gtmError;
+
+      // Update Facebook Pixel ID
+      const { error: fbError } = await supabase
+        .from('site_settings')
+        .upsert({
+          setting_key: 'facebook_pixel_id',
+          setting_value: facebookPixelId,
+          setting_type: 'string',
+          description: 'Facebook Pixel ID',
+          updated_by: currentUserEmail
+        }, {
+          onConflict: 'setting_key'
+        });
+
+      if (fbError) throw fbError;
+
+      setSuccess('Tracking pixels updated successfully! Changes will take effect after page reload.');
+      
+      setTimeout(() => setSuccess(null), 5000);
+    } catch (err) {
+      console.error('Error saving tracking pixels:', err);
+      setError('Failed to save tracking pixels');
+    } finally {
+      setIsSavingPixels(false);
+    }
+  };
+
   const formatDate = (dateString: string | null) => {
     if (!dateString) return 'Never';
     return new Date(dateString).toLocaleDateString('en-US', {
@@ -247,11 +310,112 @@ export default function SettingsClient({
         </motion.div>
       )}
 
+      {/* Tracking Pixels */}
+      {isSuperAdmin && (
+        <div className="admin-settings-section">
+          <div className="admin-settings-section-header">
+            <h2 className="admin-settings-section-title">Tracking & Analytics</h2>
+            <p className="admin-settings-section-description">
+              Configure Google Tag Manager and Facebook Pixel for storefront and checkout pages (excludes admin pages)
+            </p>
+          </div>
+          
+          <div style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '20px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+              {/* Google Tag Manager */}
+              <div>
+                <label htmlFor="gtm_container_id" className="admin-form-label" style={{ marginBottom: '8px', display: 'block' }}>
+                  Google Tag Manager Container ID
+                </label>
+                <input
+                  type="text"
+                  id="gtm_container_id"
+                  value={gtmContainerId}
+                  onChange={(e) => setGtmContainerId(e.target.value)}
+                  className="admin-form-input text-black"
+                  placeholder="GTM-XXXXXXX"
+                  style={{ maxWidth: '400px' }}
+                />
+                <p className="admin-form-help" style={{ marginTop: '8px', fontSize: '12px', color: '#6b7280' }}>
+                  Your GTM container ID (format: GTM-XXXXXXX). Leave blank to disable.
+                  <a 
+                    href="https://tagmanager.google.com/" 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    style={{ color: '#2563eb', marginLeft: '4px' }}
+                  >
+                    Find your ID →
+                  </a>
+                </p>
+              </div>
+
+              {/* Facebook Pixel */}
+              <div>
+                <label htmlFor="facebook_pixel_id" className="admin-form-label" style={{ marginBottom: '8px', display: 'block' }}>
+                  Facebook Pixel ID
+                </label>
+                <input
+                  type="text"
+                  id="facebook_pixel_id"
+                  value={facebookPixelId}
+                  onChange={(e) => setFacebookPixelId(e.target.value)}
+                  className="admin-form-input text-black"
+                  placeholder="1234567890123456"
+                  style={{ maxWidth: '400px' }}
+                />
+                <p className="admin-form-help" style={{ marginTop: '8px', fontSize: '12px', color: '#6b7280' }}>
+                  Your Facebook Pixel ID (15-16 digit number). Leave blank to disable.
+                  <a 
+                    href="https://www.facebook.com/business/help/952192354843755" 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    style={{ color: '#2563eb', marginLeft: '4px' }}
+                  >
+                    Find your ID →
+                  </a>
+                </p>
+              </div>
+
+              {/* Info box */}
+              <div style={{ 
+                background: '#eff6ff', 
+                border: '1px solid #bfdbfe', 
+                borderRadius: '6px', 
+                padding: '12px',
+                fontSize: '13px',
+                color: '#1e40af'
+              }}>
+                <strong>📍 Where tracking is enabled:</strong>
+                <ul style={{ marginTop: '8px', marginLeft: '20px', lineHeight: '1.6' }}>
+                  <li>All public storefront pages (home, artist, artwork, contact, etc.)</li>
+                  <li>Checkout and payment pages</li>
+                  <li>Product detail pages</li>
+                </ul>
+                <p style={{ marginTop: '8px' }}>
+                  <strong>🚫 Where tracking is disabled:</strong> Admin dashboard pages (/admin/*)
+                </p>
+              </div>
+
+              {/* Save button */}
+              <div>
+                <button
+                  onClick={handleSaveTrackingPixels}
+                  disabled={isSavingPixels}
+                  className="admin-button primary"
+                >
+                  {isSavingPixels ? 'Saving...' : 'Save Tracking Settings'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* System Settings */}
       {isSuperAdmin && (
         <div className="admin-settings-section">
           <div className="admin-settings-section-header">
-            <h2 className="admin-settings-section-title">System Settings</h2>
+            <h2 className="admin-settings-section-title">Email Notifications</h2>
             <p className="admin-settings-section-description">
               Configure default email notifications
             </p>

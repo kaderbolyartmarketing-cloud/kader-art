@@ -4,6 +4,7 @@ import "./globals.css";
 import JsonLd, { artistStructuredData, websiteStructuredData } from '../components/json-ld';
 import { CartProvider } from '../lib/contexts/CartContext';
 import CookieConsent from '../components/cookie-consent';
+import TrackingProvider from '../components/tracking-provider';
 
 const inter = Inter({
   variable: "--font-inter",
@@ -51,6 +52,7 @@ export default function RootLayout({
       <body
         className={`${inter.variable} antialiased`}
       >
+        <TrackingProvider />
         <CartProvider>
           {children}
           <CookieConsent />

@@ -19,14 +19,28 @@ export async function middleware(request: NextRequest) {
   if (path.startsWith('/admin')) {
     console.log('🔒 Admin route detected, checking auth...')
     
+    // Check for required environment variables
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+
+    if (!supabaseUrl || !supabaseAnonKey) {
+      console.error('❌ Missing Supabase environment variables in middleware')
+      // Redirect to login with error message
+      const url = request.nextUrl.clone()
+      url.pathname = '/admin/login'
+      url.searchParams.set('error', 'config')
+      url.searchParams.set('message', 'Server configuration error. Please contact the administrator.')
+      return NextResponse.redirect(url)
+    }
+    
     // Create Supabase client
     let supabaseResponse = NextResponse.next({
       request,
     })
 
     const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      supabaseUrl,
+      supabaseAnonKey,
       {
         cookies: {
           getAll() {
