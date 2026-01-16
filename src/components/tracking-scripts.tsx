@@ -18,9 +18,9 @@ export default function TrackingScripts({ gtmContainerId, facebookPixelId }: Tra
   useEffect(() => {
     // Track page views when route changes (GTM dataLayer)
     if (!isAdminPage && gtmContainerId && typeof window !== 'undefined') {
-      // @ts-ignore
+      // @ts-expect-error - GTM dataLayer is added dynamically
       window.dataLayer = window.dataLayer || []
-      // @ts-ignore
+      // @ts-expect-error - GTM dataLayer is added dynamically
       window.dataLayer.push({
         event: 'pageview',
         page: pathname,
@@ -29,9 +29,9 @@ export default function TrackingScripts({ gtmContainerId, facebookPixelId }: Tra
 
     // Track Facebook Pixel page view
     if (!isAdminPage && facebookPixelId && typeof window !== 'undefined') {
-      // @ts-ignore
+      // @ts-expect-error - fbq is added by Facebook Pixel script
       if (typeof window.fbq === 'function') {
-        // @ts-ignore
+        // @ts-expect-error - fbq is added by Facebook Pixel script
         window.fbq('track', 'PageView')
       }
     }
@@ -104,9 +104,9 @@ export function trackEvent(eventName: string, data?: Record<string, unknown>) {
   if (typeof window === 'undefined') return
 
   // GTM dataLayer
-  // @ts-ignore
+  // @ts-expect-error - GTM dataLayer is added dynamically
   if (window.dataLayer) {
-    // @ts-ignore
+    // @ts-expect-error - GTM dataLayer is added dynamically
     window.dataLayer.push({
       event: eventName,
       ...data,
@@ -114,9 +114,9 @@ export function trackEvent(eventName: string, data?: Record<string, unknown>) {
   }
 
   // Facebook Pixel
-  // @ts-ignore
+  // @ts-expect-error - fbq is added by Facebook Pixel script
   if (typeof window.fbq === 'function') {
-    // @ts-ignore
+    // @ts-expect-error - fbq is added by Facebook Pixel script
     window.fbq('track', eventName, data)
   }
 }
