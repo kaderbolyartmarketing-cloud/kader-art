@@ -1,6 +1,9 @@
 import { createClient } from '../../../../lib/supabase/server';
 import { cookies } from 'next/headers';
 
+// Force dynamic rendering - admin pages require authentication
+export const dynamic = 'force-dynamic'
+
 export default async function AuthDebugPage() {
   const supabase = await createClient();
   const cookieStore = await cookies();

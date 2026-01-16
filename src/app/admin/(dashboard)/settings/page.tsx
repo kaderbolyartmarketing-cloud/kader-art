@@ -6,6 +6,9 @@ export const metadata = {
   description: 'Manage admin users and system settings',
 };
 
+// Force dynamic rendering - admin pages require authentication
+export const dynamic = 'force-dynamic'
+
 interface AdminUser {
   id: string;
   email: string;

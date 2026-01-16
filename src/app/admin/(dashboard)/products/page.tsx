@@ -2,6 +2,9 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { createClient } from '../../../../lib/supabase/server'
 
+// Force dynamic rendering - admin pages require authentication
+export const dynamic = 'force-dynamic'
+
 export default async function ProductsPage() {
   const supabase = await createClient()
   

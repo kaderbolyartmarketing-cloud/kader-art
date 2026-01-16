@@ -1,6 +1,9 @@
 import Link from 'next/link'
 import { createClient } from '../../../../lib/supabase/server'
 
+// Force dynamic rendering - admin pages require authentication
+export const dynamic = 'force-dynamic'
+
 export default async function CategoriesPage() {
   const supabase = await createClient()
   
