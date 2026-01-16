@@ -143,7 +143,7 @@ export async function POST(request: NextRequest) {
           const lineItems = order?.line_items || [];
           
           // Format items for email
-          const emailItems = lineItems.map((item: any) => ({
+          const emailItems = lineItems.map((item: { name?: string; quantity?: string; total_money?: { amount?: number }; variation_name?: string }) => ({
             name: item.name || 'Unknown Item',
             quantity: parseInt(item.quantity || '1'),
             price: item.total_money?.amount ? item.total_money.amount / 100 / parseInt(item.quantity || '1') : 0,

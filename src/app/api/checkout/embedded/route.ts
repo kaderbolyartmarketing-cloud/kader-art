@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
       idempotency_key: `order-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
       order: {
         location_id: SQUARE_CONFIG.locationId,
-        line_items: cartItems.map((item: any) => ({
+        line_items: cartItems.map((item: { name: string; quantity: number; price: number }) => ({
           name: item.name,
           quantity: item.quantity.toString(),
           base_price_money: {

@@ -1,6 +1,3 @@
-import Carousel from '../components/carousel';
-import Header from '../components/header';
-import Footer from '../components/footer';
 import { getPageContent } from '../lib/supabase/content';
 import { getSEOMetadata, generateMetadata as genMeta, generateStructuredData } from '../lib/supabase/seo';
 import HomeClient from './home-client';

@@ -44,7 +44,7 @@ export default function CheckoutDemoPage() {
               <div className="checkout-option-header">
                 <div className="checkout-option-badge current">Current</div>
                 <h2 className="checkout-option-title">Option 1: Square Quick Pay</h2>
-                <p className="checkout-option-subtitle">Redirect to Square's Hosted Checkout</p>
+                <p className="checkout-option-subtitle">Redirect to Square&apos;s Hosted Checkout</p>
               </div>
 
               <div className="checkout-option-features">
@@ -80,9 +80,9 @@ export default function CheckoutDemoPage() {
                 <div className="detail-section">
                   <h3 className="detail-title">How it works:</h3>
                   <ol className="detail-list">
-                    <li>User clicks "Checkout" on your site</li>
-                    <li>Redirected to Square's checkout page</li>
-                    <li>Completes payment on Square's domain</li>
+                    <li>User clicks &quot;Checkout&quot; on your site</li>
+                    <li>Redirected to Square&apos;s checkout page</li>
+                    <li>Completes payment on Square&apos;s domain</li>
                     <li>Redirected back to your success page</li>
                   </ol>
                 </div>
@@ -147,7 +147,7 @@ export default function CheckoutDemoPage() {
                 <div className="detail-section">
                   <h3 className="detail-title">How it works:</h3>
                   <ol className="detail-list">
-                    <li>User clicks "Checkout" on your site</li>
+                    <li>User clicks &quot;Checkout&quot; on your site</li>
                     <li>Stays on your domain</li>
                     <li>Square Payment Form embedded in your page</li>
                     <li>Payment processed via Square SDK</li>
@@ -182,7 +182,7 @@ export default function CheckoutDemoPage() {
               <div>
                 <h3>Test Both Options</h3>
                 <p>
-                  Click "Try Option" to experience each checkout flow. Use Square's test card: 
+                  Click &quot;Try Option&quot; to experience each checkout flow. Use Square&apos;s test card: 
                   <code>4111 1111 1111 1111</code> (any future expiry, any CVV)
                 </p>
               </div>

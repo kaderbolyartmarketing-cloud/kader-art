@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Image from 'next/image'
 
 const tabs = [
   { id: 'sales', name: 'Sales' },
@@ -390,7 +391,7 @@ export default function SalesAnalytics() {
                 <tbody>
                   <tr>
                     <td className="admin-sales-product-name">
-                      <img src="/placeholder-image.jpg" alt="" className="admin-sales-product-image" />
+                      <Image src="/placeholder-image.jpg" alt="" width={40} height={40} className="admin-sales-product-image" />
                       Homme & Femme (Print) (Individual or Pair)
                     </td>
                     <td>Website</td>
@@ -402,7 +403,7 @@ export default function SalesAnalytics() {
                   </tr>
                   <tr>
                     <td className="admin-sales-product-name">
-                      <img src="/placeholder-image.jpg" alt="" className="admin-sales-product-image" />
+                      <Image src="/placeholder-image.jpg" alt="" width={40} height={40} className="admin-sales-product-image" />
                       Hurry herd  (PRINT)
                     </td>
                     <td>Website</td>
@@ -414,7 +415,7 @@ export default function SalesAnalytics() {
                   </tr>
                   <tr>
                     <td className="admin-sales-product-name">
-                      <img src="/placeholder-image.jpg" alt="" className="admin-sales-product-image" />
+                      <Image src="/placeholder-image.jpg" alt="" width={40} height={40} className="admin-sales-product-image" />
                       Light after dark
                     </td>
                     <td>Website</td>
@@ -426,7 +427,7 @@ export default function SalesAnalytics() {
                   </tr>
                   <tr>
                     <td className="admin-sales-product-name">
-                      <img src="/placeholder-image.jpg" alt="" className="admin-sales-product-image" />
+                      <Image src="/placeholder-image.jpg" alt="" width={40} height={40} className="admin-sales-product-image" />
                       Migration printed in Burkina Faso (Print)
                     </td>
                     <td>Website</td>
@@ -438,7 +439,7 @@ export default function SalesAnalytics() {
                   </tr>
                   <tr>
                     <td className="admin-sales-product-name">
-                      <img src="/placeholder-image.jpg" alt="" className="admin-sales-product-image" />
+                      <Image src="/placeholder-image.jpg" alt="" width={40} height={40} className="admin-sales-product-image" />
                       Textile #28
                     </td>
                     <td>Website</td>
@@ -450,7 +451,7 @@ export default function SalesAnalytics() {
                   </tr>
                   <tr>
                     <td className="admin-sales-product-name">
-                      <img src="/placeholder-image.jpg" alt="" className="admin-sales-product-image" />
+                      <Image src="/placeholder-image.jpg" alt="" width={40} height={40} className="admin-sales-product-image" />
                       Textile #29
                     </td>
                     <td>Website</td>

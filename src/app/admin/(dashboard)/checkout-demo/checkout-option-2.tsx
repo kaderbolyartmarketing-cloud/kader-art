@@ -18,10 +18,14 @@ interface CheckoutOption2Props {
   total: number
 }
 
+interface SquareCard {
+  attach: (element: HTMLElement) => void
+  tokenize: () => Promise<{ status: string; token?: string; errors?: Array<{ detail?: string }> }>
+  destroy: () => void
+}
+
 export default function CheckoutOption2({ cartItems, total }: CheckoutOption2Props) {
-  const [isLoading, setIsLoading] = useState(false)
-  const [paymentForm, setPaymentForm] = useState<any>(null)
-  const [cardInput, setCardInput] = useState<any>(null)
+  const [cardInput, setCardInput] = useState<SquareCard | null>(null)
   const [isProcessing, setIsProcessing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const paymentFormRef = useRef<HTMLDivElement>(null)
@@ -82,10 +86,10 @@ export default function CheckoutOption2({ cartItems, total }: CheckoutOption2Pro
 
         const payments = window.Square.payments(applicationId, locationId)
         
-        payments.card().then((card: any) => {
+        payments.card().then((card: SquareCard) => {
           setCardInput(card)
           card.attach(paymentFormRef.current!)
-        }).catch((err: any) => {
+        }).catch((err: unknown) => {
           console.error('Error initializing card input:', err)
           setError('Failed to initialize payment form')
         })
@@ -103,7 +107,7 @@ export default function CheckoutOption2({ cartItems, total }: CheckoutOption2Pro
         cardInput.destroy()
       }
     }
-  }, [])
+  }, [cardInput])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -297,7 +301,7 @@ declare global {
   interface Window {
     Square?: {
       payments: (applicationId: string, locationId: string) => {
-        card: () => Promise<any>
+        card: () => Promise<SquareCard>
       }
     }
   }

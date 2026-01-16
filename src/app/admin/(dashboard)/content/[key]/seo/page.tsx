@@ -63,7 +63,6 @@ const defaultFormData: SEOFormData = {
 }
 
 export default function SEOManagementPage() {
-  const router = useRouter()
   const params = useParams()
   const pageId = params.key as string
   
@@ -102,8 +101,7 @@ export default function SEOManagementPage() {
             : JSON.stringify(defaultSchemaTemplate, null, 2),
         })
       }
-    } catch (error) {
-      console.error('Error:', error)
+    } catch {
       setMessage({ type: 'error', text: 'An unexpected error occurred' })
     } finally {
       setIsLoading(false)
@@ -147,8 +145,7 @@ export default function SEOManagementPage() {
         setMessage({ type: 'success', text: 'SEO data saved successfully!' })
         setTimeout(() => setMessage(null), 3000)
       }
-    } catch (error) {
-      console.error('Error:', error)
+    } catch {
       setMessage({ type: 'error', text: 'An unexpected error occurred' })
     } finally {
       setIsSaving(false)
@@ -281,7 +278,7 @@ export default function SEOManagementPage() {
         schema_data: JSON.stringify(parsed, null, 2) 
       }))
       setJsonError(null)
-    } catch (err) {
+    } catch {
       setJsonError('Cannot format invalid JSON')
     }
   }
@@ -876,7 +873,7 @@ export default function SEOManagementPage() {
             fontSize: '0.8125rem',
             color: '#1e40af'
           }}>
-            <strong>💡 Tip:</strong> This JSON-LD data will be automatically injected into your page's &lt;head&gt; section for search engines to read.
+            <strong>💡 Tip:</strong> This JSON-LD data will be automatically injected into your page&apos;s &lt;head&gt; section for search engines to read.
           </div>
         </div>
 
@@ -922,7 +919,7 @@ Sitemap: https://www.kaderboly.art/sitemap.xml`}
             fontSize: '0.8125rem',
             color: '#78350f'
           }}>
-            <strong>ℹ️ Note:</strong> The "Robots Meta Tag" setting above controls per-page crawling behavior, while robots.txt controls site-wide crawler access.
+            <strong>ℹ️ Note:</strong> The &quot;Robots Meta Tag&quot; setting above controls per-page crawling behavior, while robots.txt controls site-wide crawler access.
           </div>
         </div>
 

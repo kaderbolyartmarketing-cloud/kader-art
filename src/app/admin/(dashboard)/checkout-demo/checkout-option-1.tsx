@@ -81,10 +81,10 @@ export default function CheckoutOption1({ cartItems, total }: CheckoutOption1Pro
     <div className="checkout-option-demo">
       <div className="checkout-demo-notice">
         <div className="notice-content">
-          <h3>🔀 You will be redirected to Square's checkout page</h3>
+          <h3>🔀 You will be redirected to Square&apos;s checkout page</h3>
           <p>
-            This option redirects you to Square's hosted checkout page. 
-            You'll complete payment there and return to our site.
+            This option redirects you to Square&apos;s hosted checkout page. 
+            You&apos;ll complete payment there and return to our site.
           </p>
         </div>
       </div>
@@ -152,13 +152,13 @@ export default function CheckoutOption1({ cartItems, total }: CheckoutOption1Pro
           <div className="checkout-demo-info-box">
             <h4>What happens next:</h4>
             <ol>
-              <li>You'll be redirected to Square's secure checkout page</li>
-              <li>Enter payment details on Square's domain</li>
+              <li>You&apos;ll be redirected to Square&apos;s secure checkout page</li>
+              <li>Enter payment details on Square&apos;s domain</li>
               <li>Complete payment (use test card: 4111 1111 1111 1111)</li>
-              <li>You'll be redirected back to our success page</li>
+              <li>You&apos;ll be redirected back to our success page</li>
             </ol>
             <p className="info-note">
-              ⚠️ Note: We cannot track interactions on Square's checkout page
+              ⚠️ Note: We cannot track interactions on Square&apos;s checkout page
             </p>
           </div>
         </div>
