@@ -159,8 +159,37 @@ export async function POST(request: NextRequest) {
           }];
 
           // Get customer email if available
-          const customerEmail = payment.buyer_email_address || order?.customer_id ? undefined : undefined;
-          const customerName = payment.buyer_email_address ? undefined : undefined;
+          const customerEmail = payment.buyer_email_address || undefined;
+          const customerName = undefined; // Square doesn't provide name in payment object
+
+          // Store customer email in marketing_contacts and mark abandoned checkouts as recovered
+          if (customerEmail) {
+            const orderDate = payment.created_at ? new Date(payment.created_at) : new Date();
+            
+            // Upsert marketing contact
+            const { error: contactError } = await supabase.rpc('upsert_marketing_contact', {
+              p_email: customerEmail,
+              p_order_id: orderId,
+              p_order_value: orderValue,
+              p_order_date: orderDate.toISOString(),
+              p_visitor_id: null, // Could link via order_id lookup if needed
+              p_source: 'purchase'
+            });
+
+            if (contactError) {
+              console.error('Error upserting marketing contact:', contactError);
+            }
+
+            // Mark any abandoned checkouts with this email as recovered
+            const { error: recoveryError } = await supabase.rpc('mark_abandoned_checkout_recovered', {
+              p_email: customerEmail,
+              p_order_id: orderId
+            });
+
+            if (recoveryError) {
+              console.error('Error marking abandoned checkout as recovered:', recoveryError);
+            }
+          }
 
           // Get admin users who should receive sales emails
           const { data: adminUsers } = await supabase

@@ -225,6 +225,61 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // Step 4: If cart_abandonment event with checkout_email, insert into abandoned_checkouts
+    if (event_type === 'cart_abandonment' && event_properties.checkout_email) {
+      const checkoutEmail = event_properties.checkout_email as string;
+      
+      // Check marketing consent from analytics_consent table
+      // Note: analytics_consent uses visitor_id (text cookie), not UUID
+      let hasMarketingConsent = false;
+      if (visitor_id) {
+        const { data: consentData } = await supabase
+          .from('analytics_consent')
+          .select('consent_given')
+          .eq('visitor_id', visitor_id)
+          .eq('consent_type', 'marketing')
+          .single();
+        
+        hasMarketingConsent = consentData?.consent_given === true;
+      }
+
+      // Insert into abandoned_checkouts
+      // Note: We don't use ON CONFLICT here because same email can abandon multiple times
+      // The table allows multiple records per email (different abandoned_at times)
+      const abandonedAt = new Date();
+      
+      // Parse cart_items if it's a string, otherwise use as-is
+      let cartItemsJson: unknown = [];
+      if (cart_items) {
+        if (typeof cart_items === 'string') {
+          try {
+            cartItemsJson = JSON.parse(cart_items);
+          } catch {
+            cartItemsJson = [];
+          }
+        } else {
+          cartItemsJson = cart_items;
+        }
+      }
+
+      const { error: abandonedError } = await supabase
+        .from('abandoned_checkouts')
+        .insert({
+          email: checkoutEmail,
+          cart_items: cartItemsJson,
+          cart_value: cart_value ? parseFloat(cart_value.toString()) : 0,
+          visitor_id: visitor.id,
+          session_id: session.id,
+          abandoned_at: abandonedAt.toISOString(),
+          consent_marketing: hasMarketingConsent,
+        });
+
+      if (abandonedError) {
+        // Log but don't fail the request - abandoned checkout is secondary to event tracking
+        console.error('Error inserting abandoned checkout:', abandonedError);
+      }
+    }
+
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error('Analytics tracking error:', error)

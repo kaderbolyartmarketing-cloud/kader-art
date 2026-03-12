@@ -1,8 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { formatNumber, formatCurrency, generateXAxisLabels } from '../../../../../lib/analytics/queries'
 
-const tabs = [
+type TabId = 'traffic' | 'traffic-sources' | 'search-keywords' | 'geography'
+
+const tabs: { id: TabId; name: string }[] = [
   { id: 'traffic', name: 'Traffic' },
   { id: 'traffic-sources', name: 'Traffic Sources' },
   { id: 'search-keywords', name: 'Search Keywords' },
@@ -10,7 +13,114 @@ const tabs = [
 ]
 
 export default function TrafficAnalytics() {
-  const [activeTab, setActiveTab] = useState('traffic')
+  const [activeTab, setActiveTab] = useState<TabId>('traffic')
+  const [period, setPeriod] = useState('Last 30 Days')
+  const [granularity, setGranularity] = useState('daily')
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  
+  // Traffic tab data
+  const [trafficData, setTrafficData] = useState<any>(null)
+  const [sourcesData, setSourcesData] = useState<any>(null)
+  const [keywordsData, setKeywordsData] = useState<any>(null)
+  const [geographyData, setGeographyData] = useState<any>(null)
+  
+  // Fetch traffic data
+  useEffect(() => {
+    const fetchTrafficData = async () => {
+      if (activeTab !== 'traffic') return
+      setLoading(true)
+      setError(null)
+      try {
+        const res = await fetch(`/api/admin/analytics/traffic?period=${encodeURIComponent(period)}&granularity=${granularity}`)
+        if (!res.ok) throw new Error('Failed to fetch traffic data')
+        const data = await res.json()
+        setTrafficData(data)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to load data')
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchTrafficData()
+  }, [activeTab, period, granularity])
+  
+  // Fetch sources data
+  useEffect(() => {
+    const fetchSourcesData = async () => {
+      if (activeTab !== 'traffic-sources') return
+      setLoading(true)
+      setError(null)
+      try {
+        const res = await fetch(`/api/admin/analytics/traffic/sources?period=${encodeURIComponent(period)}&granularity=${granularity}`)
+        if (!res.ok) throw new Error('Failed to fetch sources data')
+        const data = await res.json()
+        setSourcesData(data)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to load data')
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchSourcesData()
+  }, [activeTab, period, granularity])
+  
+  // Fetch keywords data
+  useEffect(() => {
+    const fetchKeywordsData = async () => {
+      if (activeTab !== 'search-keywords') return
+      setLoading(true)
+      setError(null)
+      try {
+        const res = await fetch(`/api/admin/analytics/traffic/keywords?period=${encodeURIComponent(period)}&granularity=${granularity}`)
+        if (!res.ok) throw new Error('Failed to fetch keywords data')
+        const data = await res.json()
+        setKeywordsData(data)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to load data')
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchKeywordsData()
+  }, [activeTab, period, granularity])
+  
+  // Fetch geography data
+  useEffect(() => {
+    const fetchGeographyData = async () => {
+      if (activeTab !== 'geography') return
+      setLoading(true)
+      setError(null)
+      try {
+        const res = await fetch(`/api/admin/analytics/traffic/geography?period=${encodeURIComponent(period)}`)
+        if (!res.ok) throw new Error('Failed to fetch geography data')
+        const data = await res.json()
+        setGeographyData(data)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to load data')
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchGeographyData()
+  }, [activeTab, period])
+  
+  // Helper function to generate line chart path from time series data
+  const generateLinePath = (data: Array<{ date: string; visits: number }>, maxValue: number, width: number = 1200, height: number = 300) => {
+    if (!data || data.length === 0) return ''
+    const points = data.map((item, index) => {
+      const x = (index / (data.length - 1)) * width
+      const y = height - (item.visits / maxValue) * (height - 40) - 20
+      return `${index === 0 ? 'M' : 'L'} ${x} ${y}`
+    })
+    return points.join(' ')
+  }
+  
+  // Helper function to calculate bar height percentage
+  const calculateBarHeight = (value: number, maxValue: number) => {
+    if (maxValue === 0) return 0
+    return (value / maxValue) * 100
+  }
 
   return (
     <div className="admin-traffic">
@@ -27,9 +137,13 @@ export default function TrafficAnalytics() {
           </div>
         </div>
         <div className="admin-traffic-header-right">
-          <select className="admin-filter-select">
-            <option>Last 30 Days</option>
+          <select 
+            className="admin-filter-select"
+            value={period}
+            onChange={(e) => setPeriod(e.target.value)}
+          >
             <option>Last 7 days</option>
+            <option>Last 30 Days</option>
             <option>Last 3 months</option>
             <option>Last 6 months</option>
           </select>
@@ -53,339 +167,342 @@ export default function TrafficAnalytics() {
       {/* Conditional Content Based on Active Tab */}
       {activeTab === 'traffic' && (
         <>
-          {/* Stats Cards */}
-          <div className="admin-traffic-stats-grid">
-            <div className="admin-traffic-stat-card">
-              <div className="admin-traffic-stat-label">VISITS</div>
-              <div className="admin-traffic-stat-value">8.1K</div>
-              <div className="admin-traffic-stat-change positive">+78% mo/mo</div>
-            </div>
+          {loading && <div className="p-8 text-center">Loading...</div>}
+          {error && <div className="p-8 text-center text-red-600">Error: {error}</div>}
+          {!loading && !error && trafficData && (
+            <>
+              {/* Stats Cards */}
+              <div className="admin-traffic-stats-grid">
+                <div className="admin-traffic-stat-card">
+                  <div className="admin-traffic-stat-label">VISITS</div>
+                  <div className="admin-traffic-stat-value">{formatNumber(trafficData.stats.visits.value)}</div>
+                  <div className={`admin-traffic-stat-change ${trafficData.stats.visits.change.isPositive ? 'positive' : 'negative'}`}>
+                    {trafficData.stats.visits.change.display} mo/mo
+                  </div>
+                </div>
 
-            <div className="admin-traffic-stat-card">
-              <div className="admin-traffic-stat-label">BOUNCE RATE</div>
-              <div className="admin-traffic-stat-value">94.67%</div>
-              <div className="admin-traffic-stat-change positive">+4% mo/mo</div>
-            </div>
+                <div className="admin-traffic-stat-card">
+                  <div className="admin-traffic-stat-label">BOUNCE RATE</div>
+                  <div className="admin-traffic-stat-value">{trafficData.stats.bounce_rate.value.toFixed(2)}%</div>
+                  <div className={`admin-traffic-stat-change ${trafficData.stats.bounce_rate.change.isPositive ? 'positive' : 'negative'}`}>
+                    {trafficData.stats.bounce_rate.change.display} mo/mo
+                  </div>
+                </div>
 
-            <div className="admin-traffic-stat-card">
-              <div className="admin-traffic-stat-label">UNIQUE VISITORS</div>
-              <div className="admin-traffic-stat-value">8K</div>
-              <div className="admin-traffic-stat-change positive">+81% mo/mo</div>
-            </div>
+                <div className="admin-traffic-stat-card">
+                  <div className="admin-traffic-stat-label">UNIQUE VISITORS</div>
+                  <div className="admin-traffic-stat-value">{formatNumber(trafficData.stats.unique_visitors.value)}</div>
+                  <div className={`admin-traffic-stat-change ${trafficData.stats.unique_visitors.change.isPositive ? 'positive' : 'negative'}`}>
+                    {trafficData.stats.unique_visitors.change.display} mo/mo
+                  </div>
+                </div>
 
-            <div className="admin-traffic-stat-card">
-              <div className="admin-traffic-stat-label">PAGEVIEWS</div>
-              <div className="admin-traffic-stat-value">7K</div>
-              <div className="admin-traffic-stat-change positive">+37% mo/mo</div>
-            </div>
-          </div>
+                <div className="admin-traffic-stat-card">
+                  <div className="admin-traffic-stat-label">PAGEVIEWS</div>
+                  <div className="admin-traffic-stat-value">{formatNumber(trafficData.stats.pageviews.value)}</div>
+                  <div className={`admin-traffic-stat-change ${trafficData.stats.pageviews.change.isPositive ? 'positive' : 'negative'}`}>
+                    {trafficData.stats.pageviews.change.display} mo/mo
+                  </div>
+                </div>
+              </div>
 
-      {/* Visits Line Chart */}
-      <div className="admin-traffic-chart-section">
-        <div className="admin-traffic-chart-header">
-          <div>
-            <h3 className="admin-traffic-chart-title">Visits</h3>
-            <div className="admin-traffic-chart-meta">
-              Oct 5 - Nov 3, 2025 • 8,122 Total <span className="admin-traffic-chart-change">+78% mo/mo</span>
-            </div>
-          </div>
-          <select className="admin-traffic-chart-select">
-            <option>Daily</option>
-            <option>Weekly</option>
-            <option>Monthly</option>
-          </select>
-        </div>
+              {/* Visits Line Chart */}
+              <div className="admin-traffic-chart-section">
+                <div className="admin-traffic-chart-header">
+                  <div>
+                    <h3 className="admin-traffic-chart-title">Visits</h3>
+                    <div className="admin-traffic-chart-meta">
+                      {new Date(trafficData.dateRange.start).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - {new Date(trafficData.dateRange.end).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} • {formatNumber(trafficData.stats.visits.value)} Total <span className="admin-traffic-chart-change">{trafficData.stats.visits.change.display} mo/mo</span>
+                    </div>
+                  </div>
+                  <select 
+                    className="admin-traffic-chart-select"
+                    value={granularity}
+                    onChange={(e) => setGranularity(e.target.value)}
+                  >
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="monthly">Monthly</option>
+                  </select>
+                </div>
 
-        <div className="admin-traffic-line-chart">
-          <div className="admin-traffic-line-chart-y-axis">
-            <span>800</span>
-            <span>600</span>
-            <span>400</span>
-            <span>200</span>
-            <span>0</span>
-          </div>
-          <div className="admin-traffic-line-chart-content">
-            <svg viewBox="0 0 1200 300" className="admin-traffic-line-svg">
-              {/* Grid lines */}
-              <line x1="0" y1="60" x2="1200" y2="60" stroke="#f3f4f6" strokeWidth="1"/>
-              <line x1="0" y1="120" x2="1200" y2="120" stroke="#f3f4f6" strokeWidth="1"/>
-              <line x1="0" y1="180" x2="1200" y2="180" stroke="#f3f4f6" strokeWidth="1"/>
-              <line x1="0" y1="240" x2="1200" y2="240" stroke="#f3f4f6" strokeWidth="1"/>
-              
-              {/* Line path */}
-              <path
-                d="M 20 240 L 60 180 L 100 200 L 140 210 L 180 190 L 220 230 L 260 270 L 300 240 L 340 210 L 380 180 L 420 200 L 460 230 L 500 210 L 540 160 L 580 100 L 620 100 L 660 110 L 700 220 L 740 230 L 780 240 L 820 60 L 860 50 L 900 70 L 940 120 L 980 130 L 1020 100 L 1060 150 L 1100 170 L 1140 200 L 1180 230 L 1200 270"
-                fill="none"
-                stroke="#1f2937"
-                strokeWidth="2"
-              />
-              
-              {/* Data points */}
-              {[
-                { x: 20, y: 240 }, { x: 60, y: 180 }, { x: 100, y: 200 }, { x: 140, y: 210 },
-                { x: 180, y: 190 }, { x: 220, y: 230 }, { x: 260, y: 270 }, { x: 300, y: 240 },
-                { x: 340, y: 210 }, { x: 380, y: 180 }, { x: 420, y: 200 }, { x: 460, y: 230 },
-                { x: 500, y: 210 }, { x: 540, y: 160 }, { x: 580, y: 100 }, { x: 620, y: 100 },
-                { x: 660, y: 110 }, { x: 700, y: 220 }, { x: 740, y: 230 }, { x: 780, y: 240 },
-                { x: 820, y: 60 }, { x: 860, y: 50 }, { x: 900, y: 70 }, { x: 940, y: 120 },
-                { x: 980, y: 130 }, { x: 1020, y: 100 }, { x: 1060, y: 150 }, { x: 1100, y: 170 },
-                { x: 1140, y: 200 }, { x: 1180, y: 230 }
-              ].map((point, i) => (
-                <circle
-                  key={i}
-                  cx={point.x}
-                  cy={point.y}
-                  r="4"
-                  fill="white"
-                  stroke="#1f2937"
-                  strokeWidth="2"
-                />
-              ))}
-            </svg>
-            
-            {/* X-axis labels */}
-            <div className="admin-traffic-line-chart-x-axis">
-              <span>5<br/>Oct</span>
-              <span>6</span>
-              <span>7</span>
-              <span>8</span>
-              <span>9</span>
-              <span>10</span>
-              <span>11</span>
-              <span>12</span>
-              <span>13</span>
-              <span>14</span>
-              <span>15</span>
-              <span>16</span>
-              <span>17</span>
-              <span>18</span>
-              <span>19</span>
-              <span>20</span>
-              <span>21</span>
-              <span>22</span>
-              <span>23</span>
-              <span>24</span>
-              <span>25</span>
-              <span>26</span>
-              <span>27</span>
-              <span>28</span>
-              <span>29</span>
-              <span>30</span>
-              <span>31</span>
-              <span>1<br/>Nov</span>
-              <span>2</span>
-              <span>3</span>
-            </div>
-            <div className="admin-traffic-line-chart-label">VISITS</div>
-          </div>
-        </div>
+                {(() => {
+                  const timeSeries = trafficData.timeSeries || []
+                  const maxVisits = Math.max(...timeSeries.map((d: any) => d.visits), 1)
+                  const yAxisValues = [
+                    Math.ceil(maxVisits * 0.8),
+                    Math.ceil(maxVisits * 0.6),
+                    Math.ceil(maxVisits * 0.4),
+                    Math.ceil(maxVisits * 0.2),
+                    0
+                  ]
+                  const pathData = generateLinePath(timeSeries, maxVisits)
+                  const xAxisLabels = generateXAxisLabels(
+                    new Date(trafficData.dateRange.start),
+                    new Date(trafficData.dateRange.end),
+                    granularity as 'daily' | 'weekly' | 'monthly'
+                  )
+                  
+                  return (
+                    <div className="admin-traffic-line-chart">
+                      <div className="admin-traffic-line-chart-y-axis">
+                        {yAxisValues.map((val, i) => (
+                          <span key={i}>{formatNumber(val)}</span>
+                        ))}
+                      </div>
+                      <div className="admin-traffic-line-chart-content">
+                        <svg viewBox="0 0 1200 300" className="admin-traffic-line-svg">
+                          {/* Grid lines */}
+                          <line x1="0" y1="60" x2="1200" y2="60" stroke="#f3f4f6" strokeWidth="1"/>
+                          <line x1="0" y1="120" x2="1200" y2="120" stroke="#f3f4f6" strokeWidth="1"/>
+                          <line x1="0" y1="180" x2="1200" y2="180" stroke="#f3f4f6" strokeWidth="1"/>
+                          <line x1="0" y1="240" x2="1200" y2="240" stroke="#f3f4f6" strokeWidth="1"/>
+                          
+                          {/* Line path */}
+                          {pathData && (
+                            <path
+                              d={pathData}
+                              fill="none"
+                              stroke="#1f2937"
+                              strokeWidth="2"
+                            />
+                          )}
+                          
+                          {/* Data points */}
+                          {timeSeries.map((item: any, index: number) => {
+                            const x = (index / Math.max(timeSeries.length - 1, 1)) * 1200
+                            const y = 300 - (item.visits / maxVisits) * (300 - 40) - 20
+                            return (
+                              <circle
+                                key={index}
+                                cx={x}
+                                cy={y}
+                                r="4"
+                                fill="white"
+                                stroke="#1f2937"
+                                strokeWidth="2"
+                              />
+                            )
+                          })}
+                        </svg>
+                        
+                        {/* X-axis labels */}
+                        <div className="admin-traffic-line-chart-x-axis">
+                          {xAxisLabels.map((label, i) => (
+                            <span key={i} dangerouslySetInnerHTML={{ __html: label.label.replace('\n', '<br/>') }} />
+                          ))}
+                        </div>
+                        <div className="admin-traffic-line-chart-label">VISITS</div>
+                      </div>
+                    </div>
+                  )
+                })()}
       </div>
 
-      {/* Bottom Grid */}
-      <div className="admin-traffic-bottom-grid">
-        {/* Top Sources by Visits */}
-        <div className="admin-traffic-card">
-          <div className="admin-traffic-card-header">
-            <h3 className="admin-traffic-card-title">Top Sources by Visits</h3>
-            <button className="admin-traffic-view-link">VIEW SOURCES</button>
-          </div>
-          <div className="admin-traffic-bar-chart">
-            <div className="admin-traffic-bar-chart-y-axis">
-              <span>6K</span>
-              <span>4K</span>
-              <span>2K</span>
-              <span>0</span>
-            </div>
-            <div className="admin-traffic-bar-chart-bars">
-              {[
-                { label: 'Direct', value: '5,455', height: 95 },
-                { label: 'Facebook', value: '1,822', height: 30 },
-                { label: 'Google', value: '424', height: 7 },
-                { label: 'Instagram', value: '184', height: 3 },
-                { label: 'Others', value: '8+', height: 2 },
-              ].map((bar, i) => (
-                <div key={i} className="admin-traffic-bar-group">
-                  <div className="admin-traffic-bar-wrapper">
-                    <div 
-                      className="admin-traffic-bar" 
-                      style={{ height: `${bar.height}%` }}
-                    ></div>
+              {/* Bottom Grid */}
+              <div className="admin-traffic-bottom-grid">
+                {/* Top Sources by Visits */}
+                <div className="admin-traffic-card">
+                  <div className="admin-traffic-card-header">
+                    <h3 className="admin-traffic-card-title">Top Sources by Visits</h3>
+                    <button className="admin-traffic-view-link" onClick={() => setActiveTab('traffic-sources')}>VIEW SOURCES</button>
                   </div>
-                  <div className="admin-traffic-bar-label">{bar.label}</div>
-                  <div className="admin-traffic-bar-value">{bar.value}</div>
+                  {(() => {
+                    const topSources = trafficData.topSources || []
+                    const maxVisits = Math.max(...topSources.map((s: any) => s.count), 1)
+                    const yAxisMax = Math.ceil(maxVisits / 1000) * 1000
+                    return (
+                      <div className="admin-traffic-bar-chart">
+                        <div className="admin-traffic-bar-chart-y-axis">
+                          <span>{formatNumber(yAxisMax * 0.75)}</span>
+                          <span>{formatNumber(yAxisMax * 0.5)}</span>
+                          <span>{formatNumber(yAxisMax * 0.25)}</span>
+                          <span>0</span>
+                        </div>
+                        <div className="admin-traffic-bar-chart-bars">
+                          {topSources.slice(0, 5).map((source: any, i: number) => {
+                            const height = calculateBarHeight(source.count, maxVisits)
+                            return (
+                              <div key={i} className="admin-traffic-bar-group">
+                                <div className="admin-traffic-bar-wrapper">
+                                  <div 
+                                    className="admin-traffic-bar" 
+                                    style={{ height: `${height}%` }}
+                                  ></div>
+                                </div>
+                                <div className="admin-traffic-bar-label">{source.source}</div>
+                                <div className="admin-traffic-bar-value">{formatNumber(source.count)}</div>
+                              </div>
+                            )
+                          })}
+                        </div>
+                        <div className="admin-traffic-bar-chart-x-label">TOP SOURCES</div>
+                      </div>
+                    )
+                  })()}
                 </div>
-              ))}
-            </div>
-            <div className="admin-traffic-bar-chart-x-label">TOP SOURCES</div>
-          </div>
-        </div>
 
-        {/* Top Devices by Visits */}
-        <div className="admin-traffic-card">
-          <div className="admin-traffic-card-header">
-            <h3 className="admin-traffic-card-title">Top Devices by Visits</h3>
-          </div>
-          <div className="admin-traffic-donut-section">
-            <div className="admin-traffic-donut-chart">
-              <svg viewBox="0 0 200 200" className="admin-donut-svg">
-                {/* Mobile - Blue (55%) */}
-                <circle
-                  cx="100"
-                  cy="100"
-                  r="80"
-                  fill="none"
-                  stroke="#3b82f6"
-                  strokeWidth="40"
-                  strokeDasharray="275.5 502"
-                  strokeDashoffset="0"
-                  transform="rotate(-90 100 100)"
-                />
-                {/* Desktop - Orange (40%) */}
-                <circle
-                  cx="100"
-                  cy="100"
-                  r="80"
-                  fill="none"
-                  stroke="#f97316"
-                  strokeWidth="40"
-                  strokeDasharray="200.8 502"
-                  strokeDashoffset="-275.5"
-                  transform="rotate(-90 100 100)"
-                />
-                {/* Tablet - Teal (4%) */}
-                <circle
-                  cx="100"
-                  cy="100"
-                  r="80"
-                  fill="none"
-                  stroke="#14b8a6"
-                  strokeWidth="40"
-                  strokeDasharray="20 502"
-                  strokeDashoffset="-476.3"
-                  transform="rotate(-90 100 100)"
-                />
-                {/* Unknown - Pink (1%) */}
-                <circle
-                  cx="100"
-                  cy="100"
-                  r="80"
-                  fill="none"
-                  stroke="#ec4899"
-                  strokeWidth="40"
-                  strokeDasharray="5.7 502"
-                  strokeDashoffset="-496.3"
-                  transform="rotate(-90 100 100)"
-                />
-                <text x="100" y="95" textAnchor="middle" fontSize="32" fontWeight="700" fill="#1f2937">8,123</text>
-                <text x="100" y="115" textAnchor="middle" fontSize="14" fill="#6b7280">Total</text>
-              </svg>
-            </div>
-            <div className="admin-traffic-donut-legend">
-              <div className="admin-traffic-legend-item">
-                <div className="admin-traffic-legend-dot" style={{ background: '#3b82f6' }}></div>
-                <span>Mobile</span>
-              </div>
-              <div className="admin-traffic-legend-item">
-                <div className="admin-traffic-legend-dot" style={{ background: '#f97316' }}></div>
-                <span>Desktop</span>
-              </div>
-              <div className="admin-traffic-legend-item">
-                <div className="admin-traffic-legend-dot" style={{ background: '#14b8a6' }}></div>
-                <span>Tablet</span>
-              </div>
-              <div className="admin-traffic-legend-item">
-                <div className="admin-traffic-legend-dot" style={{ background: '#ec4899' }}></div>
-                <span>Unknown</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Top Browsers by Visits */}
-        <div className="admin-traffic-card">
-          <div className="admin-traffic-card-header">
-            <h3 className="admin-traffic-card-title">Top Browsers by Visits</h3>
-          </div>
-          <div className="admin-traffic-bar-chart">
-            <div className="admin-traffic-bar-chart-y-axis">
-              <span>3K</span>
-              <span>2K</span>
-              <span>1K</span>
-              <span>0</span>
-            </div>
-            <div className="admin-traffic-bar-chart-bars">
-              {[
-                { label: 'Facebook...', value: '2,788', height: 93 },
-                { label: 'Chrome', value: '1,690', height: 56 },
-                { label: 'Mobile...', value: '1,365', height: 45 },
-                { label: 'Instagram...', value: '1,078', height: 36 },
-                { label: 'Others', value: '1,384', height: 46 },
-              ].map((bar, i) => (
-                <div key={i} className="admin-traffic-bar-group">
-                  <div className="admin-traffic-bar-wrapper">
-                    <div 
-                      className="admin-traffic-bar" 
-                      style={{ height: `${bar.height}%` }}
-                    ></div>
+                {/* Top Devices by Visits */}
+                <div className="admin-traffic-card">
+                  <div className="admin-traffic-card-header">
+                    <h3 className="admin-traffic-card-title">Top Devices by Visits</h3>
                   </div>
-                  <div className="admin-traffic-bar-label">{bar.label}</div>
-                  <div className="admin-traffic-bar-value">{bar.value}</div>
+                  {(() => {
+                    const topDevices = trafficData.topDevices || []
+                    const total = topDevices.reduce((sum: number, d: any) => sum + d.count, 0)
+                    const deviceColors: Record<string, string> = {
+                      'mobile': '#3b82f6',
+                      'desktop': '#f97316',
+                      'tablet': '#14b8a6',
+                      'unknown': '#ec4899'
+                    }
+                    const deviceOrder = ['mobile', 'desktop', 'tablet', 'unknown']
+                    let offset = 0
+                    const circumference = 2 * Math.PI * 80
+                    
+                    return (
+                      <div className="admin-traffic-donut-section">
+                        <div className="admin-traffic-donut-chart">
+                          <svg viewBox="0 0 200 200" className="admin-donut-svg">
+                            {deviceOrder.map((deviceType, i) => {
+                              const device = topDevices.find((d: any) => d.device.toLowerCase() === deviceType)
+                              if (!device) return null
+                              const percentage = (device.count / total) * 100
+                              const dashArray = (percentage / 100) * circumference
+                              const currentOffset = offset
+                              offset -= dashArray
+                              return (
+                                <circle
+                                  key={i}
+                                  cx="100"
+                                  cy="100"
+                                  r="80"
+                                  fill="none"
+                                  stroke={deviceColors[deviceType] || '#ec4899'}
+                                  strokeWidth="40"
+                                  strokeDasharray={`${dashArray} ${circumference}`}
+                                  strokeDashoffset={currentOffset}
+                                  transform="rotate(-90 100 100)"
+                                />
+                              )
+                            })}
+                            <text x="100" y="95" textAnchor="middle" fontSize="32" fontWeight="700" fill="#1f2937">{formatNumber(total)}</text>
+                            <text x="100" y="115" textAnchor="middle" fontSize="14" fill="#6b7280">Total</text>
+                          </svg>
+                        </div>
+                        <div className="admin-traffic-donut-legend">
+                          {topDevices.map((device: any, i: number) => (
+                            <div key={i} className="admin-traffic-legend-item">
+                              <div className="admin-traffic-legend-dot" style={{ background: deviceColors[device.device.toLowerCase()] || '#ec4899' }}></div>
+                              <span>{device.device.charAt(0).toUpperCase() + device.device.slice(1)}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )
+                  })()}
                 </div>
-              ))}
-            </div>
-            <div className="admin-traffic-bar-chart-x-label">TOP BROWSERS</div>
-          </div>
-        </div>
 
-        {/* Top Operating Systems by Visits */}
-        <div className="admin-traffic-card">
-          <div className="admin-traffic-card-header">
-            <h3 className="admin-traffic-card-title">Top Operating Systems by Visits</h3>
-          </div>
-          <div className="admin-traffic-bar-chart">
-            <div className="admin-traffic-bar-chart-y-axis">
-              <span>4K</span>
-              <span>3K</span>
-              <span>2K</span>
-              <span>1K</span>
-              <span>0</span>
-            </div>
-            <div className="admin-traffic-bar-chart-bars">
-              {[
-                { label: 'iOS', value: '3,769', height: 94 },
-                { label: 'Android', value: '1,802', height: 45 },
-                { label: 'Windows', value: '1,033', height: 26 },
-                { label: 'macOS', value: '1,023', height: 25 },
-                { label: 'Others', value: '420', height: 10 },
-              ].map((bar, i) => (
-                <div key={i} className="admin-traffic-bar-group">
-                  <div className="admin-traffic-bar-wrapper">
-                    <div 
-                      className="admin-traffic-bar" 
-                      style={{ height: `${bar.height}%` }}
-                    ></div>
+                {/* Top Browsers by Visits */}
+                <div className="admin-traffic-card">
+                  <div className="admin-traffic-card-header">
+                    <h3 className="admin-traffic-card-title">Top Browsers by Visits</h3>
                   </div>
-                  <div className="admin-traffic-bar-label">{bar.label}</div>
-                  <div className="admin-traffic-bar-value">{bar.value}</div>
+                  {(() => {
+                    const topBrowsers = trafficData.topBrowsers || []
+                    const maxVisits = Math.max(...topBrowsers.map((b: any) => b.count), 1)
+                    const yAxisMax = Math.ceil(maxVisits / 1000) * 1000
+                    return (
+                      <div className="admin-traffic-bar-chart">
+                        <div className="admin-traffic-bar-chart-y-axis">
+                          <span>{formatNumber(yAxisMax * 0.75)}</span>
+                          <span>{formatNumber(yAxisMax * 0.5)}</span>
+                          <span>{formatNumber(yAxisMax * 0.25)}</span>
+                          <span>0</span>
+                        </div>
+                        <div className="admin-traffic-bar-chart-bars">
+                          {topBrowsers.slice(0, 5).map((browser: any, i: number) => {
+                            const height = calculateBarHeight(browser.count, maxVisits)
+                            const label = browser.browser.length > 12 ? browser.browser.substring(0, 12) + '...' : browser.browser
+                            return (
+                              <div key={i} className="admin-traffic-bar-group">
+                                <div className="admin-traffic-bar-wrapper">
+                                  <div 
+                                    className="admin-traffic-bar" 
+                                    style={{ height: `${height}%` }}
+                                  ></div>
+                                </div>
+                                <div className="admin-traffic-bar-label">{label}</div>
+                                <div className="admin-traffic-bar-value">{formatNumber(browser.count)}</div>
+                              </div>
+                            )
+                          })}
+                        </div>
+                        <div className="admin-traffic-bar-chart-x-label">TOP BROWSERS</div>
+                      </div>
+                    )
+                  })()}
                 </div>
-              ))}
-            </div>
-            <div className="admin-traffic-bar-chart-x-label">TOP OPERATING SYSTEMS</div>
-          </div>
-        </div>
-      </div>
+
+                {/* Top Operating Systems by Visits */}
+                <div className="admin-traffic-card">
+                  <div className="admin-traffic-card-header">
+                    <h3 className="admin-traffic-card-title">Top Operating Systems by Visits</h3>
+                  </div>
+                  {(() => {
+                    const topOS = trafficData.topOS || []
+                    const maxVisits = Math.max(...topOS.map((os: any) => os.count), 1)
+                    const yAxisMax = Math.ceil(maxVisits / 1000) * 1000
+                    return (
+                      <div className="admin-traffic-bar-chart">
+                        <div className="admin-traffic-bar-chart-y-axis">
+                          <span>{formatNumber(yAxisMax * 0.8)}</span>
+                          <span>{formatNumber(yAxisMax * 0.6)}</span>
+                          <span>{formatNumber(yAxisMax * 0.4)}</span>
+                          <span>{formatNumber(yAxisMax * 0.2)}</span>
+                          <span>0</span>
+                        </div>
+                        <div className="admin-traffic-bar-chart-bars">
+                          {topOS.slice(0, 5).map((os: any, i: number) => {
+                            const height = calculateBarHeight(os.count, maxVisits)
+                            return (
+                              <div key={i} className="admin-traffic-bar-group">
+                                <div className="admin-traffic-bar-wrapper">
+                                  <div 
+                                    className="admin-traffic-bar" 
+                                    style={{ height: `${height}%` }}
+                                  ></div>
+                                </div>
+                                <div className="admin-traffic-bar-label">{os.os}</div>
+                                <div className="admin-traffic-bar-value">{formatNumber(os.count)}</div>
+                              </div>
+                            )
+                          })}
+                        </div>
+                        <div className="admin-traffic-bar-chart-x-label">TOP OPERATING SYSTEMS</div>
+                      </div>
+                    )
+                  })()}
+                </div>
+              </div>
+            </>
+          )}
         </>
       )}
 
       {/* Traffic Sources Tab Content */}
       {activeTab === 'traffic-sources' && (
         <>
-          {/* Stats Cards for Traffic Sources */}
-          <div className="admin-traffic-sources-stats">
-            <div className="admin-traffic-stat-card-compact">
-              <div className="admin-traffic-stat-label">VISITS</div>
-              <div className="admin-traffic-stat-value">8.1K</div>
-            </div>
+          {loading && <div className="p-8 text-center">Loading...</div>}
+          {error && <div className="p-8 text-center text-red-600">Error: {error}</div>}
+          {!loading && !error && sourcesData && (
+            <>
+              {/* Stats Cards for Traffic Sources */}
+              <div className="admin-traffic-sources-stats">
+                <div className="admin-traffic-stat-card-compact">
+                  <div className="admin-traffic-stat-label">VISITS</div>
+                  <div className="admin-traffic-stat-value">{formatNumber(sourcesData.stats.visits)}</div>
+                </div>
 
             <div className="admin-traffic-stat-card-compact">
               <div className="admin-traffic-stat-label">REVENUE</div>
@@ -664,14 +781,20 @@ export default function TrafficAnalytics() {
               </table>
             </div>
           </div>
+            </>
+          )}
         </>
       )}
 
       {/* Search Keywords Tab Content */}
       {activeTab === 'search-keywords' && (
         <>
-          {/* Stats Cards for Search Keywords */}
-          <div className="admin-traffic-sources-stats">
+          {loading && <div className="p-8 text-center">Loading...</div>}
+          {error && <div className="p-8 text-center text-red-600">Error: {error}</div>}
+          {!loading && !error && keywordsData && (
+            <>
+              {/* Stats Cards for Search Keywords */}
+              <div className="admin-traffic-sources-stats">
             <div className="admin-traffic-stat-card-compact">
               <div className="admin-traffic-stat-label">CLICKS</div>
               <div className="admin-traffic-stat-value">380</div>
@@ -917,20 +1040,26 @@ export default function TrafficAnalytics() {
               </table>
             </div>
           </div>
+            </>
+          )}
         </>
       )}
 
       {/* Geography Tab Content */}
       {activeTab === 'geography' && (
         <>
-          {/* Visits by Country Section */}
-          <div className="admin-geography-section">
-            <div className="admin-geography-header">
-              <h3 className="admin-geography-title">Visits by Country</h3>
-              <div className="admin-geography-meta">
-                Oct 5 - Nov 3, 2025 • 8,106 Total
-              </div>
-            </div>
+          {loading && <div className="p-8 text-center">Loading...</div>}
+          {error && <div className="p-8 text-center text-red-600">Error: {error}</div>}
+          {!loading && !error && geographyData && (
+            <>
+              {/* Visits by Country Section */}
+              <div className="admin-geography-section">
+                <div className="admin-geography-header">
+                  <h3 className="admin-geography-title">Visits by Country</h3>
+                  <div className="admin-geography-meta">
+                    {new Date(geographyData.dateRange.start).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - {new Date(geographyData.dateRange.end).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} • {formatNumber(geographyData.totalVisits)} Total
+                  </div>
+                </div>
 
             {/* World Map */}
             <div className="admin-geography-map">
@@ -992,90 +1121,24 @@ export default function TrafficAnalytics() {
                   </tr>
                 </thead>
                 <tbody>
-                  <tr>
-                    <td className="admin-geography-country">
-                      <button className="admin-geography-expand">▶</button>
-                      <span className="admin-geography-flag">🇺🇸</span>
-                      United States
-                    </td>
-                    <td className="text-right">
-                      <div>5,035 <span className="admin-traffic-percentage">(62.1%)</span></div>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td className="admin-geography-country">
-                      <button className="admin-geography-expand">▶</button>
-                      <span className="admin-geography-flag">🇫🇷</span>
-                      France
-                    </td>
-                    <td className="text-right">
-                      <div>1,300 <span className="admin-traffic-percentage">(16.0%)</span></div>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td className="admin-geography-country">
-                      <button className="admin-geography-expand">▶</button>
-                      <span className="admin-geography-flag">🇬🇧</span>
-                      United Kingdom
-                    </td>
-                    <td className="text-right">
-                      <div>1,100 <span className="admin-traffic-percentage">(13.6%)</span></div>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td className="admin-geography-country">
-                      <button className="admin-geography-expand">▶</button>
-                      <span className="admin-geography-flag">🇨🇦</span>
-                      Canada
-                    </td>
-                    <td className="text-right">
-                      <div>108 <span className="admin-traffic-percentage">(1.33%)</span></div>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td className="admin-geography-country">
-                      <button className="admin-geography-expand">▶</button>
-                      <span className="admin-geography-flag">🇨🇳</span>
-                      China
-                    </td>
-                    <td className="text-right">
-                      <div>77 <span className="admin-traffic-percentage">(0.95%)</span></div>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td className="admin-geography-country">
-                      <button className="admin-geography-expand">▶</button>
-                      <span className="admin-geography-flag">🇯🇵</span>
-                      Japan
-                    </td>
-                    <td className="text-right">
-                      <div>75 <span className="admin-traffic-percentage">(0.93%)</span></div>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td className="admin-geography-country">
-                      <button className="admin-geography-expand">▶</button>
-                      <span className="admin-geography-flag">🇳🇱</span>
-                      Netherlands
-                    </td>
-                    <td className="text-right">
-                      <div>62 <span className="admin-traffic-percentage">(0.76%)</span></div>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td className="admin-geography-country">
-                      <button className="admin-geography-expand">▶</button>
-                      <span className="admin-geography-flag">🇮🇪</span>
-                      Ireland
-                    </td>
-                    <td className="text-right">
-                      <div>52 <span className="admin-traffic-percentage">(0.64%)</span></div>
-                    </td>
-                  </tr>
+                  {geographyData.countriesTable.map((country: any, i: number) => (
+                    <tr key={i}>
+                      <td className="admin-geography-country">
+                        <button className="admin-geography-expand">▶</button>
+                        <span className="admin-geography-flag">{country.flag}</span>
+                        {country.country_name}
+                      </td>
+                      <td className="text-right">
+                        <div>{formatNumber(country.visits)} <span className="admin-traffic-percentage">({country.percentage.toFixed(1)}%)</span></div>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
           </div>
+            </>
+          )}
         </>
       )}
     </div>

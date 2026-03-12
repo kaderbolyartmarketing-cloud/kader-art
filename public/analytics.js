@@ -217,6 +217,26 @@
             quantity: item.quantity || 1
           }))
         };
+        if (eventData.checkout_email) {
+          gtmData.checkout_email = eventData.checkout_email;
+        }
+      } else if (eventName === 'cart_abandonment') {
+        gtmData.ecommerce = {
+          currency: 'USD',
+          value: eventData.cart_value || 0,
+          items: (eventData.cart_items || []).map(item => ({
+            item_id: item.id,
+            item_name: item.name,
+            price: item.price || 0,
+            quantity: item.quantity || 1
+          }))
+        };
+        if (eventData.checkout_email) {
+          gtmData.checkout_email = eventData.checkout_email;
+        }
+        if (eventData.abandoned_on_checkout_page) {
+          gtmData.abandoned_on_checkout_page = true;
+        }
       } else if (eventName === 'purchase' && eventData.order_id) {
         gtmData.ecommerce = {
           transaction_id: eventData.order_id,

@@ -52,8 +52,10 @@ export default function CheckoutOption2({ cartItems, total }: CheckoutOption2Pro
 
         // Load Square Web Payments SDK from CDN
         const script = document.createElement('script')
-        const environment = process.env.NEXT_PUBLIC_SQUARE_ENVIRONMENT === 'production' ? 'web' : 'sandbox'
-        script.src = `https://${environment}.squarecdn.com/v1/square.js`
+        const isProduction = process.env.NEXT_PUBLIC_SQUARE_ENVIRONMENT === 'production'
+        script.src = isProduction
+          ? 'https://web.squarecdn.com/v1/square.js'
+          : 'https://sandbox.web.squarecdn.com/v1/square.js'
         script.async = true
         script.onload = initializePaymentForm
         script.onerror = () => {

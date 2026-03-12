@@ -8,7 +8,7 @@ import { SQUARE_CONFIG } from '../../../../lib/square/checkout';
 
 export async function POST(request: NextRequest) {
   try {
-    const { sourceId, cartItems, totalAmount } = await request.json();
+    const { sourceId, cartItems, totalAmount, customerEmail } = await request.json();
 
     if (!sourceId) {
       return NextResponse.json(
@@ -74,8 +74,14 @@ export async function POST(request: NextRequest) {
       throw new Error('Order ID not returned from Square');
     }
 
-    // Process payment
-    const paymentRequest = {
+    // Process payment (include buyer email for receipts when provided)
+    const paymentRequest: {
+      idempotency_key: string;
+      source_id: string;
+      amount_money: { amount: number; currency: string };
+      order_id: string;
+      buyer_email_address?: string;
+    } = {
       idempotency_key: `payment-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
       source_id: sourceId,
       amount_money: {
@@ -84,6 +90,9 @@ export async function POST(request: NextRequest) {
       },
       order_id: orderId
     };
+    if (customerEmail && typeof customerEmail === 'string' && customerEmail.trim()) {
+      paymentRequest.buyer_email_address = customerEmail.trim();
+    }
 
     const paymentResponse = await fetch(`${baseUrl}/v2/payments`, {
       method: 'POST',

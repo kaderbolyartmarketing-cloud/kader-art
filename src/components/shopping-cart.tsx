@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Plus, Minus, Trash2, ShoppingBag } from 'lucide-react';
 import { useCart } from '../lib/contexts/CartContext';
@@ -13,6 +14,7 @@ interface ShoppingCartProps {
 }
 
 export default function ShoppingCart({ isOpen, onClose }: ShoppingCartProps) {
+  const router = useRouter();
   const { cart, updateQuantity, removeItem, clearCart } = useCart();
 
   const formatPrice = (price: number) => {
@@ -30,67 +32,28 @@ export default function ShoppingCart({ isOpen, onClose }: ShoppingCartProps) {
     }
   };
 
-  const handleCheckout = async () => {
-    try {
-      // Mark checkout as initiated to prevent abandonment tracking
-      // This is handled via sessionStorage since we're redirecting
-      sessionStorage.setItem('checkout_initiated', 'true');
-      sessionStorage.setItem('checkout_initiated_at', Date.now().toString());
+  const handleCheckout = () => {
+    // Mark checkout as initiated so cart abandonment is not double-counted when leaving for checkout page
+    sessionStorage.setItem('checkout_initiated', 'true');
+    sessionStorage.setItem('checkout_initiated_at', Date.now().toString());
 
-      // Track checkout event
-      if (typeof window !== 'undefined' && window.KaderBolyAnalytics) {
-        window.KaderBolyAnalytics.trackCheckout({
-          cart_value: cart.total,
-          cart_items: cart.items.map(item => ({
-            id: item.id,
-            name: item.name,
-            price: item.price,
-            quantity: item.quantity,
-            ...(item.size && { size: item.size }),
-            ...(item.material && { material: item.material }),
-          })),
-        });
-      }
-
-      // Prepare cart items for Square
-      const cartItems = cart.items.map(item => ({
-        id: item.id,
-        name: item.name,
-        price: item.price,
-        quantity: item.quantity,
-        size: item.size,
-        material: item.material
-      }));
-
-      // Call our API to create Square checkout
-      const response = await fetch('/api/checkout', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ cartItems }),
+    // Track checkout initiation (GTM / analytics)
+    if (typeof window !== 'undefined' && window.KaderBolyAnalytics) {
+      window.KaderBolyAnalytics.trackCheckout({
+        cart_value: cart.total,
+        cart_items: cart.items.map(item => ({
+          id: item.id,
+          name: item.name,
+          price: item.price,
+          quantity: item.quantity,
+          ...(item.size && { size: item.size }),
+          ...(item.material && { material: item.material }),
+        })),
       });
-
-      if (!response.ok) {
-        throw new Error('Failed to create checkout session');
-      }
-
-      const { checkoutUrl, orderId } = await response.json();
-      
-      // Store order data in sessionStorage for purchase tracking
-      // Generate a tracking ID if Square doesn't provide one
-      const trackingOrderId = orderId || `checkout-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-      sessionStorage.setItem('pending_order_id', trackingOrderId);
-      sessionStorage.setItem('pending_order_value', cart.total.toString());
-      sessionStorage.setItem('pending_order_items', JSON.stringify(cart.items));
-      
-      // Redirect to Square checkout
-      window.location.href = checkoutUrl;
-      
-    } catch (error) {
-      console.error('Checkout error:', error);
-      alert('Unable to proceed to checkout. Please try again.');
     }
+
+    onClose();
+    router.push('/checkout');
   };
 
   return (

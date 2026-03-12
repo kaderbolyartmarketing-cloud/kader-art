@@ -42,7 +42,7 @@ export default function CheckoutDemoPage() {
             {/* Option 1: Square Quick Pay (Redirect) */}
             <div className="checkout-option-card">
               <div className="checkout-option-header">
-                <div className="checkout-option-badge current">Current</div>
+                <div className="checkout-option-badge new">Alternative</div>
                 <h2 className="checkout-option-title">Option 1: Square Quick Pay</h2>
                 <p className="checkout-option-subtitle">Redirect to Square&apos;s Hosted Checkout</p>
               </div>
@@ -109,7 +109,7 @@ export default function CheckoutDemoPage() {
             {/* Option 2: Embedded Payment Form */}
             <div className="checkout-option-card">
               <div className="checkout-option-header">
-                <div className="checkout-option-badge new">New</div>
+                <div className="checkout-option-badge current">Current</div>
                 <h2 className="checkout-option-title">Option 2: Embedded Payment Form</h2>
                 <p className="checkout-option-subtitle">Custom Hosted Checkout with Square SDK</p>
               </div>

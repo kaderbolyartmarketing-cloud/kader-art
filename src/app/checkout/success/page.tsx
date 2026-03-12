@@ -4,9 +4,11 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { CheckCircle, ArrowLeft, ShoppingBag } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useCart } from '../../../lib/contexts/CartContext';
 
 export default function CheckoutSuccess() {
   const [isLoading, setIsLoading] = useState(true);
+  const { clearCart } = useCart();
 
   useEffect(() => {
     // Simulate loading while Square processes the payment
@@ -35,12 +37,13 @@ export default function CheckoutSuccess() {
             cart_items: items,
           });
 
-          // Clear session storage after tracking
+          // Clear session storage and cart after tracking
           sessionStorage.removeItem('pending_order_id');
           sessionStorage.removeItem('pending_order_value');
           sessionStorage.removeItem('pending_order_items');
           sessionStorage.removeItem('checkout_initiated');
           sessionStorage.removeItem('checkout_initiated_at');
+          clearCart();
         } catch (error) {
           console.error('Error tracking purchase:', error);
         }

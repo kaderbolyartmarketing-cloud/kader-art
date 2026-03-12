@@ -1,7 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Image from 'next/image'
+import { formatNumber, formatCurrency, generateXAxisLabels, generateLinePath } from '../../../../../lib/analytics/queries'
 
 const tabs = [
   { id: 'sales', name: 'Sales' },
@@ -12,6 +13,100 @@ const tabs = [
 
 export default function SalesAnalytics() {
   const [activeTab, setActiveTab] = useState('sales')
+  const [period, setPeriod] = useState('Last 30 Days')
+  const [granularity, setGranularity] = useState('daily')
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  
+  const [salesData, setSalesData] = useState<any>(null)
+  const [productsData, setProductsData] = useState<any>(null)
+  const [funnelData, setFunnelData] = useState<any>(null)
+  const [abandonedData, setAbandonedData] = useState<any>(null)
+  
+  // Fetch sales data
+  useEffect(() => {
+    const fetchSalesData = async () => {
+      if (activeTab !== 'sales') return
+      setLoading(true)
+      setError(null)
+      try {
+        const res = await fetch(`/api/admin/analytics/sales?period=${encodeURIComponent(period)}&granularity=${granularity}`)
+        if (!res.ok) throw new Error('Failed to fetch sales data')
+        const data = await res.json()
+        setSalesData(data)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to load data')
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchSalesData()
+  }, [activeTab, period, granularity])
+  
+  // Fetch products data
+  useEffect(() => {
+    const fetchProductsData = async () => {
+      if (activeTab !== 'sales-by-product') return
+      setLoading(true)
+      setError(null)
+      try {
+        const res = await fetch(`/api/admin/analytics/sales/products?period=${encodeURIComponent(period)}`)
+        if (!res.ok) throw new Error('Failed to fetch products data')
+        const data = await res.json()
+        setProductsData(data)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to load data')
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchProductsData()
+  }, [activeTab, period])
+  
+  // Fetch funnel data
+  useEffect(() => {
+    const fetchFunnelData = async () => {
+      if (activeTab !== 'purchase-funnel') return
+      setLoading(true)
+      setError(null)
+      try {
+        const res = await fetch(`/api/admin/analytics/sales/funnel?period=${encodeURIComponent(period)}&granularity=${granularity}`)
+        if (!res.ok) throw new Error('Failed to fetch funnel data')
+        const data = await res.json()
+        setFunnelData(data)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to load data')
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchFunnelData()
+  }, [activeTab, period, granularity])
+  
+  // Fetch abandoned cart data
+  useEffect(() => {
+    const fetchAbandonedData = async () => {
+      if (activeTab !== 'abandoned-cart') return
+      setLoading(true)
+      setError(null)
+      try {
+        const res = await fetch(`/api/admin/analytics/sales/abandoned?period=${encodeURIComponent(period)}&granularity=${granularity}`)
+        if (!res.ok) throw new Error('Failed to fetch abandoned cart data')
+        const data = await res.json()
+        setAbandonedData(data)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to load data')
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchAbandonedData()
+  }, [activeTab, period, granularity])
+  
+  const calculateBarHeight = (value: number, maxValue: number) => {
+    if (maxValue === 0) return 0
+    return (value / maxValue) * 100
+  }
 
   return (
     <div className="admin-sales">
@@ -28,9 +123,13 @@ export default function SalesAnalytics() {
           </div>
         </div>
         <div className="admin-sales-header-right">
-          <select className="admin-filter-select">
-            <option>Last 30 Days</option>
+          <select 
+            className="admin-filter-select"
+            value={period}
+            onChange={(e) => setPeriod(e.target.value)}
+          >
             <option>Last 7 days</option>
+            <option>Last 30 Days</option>
             <option>Last 3 months</option>
             <option>Last 6 months</option>
           </select>
@@ -54,262 +153,299 @@ export default function SalesAnalytics() {
       {/* Sales Tab Content */}
       {activeTab === 'sales' && (
         <>
-          {/* Stats Cards */}
-          <div className="admin-sales-stats-grid">
-            <div className="admin-sales-stat-card">
-              <div className="admin-sales-stat-label">REVENUE</div>
-              <div className="admin-sales-stat-value">$9.1K</div>
-              <div className="admin-sales-stat-change negative">-47% mo/mo</div>
-            </div>
+          {loading && <div className="p-8 text-center">Loading...</div>}
+          {error && <div className="p-8 text-center text-red-600">Error: {error}</div>}
+          {!loading && !error && salesData && (
+            <>
+              {/* Stats Cards */}
+              <div className="admin-sales-stats-grid">
+                <div className="admin-sales-stat-card">
+                  <div className="admin-sales-stat-label">REVENUE</div>
+                  <div className="admin-sales-stat-value">{formatCurrency(salesData.stats.revenue.value)}</div>
+                  <div className={`admin-sales-stat-change ${salesData.stats.revenue.change.isPositive ? 'positive' : 'negative'}`}>
+                    {salesData.stats.revenue.change.display} mo/mo
+                  </div>
+                </div>
 
-            <div className="admin-sales-stat-card">
-              <div className="admin-sales-stat-label">UNITS SOLD</div>
-              <div className="admin-sales-stat-value">8</div>
-              <div className="admin-sales-stat-change positive">+33% mo/mo</div>
-            </div>
+                <div className="admin-sales-stat-card">
+                  <div className="admin-sales-stat-label">UNITS SOLD</div>
+                  <div className="admin-sales-stat-value">{salesData.stats.units_sold.value}</div>
+                  <div className={`admin-sales-stat-change ${salesData.stats.units_sold.change.isPositive ? 'positive' : 'negative'}`}>
+                    {salesData.stats.units_sold.change.display} mo/mo
+                  </div>
+                </div>
 
-            <div className="admin-sales-stat-card">
-              <div className="admin-sales-stat-label">CHECKOUTS</div>
-              <div className="admin-sales-stat-value">7</div>
-              <div className="admin-sales-stat-change positive">+40% mo/mo</div>
-            </div>
+                <div className="admin-sales-stat-card">
+                  <div className="admin-sales-stat-label">CHECKOUTS</div>
+                  <div className="admin-sales-stat-value">{salesData.stats.checkouts.value}</div>
+                  <div className={`admin-sales-stat-change ${salesData.stats.checkouts.change.isPositive ? 'positive' : 'negative'}`}>
+                    {salesData.stats.checkouts.change.display} mo/mo
+                  </div>
+                </div>
 
-            <div className="admin-sales-stat-card">
-              <div className="admin-sales-stat-label">ORDERS</div>
-              <div className="admin-sales-stat-value">7</div>
-              <div className="admin-sales-stat-change positive">+40% mo/mo</div>
-            </div>
+                <div className="admin-sales-stat-card">
+                  <div className="admin-sales-stat-label">ORDERS</div>
+                  <div className="admin-sales-stat-value">{salesData.stats.orders.value}</div>
+                  <div className={`admin-sales-stat-change ${salesData.stats.orders.change.isPositive ? 'positive' : 'negative'}`}>
+                    {salesData.stats.orders.change.display} mo/mo
+                  </div>
+                </div>
 
-            <div className="admin-sales-stat-card">
-              <div className="admin-sales-stat-label">CONV. RATE</div>
-              <div className="admin-sales-stat-value">0.09%</div>
-              <div className="admin-sales-stat-change negative">-18% mo/mo</div>
-            </div>
+                <div className="admin-sales-stat-card">
+                  <div className="admin-sales-stat-label">CONV. RATE</div>
+                  <div className="admin-sales-stat-value">{salesData.stats.conversion_rate.value.toFixed(2)}%</div>
+                  <div className={`admin-sales-stat-change ${salesData.stats.conversion_rate.change.isPositive ? 'positive' : 'negative'}`}>
+                    {salesData.stats.conversion_rate.change.display} mo/mo
+                  </div>
+                </div>
 
-            <div className="admin-sales-stat-card">
-              <div className="admin-sales-stat-label">AOV</div>
-              <div className="admin-sales-stat-value">$1.3K</div>
-              <div className="admin-sales-stat-change negative">-62% mo/mo</div>
-            </div>
+                <div className="admin-sales-stat-card">
+                  <div className="admin-sales-stat-label">AOV</div>
+                  <div className="admin-sales-stat-value">{formatCurrency(salesData.stats.aov.value)}</div>
+                  <div className={`admin-sales-stat-change ${salesData.stats.aov.change.isPositive ? 'positive' : 'negative'}`}>
+                    {salesData.stats.aov.change.display} mo/mo
+                  </div>
+                </div>
 
-            <div className="admin-sales-stat-card">
-              <div className="admin-sales-stat-label">RPV</div>
-              <div className="admin-sales-stat-value">$1.1</div>
-              <div className="admin-sales-stat-change negative">-70% mo/mo</div>
-            </div>
-          </div>
-
-          {/* Revenue Chart */}
-          <div className="admin-sales-chart-section">
-            <div className="admin-sales-chart-header">
-              <div>
-                <h3 className="admin-sales-chart-title">Revenue</h3>
-                <div className="admin-sales-chart-meta">
-                  Oct 5 - Nov 3, 2025 • $9,075.00 Total <span className="admin-sales-chart-change">-47% mo/mo</span>
+                <div className="admin-sales-stat-card">
+                  <div className="admin-sales-stat-label">RPV</div>
+                  <div className="admin-sales-stat-value">{formatCurrency(salesData.stats.rpv.value)}</div>
+                  <div className={`admin-sales-stat-change ${salesData.stats.rpv.change.isPositive ? 'positive' : 'negative'}`}>
+                    {salesData.stats.rpv.change.display} mo/mo
+                  </div>
                 </div>
               </div>
-              <select className="admin-sales-chart-select">
-                <option>Daily</option>
-                <option>Weekly</option>
-                <option>Monthly</option>
-              </select>
-            </div>
 
-            <div className="admin-sales-line-chart">
-              <div className="admin-sales-line-chart-y-axis">
-                <span>$3K</span>
-                <span>$2K</span>
-                <span>$1K</span>
-                <span>$0</span>
-              </div>
-              <div className="admin-sales-line-chart-content">
-                <svg viewBox="0 0 1200 300" className="admin-sales-line-svg">
-                  {/* Grid lines */}
-                  <line x1="0" y1="75" x2="1200" y2="75" stroke="#f3f4f6" strokeWidth="1"/>
-                  <line x1="0" y1="150" x2="1200" y2="150" stroke="#f3f4f6" strokeWidth="1"/>
-                  <line x1="0" y1="225" x2="1200" y2="225" stroke="#f3f4f6" strokeWidth="1"/>
+              {/* Revenue Chart */}
+              <div className="admin-sales-chart-section">
+                <div className="admin-sales-chart-header">
+                  <div>
+                    <h3 className="admin-sales-chart-title">Revenue</h3>
+                    <div className="admin-sales-chart-meta">
+                      {new Date(salesData.dateRange.start).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - {new Date(salesData.dateRange.end).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} • {formatCurrency(salesData.stats.revenue.value)} Total <span className="admin-sales-chart-change">{salesData.stats.revenue.change.display} mo/mo</span>
+                    </div>
+                  </div>
+                  <select 
+                    className="admin-sales-chart-select"
+                    value={granularity}
+                    onChange={(e) => setGranularity(e.target.value)}
+                  >
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="monthly">Monthly</option>
+                  </select>
+                </div>
+
+                {(() => {
+                  const timeSeries = salesData.timeSeries || []
+                  const maxRevenue = Math.max(...timeSeries.map((d: any) => d.revenue), 1)
+                  const yAxisValues = [
+                    Math.ceil(maxRevenue / 1000) * 1000 * 0.75,
+                    Math.ceil(maxRevenue / 1000) * 1000 * 0.5,
+                    Math.ceil(maxRevenue / 1000) * 1000 * 0.25,
+                    0
+                  ]
+                  const pathData = generateLinePath(timeSeries.map((d: any) => ({ date: d.date, visits: d.revenue })), maxRevenue)
+                  const xAxisLabels = generateXAxisLabels(
+                    new Date(salesData.dateRange.start),
+                    new Date(salesData.dateRange.end),
+                    granularity as 'daily' | 'weekly' | 'monthly'
+                  )
                   
-                  {/* Revenue line */}
-                  <path
-                    d="M 20 280 L 60 270 L 100 210 L 140 210 L 180 280 L 220 280 L 260 280 L 300 280 L 340 280 L 380 280 L 420 280 L 460 280 L 500 280 L 540 150 L 580 280 L 620 280 L 660 280 L 700 280 L 740 280 L 780 280 L 820 280 L 860 280 L 900 280 L 940 120 L 980 280 L 1020 280 L 1060 40 L 1100 40 L 1140 280 L 1180 280"
-                    fill="none"
-                    stroke="#1f2937"
-                    strokeWidth="2"
-                  />
-                  
-                  {/* Data points */}
-                  {[
-                    { x: 100, y: 210 }, { x: 140, y: 210 }, { x: 540, y: 150 },
-                    { x: 940, y: 120 }, { x: 1060, y: 40 }, { x: 1100, y: 40 }
-                  ].map((point, i) => (
-                    <circle
-                      key={i}
-                      cx={point.x}
-                      cy={point.y}
-                      r="4"
-                      fill="white"
-                      stroke="#1f2937"
-                      strokeWidth="2"
-                    />
-                  ))}
-                </svg>
-                
-                {/* X-axis labels */}
-                <div className="admin-sales-line-chart-x-axis">
-                  <span>5<br/>Oct</span>
-                  <span>6</span>
-                  <span>7</span>
-                  <span>8</span>
-                  <span>9</span>
-                  <span>10</span>
-                  <span>11</span>
-                  <span>12</span>
-                  <span>13</span>
-                  <span>14</span>
-                  <span>15</span>
-                  <span>16</span>
-                  <span>17</span>
-                  <span>18</span>
-                  <span>19</span>
-                  <span>20</span>
-                  <span>21</span>
-                  <span>22</span>
-                  <span>23</span>
-                  <span>24</span>
-                  <span>25</span>
-                  <span>26</span>
-                  <span>27</span>
-                  <span>28</span>
-                  <span>29</span>
-                  <span>30</span>
-                  <span>31</span>
-                  <span>1<br/>Nov</span>
-                  <span>2</span>
-                  <span>3</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Bottom Grid */}
-          <div className="admin-sales-bottom-grid">
-            {/* Top Sources by Revenue */}
-            <div className="admin-sales-card">
-              <div className="admin-sales-card-header">
-                <h3 className="admin-sales-card-title">Top Sources by Revenue</h3>
-                <button className="admin-sales-view-link">VIEW SOURCES</button>
-              </div>
-              <div className="admin-sales-card-meta">
-                Oct 5 - Nov 3, 2025 • 100% of $9,075.00 Revenue
-              </div>
-              <div className="admin-sales-bar-chart">
-                <div className="admin-sales-bar-chart-y-axis">
-                  <span>$10K</span>
-                  <span>$8K</span>
-                  <span>$6K</span>
-                  <span>$4K</span>
-                  <span>$2K</span>
-                  <span>$0</span>
-                </div>
-                <div className="admin-sales-bar-chart-bars">
-                  {[
-                    { label: 'Direct', value: '$9,075.00', height: 100 },
-                  ].map((bar, i) => (
-                    <div key={i} className="admin-sales-bar-group">
-                      <div className="admin-sales-bar-wrapper">
-                        <div 
-                          className="admin-sales-bar" 
-                          style={{ height: `${bar.height}%` }}
-                        ></div>
+                  return (
+                    <div className="admin-sales-line-chart">
+                      <div className="admin-sales-line-chart-y-axis">
+                        {yAxisValues.map((val, i) => (
+                          <span key={i}>{formatCurrency(val)}</span>
+                        ))}
                       </div>
-                      <div className="admin-sales-bar-label">{bar.label}</div>
-                      <div className="admin-sales-bar-value">{bar.value}</div>
-                    </div>
-                  ))}
-                </div>
-                <div className="admin-sales-bar-chart-x-label">TOP SOURCES</div>
-              </div>
-            </div>
-
-            {/* Top Devices by Revenue */}
-            <div className="admin-sales-card">
-              <div className="admin-sales-card-header">
-                <h3 className="admin-sales-card-title">Top Devices by Revenue</h3>
-              </div>
-              <div className="admin-sales-card-meta">
-                Oct 5 - Nov 3, 2025 • 100% of $9,075.00 Revenue
-              </div>
-              <div className="admin-sales-bar-chart">
-                <div className="admin-sales-bar-chart-y-axis">
-                  <span>$6K</span>
-                  <span>$4K</span>
-                  <span>$2K</span>
-                  <span>$0</span>
-                </div>
-                <div className="admin-sales-bar-chart-bars">
-                  {[
-                    { label: 'Mobile', value: '$6,975.00', height: 100 },
-                    { label: 'Desktop', value: '$3,100.00', height: 45 },
-                  ].map((bar, i) => (
-                    <div key={i} className="admin-sales-bar-group">
-                      <div className="admin-sales-bar-wrapper">
-                        <div 
-                          className="admin-sales-bar" 
-                          style={{ height: `${bar.height}%` }}
-                        ></div>
+                      <div className="admin-sales-line-chart-content">
+                        <svg viewBox="0 0 1200 300" className="admin-sales-line-svg">
+                          {/* Grid lines */}
+                          <line x1="0" y1="75" x2="1200" y2="75" stroke="#f3f4f6" strokeWidth="1"/>
+                          <line x1="0" y1="150" x2="1200" y2="150" stroke="#f3f4f6" strokeWidth="1"/>
+                          <line x1="0" y1="225" x2="1200" y2="225" stroke="#f3f4f6" strokeWidth="1"/>
+                          
+                          {/* Revenue line */}
+                          {pathData && (
+                            <path
+                              d={pathData}
+                              fill="none"
+                              stroke="#1f2937"
+                              strokeWidth="2"
+                            />
+                          )}
+                          
+                          {/* Data points */}
+                          {timeSeries.map((item: any, index: number) => {
+                            const x = (index / Math.max(timeSeries.length - 1, 1)) * 1200
+                            const y = 300 - (item.revenue / maxRevenue) * (300 - 40) - 20
+                            return (
+                              <circle
+                                key={index}
+                                cx={x}
+                                cy={y}
+                                r="4"
+                                fill="white"
+                                stroke="#1f2937"
+                                strokeWidth="2"
+                              />
+                            )
+                          })}
+                        </svg>
+                        
+                        {/* X-axis labels */}
+                        <div className="admin-sales-line-chart-x-axis">
+                          {xAxisLabels.map((label, i) => (
+                            <span key={i} dangerouslySetInnerHTML={{ __html: label.label.replace('\n', '<br/>') }} />
+                          ))}
+                        </div>
                       </div>
-                      <div className="admin-sales-bar-label">{bar.label}</div>
-                      <div className="admin-sales-bar-value">{bar.value}</div>
                     </div>
-                  ))}
-                </div>
-                <div className="admin-sales-bar-chart-x-label">TOP DEVICES</div>
+                  )
+                })()}
               </div>
-            </div>
 
-            {/* Top Products by Revenue */}
-            <div className="admin-sales-card admin-sales-products-card">
-              <div className="admin-sales-card-header">
-                <h3 className="admin-sales-card-title">Top Products by Revenue</h3>
-                <button className="admin-sales-view-link">VIEW PRODUCTS</button>
-              </div>
-              <div className="admin-sales-card-meta">
-                Oct 5 - Nov 3, 2025 • 97% of $9,075.00 Revenue
-              </div>
-              <div className="admin-sales-bar-chart">
-                <div className="admin-sales-bar-chart-y-axis">
-                  <span>$5K</span>
-                  <span>$4K</span>
-                  <span>$3K</span>
-                  <span>$2K</span>
-                  <span>$1K</span>
-                  <span>$0</span>
-                </div>
-                <div className="admin-sales-bar-chart-bars">
-                  {[
-                    { label: 'Homme & Femme...', value: '$4,200.00', height: 84 },
-                    { label: 'Hurry herd...', value: '$1,825.00', height: 36.5 },
-                    { label: 'Light after dark', value: '$1,275.00', height: 25.5 },
-                    { label: 'Migration printed in...', value: '$1,275.00', height: 25.5 },
-                    { label: 'Textile #28', value: '$250.00', height: 5 },
-                    { label: 'Textile #29', value: '$250.00', height: 5 },
-                  ].map((bar, i) => (
-                    <div key={i} className="admin-sales-bar-group">
-                      <div className="admin-sales-bar-wrapper">
-                        <div 
-                          className="admin-sales-bar" 
-                          style={{ height: `${bar.height}%` }}
-                        ></div>
+              {/* Bottom Grid */}
+              <div className="admin-sales-bottom-grid">
+                {/* Top Sources by Revenue */}
+                <div className="admin-sales-card">
+                  <div className="admin-sales-card-header">
+                    <h3 className="admin-sales-card-title">Top Sources by Revenue</h3>
+                    <button className="admin-sales-view-link">VIEW SOURCES</button>
+                  </div>
+                  <div className="admin-sales-card-meta">
+                    {new Date(salesData.dateRange.start).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - {new Date(salesData.dateRange.end).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} • 100% of {formatCurrency(salesData.stats.revenue.value)} Revenue
+                  </div>
+                  {(() => {
+                    const topSources = salesData.topSources || []
+                    const maxRevenue = Math.max(...topSources.map((s: any) => s.revenue), 1)
+                    const yAxisMax = Math.ceil(maxRevenue / 2000) * 2000
+                    return (
+                      <div className="admin-sales-bar-chart">
+                        <div className="admin-sales-bar-chart-y-axis">
+                          <span>{formatCurrency(yAxisMax * 0.83)}</span>
+                          <span>{formatCurrency(yAxisMax * 0.67)}</span>
+                          <span>{formatCurrency(yAxisMax * 0.5)}</span>
+                          <span>{formatCurrency(yAxisMax * 0.33)}</span>
+                          <span>{formatCurrency(yAxisMax * 0.17)}</span>
+                          <span>$0</span>
+                        </div>
+                        <div className="admin-sales-bar-chart-bars">
+                          {topSources.slice(0, 5).map((source: any, i: number) => {
+                            const height = calculateBarHeight(source.revenue, maxRevenue)
+                            return (
+                              <div key={i} className="admin-sales-bar-group">
+                                <div className="admin-sales-bar-wrapper">
+                                  <div 
+                                    className="admin-sales-bar" 
+                                    style={{ height: `${height}%` }}
+                                  ></div>
+                                </div>
+                                <div className="admin-sales-bar-label">{source.source}</div>
+                                <div className="admin-sales-bar-value">{formatCurrency(source.revenue)}</div>
+                              </div>
+                            )
+                          })}
+                        </div>
+                        <div className="admin-sales-bar-chart-x-label">TOP SOURCES</div>
                       </div>
-                      <div className="admin-sales-bar-label">{bar.label}</div>
-                      <div className="admin-sales-bar-value">{bar.value}</div>
-                    </div>
-                  ))}
+                    )
+                  })()}
                 </div>
-                <div className="admin-sales-bar-chart-x-label">TOP PRODUCTS</div>
+
+                {/* Top Devices by Revenue */}
+                <div className="admin-sales-card">
+                  <div className="admin-sales-card-header">
+                    <h3 className="admin-sales-card-title">Top Devices by Revenue</h3>
+                  </div>
+                  <div className="admin-sales-card-meta">
+                    {new Date(salesData.dateRange.start).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - {new Date(salesData.dateRange.end).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} • 100% of {formatCurrency(salesData.stats.revenue.value)} Revenue
+                  </div>
+                  {(() => {
+                    const topDevices = salesData.topDevices || []
+                    const maxRevenue = Math.max(...topDevices.map((d: any) => d.revenue), 1)
+                    const yAxisMax = Math.ceil(maxRevenue / 1500) * 1500
+                    return (
+                      <div className="admin-sales-bar-chart">
+                        <div className="admin-sales-bar-chart-y-axis">
+                          <span>{formatCurrency(yAxisMax * 0.75)}</span>
+                          <span>{formatCurrency(yAxisMax * 0.5)}</span>
+                          <span>{formatCurrency(yAxisMax * 0.25)}</span>
+                          <span>$0</span>
+                        </div>
+                        <div className="admin-sales-bar-chart-bars">
+                          {topDevices.slice(0, 5).map((device: any, i: number) => {
+                            const height = calculateBarHeight(device.revenue, maxRevenue)
+                            return (
+                              <div key={i} className="admin-sales-bar-group">
+                                <div className="admin-sales-bar-wrapper">
+                                  <div 
+                                    className="admin-sales-bar" 
+                                    style={{ height: `${height}%` }}
+                                  ></div>
+                                </div>
+                                <div className="admin-sales-bar-label">{device.device.charAt(0).toUpperCase() + device.device.slice(1)}</div>
+                                <div className="admin-sales-bar-value">{formatCurrency(device.revenue)}</div>
+                              </div>
+                            )
+                          })}
+                        </div>
+                        <div className="admin-sales-bar-chart-x-label">TOP DEVICES</div>
+                      </div>
+                    )
+                  })()}
+                </div>
+
+                {/* Top Products by Revenue */}
+                <div className="admin-sales-card admin-sales-products-card">
+                  <div className="admin-sales-card-header">
+                    <h3 className="admin-sales-card-title">Top Products by Revenue</h3>
+                    <button className="admin-sales-view-link" onClick={() => setActiveTab('sales-by-product')}>VIEW PRODUCTS</button>
+                  </div>
+                  <div className="admin-sales-card-meta">
+                    {new Date(salesData.dateRange.start).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - {new Date(salesData.dateRange.end).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} • 100% of {formatCurrency(salesData.stats.revenue.value)} Revenue
+                  </div>
+                  {(() => {
+                    const topProducts = salesData.topProducts || []
+                    const maxRevenue = Math.max(...topProducts.map((p: any) => p.revenue), 1)
+                    const yAxisMax = Math.ceil(maxRevenue / 1000) * 1000
+                    return (
+                      <div className="admin-sales-bar-chart">
+                        <div className="admin-sales-bar-chart-y-axis">
+                          <span>{formatCurrency(yAxisMax * 0.83)}</span>
+                          <span>{formatCurrency(yAxisMax * 0.67)}</span>
+                          <span>{formatCurrency(yAxisMax * 0.5)}</span>
+                          <span>{formatCurrency(yAxisMax * 0.33)}</span>
+                          <span>{formatCurrency(yAxisMax * 0.17)}</span>
+                          <span>$0</span>
+                        </div>
+                        <div className="admin-sales-bar-chart-bars">
+                          {topProducts.slice(0, 6).map((product: any, i: number) => {
+                            const height = calculateBarHeight(product.revenue, maxRevenue)
+                            const label = product.name.length > 20 ? product.name.substring(0, 20) + '...' : product.name
+                            return (
+                              <div key={i} className="admin-sales-bar-group">
+                                <div className="admin-sales-bar-wrapper">
+                                  <div 
+                                    className="admin-sales-bar" 
+                                    style={{ height: `${height}%` }}
+                                  ></div>
+                                </div>
+                                <div className="admin-sales-bar-label">{label}</div>
+                                <div className="admin-sales-bar-value">{formatCurrency(product.revenue)}</div>
+                              </div>
+                            )
+                          })}
+                        </div>
+                        <div className="admin-sales-bar-chart-x-label">TOP PRODUCTS</div>
+                      </div>
+                    )
+                  })()}
+                </div>
               </div>
-            </div>
-          </div>
+            </>
+          )}
         </>
       )}
 
