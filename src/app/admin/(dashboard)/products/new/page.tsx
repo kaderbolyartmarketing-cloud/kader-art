@@ -1,6 +1,6 @@
 import { createClient } from '../../../../../lib/supabase/server'
 import { requireAdmin } from '../../../../../lib/auth/admin'
-import NewProductForm from './product-form'
+import NewProductForm from '@/app/admin/(dashboard)/products/new/product-form'
 
 // Force dynamic rendering - admin pages require authentication
 export const dynamic = 'force-dynamic'

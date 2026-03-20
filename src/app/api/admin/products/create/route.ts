@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
-import { createClient } from '../../../../../../lib/supabase/server'
-import { requireAdmin } from '../../../../../../lib/auth/admin'
+import { createClient } from '../../../../../lib/supabase/server'
+import { requireAdmin } from '../../../../../lib/auth/admin'
 
 const createProductSchema = z.object({
   title: z.string().trim().min(1, 'Title is required'),

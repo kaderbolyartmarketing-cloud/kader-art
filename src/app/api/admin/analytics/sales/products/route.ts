@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '../../../../../lib/supabase/server';
-import { requireAdmin } from '../../../../../lib/auth/admin';
-import { getDateRange, calculateConversionRate } from '../../../../../lib/analytics/queries';
+import { createClient } from '../../../../../../lib/supabase/server';
+import { requireAdmin } from '../../../../../../lib/auth/admin';
+import { getDateRange, calculateConversionRate } from '../../../../../../lib/analytics/queries';
 
 /**
  * Admin API: Get sales by product analytics

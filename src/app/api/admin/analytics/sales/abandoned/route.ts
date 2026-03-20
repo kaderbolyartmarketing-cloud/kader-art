@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '../../../../../lib/supabase/server';
-import { requireAdmin } from '../../../../../lib/auth/admin';
-import { getDateRange } from '../../../../../lib/analytics/queries';
+import { createClient } from '../../../../../../lib/supabase/server';
+import { requireAdmin } from '../../../../../../lib/auth/admin';
+import { getDateRange } from '../../../../../../lib/analytics/queries';
 
 /**
  * Admin API: Get abandoned cart analytics
