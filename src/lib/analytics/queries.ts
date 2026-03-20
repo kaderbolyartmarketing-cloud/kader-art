@@ -2,6 +2,7 @@
  * Analytics Query Utilities
  * Helper functions for analytics data processing
  */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
 export interface DateRange {
   startDate: Date;
@@ -245,6 +246,62 @@ export function generateXAxisLabels(
   }
   
   return labels;
+}
+
+type LinePoint = { date: string; visits: number };
+
+/**
+ * Generate an SVG line path.
+ * Supports:
+ * 1) (points, maxValue) legacy usage from analytics charts
+ * 2) (values, width, height) numeric usage
+ */
+export function generateLinePath(data: LinePoint[], maxValue: number): string;
+export function generateLinePath(values: number[], width: number, height: number): string;
+export function generateLinePath(
+  dataOrValues: LinePoint[] | number[],
+  maxOrWidth: number,
+  maybeHeight?: number
+): string {
+  if (!dataOrValues.length) return '';
+
+  // Legacy signature: (points, maxValue)
+  if (typeof dataOrValues[0] === 'object') {
+    const points = dataOrValues as LinePoint[];
+    const width = 1200;
+    const height = 300;
+    const maxValue = Math.max(maxOrWidth, 1);
+    const stepX = points.length > 1 ? width / (points.length - 1) : width;
+
+    return points
+      .map((point, index) => {
+        const x = index * stepX;
+        const y = height - (point.visits / maxValue) * height;
+        return `${index === 0 ? 'M' : 'L'} ${x} ${y}`;
+      })
+      .join(' ');
+  }
+
+  // Numeric signature: (values, width, height)
+  const values = dataOrValues as number[];
+  const width = maxOrWidth;
+  const height = maybeHeight ?? 300;
+
+  if (values.length === 1) return `M 0 ${height / 2}`;
+
+  const minValue = Math.min(...values);
+  const maxValue = Math.max(...values);
+  const range = Math.max(maxValue - minValue, 1);
+  const stepX = width / (values.length - 1);
+
+  return values
+    .map((value, index) => {
+      const x = index * stepX;
+      const normalizedY = (value - minValue) / range;
+      const y = height - normalizedY * height;
+      return `${index === 0 ? 'M' : 'L'} ${x} ${y}`;
+    })
+    .join(' ');
 }
 
 /**

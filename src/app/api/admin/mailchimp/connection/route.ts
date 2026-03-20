@@ -11,7 +11,6 @@ export async function GET(_request: NextRequest) {
 
     const fromEnvAudienceId = process.env.MAILCHIMP_AUDIENCE_ID;
     let audienceId = fromEnvAudienceId || '';
-    let audienceName: string | undefined;
 
     // Optional: allow overriding audience ID from site_settings
     const { data: settings } = await supabase
@@ -64,7 +63,7 @@ export async function GET(_request: NextRequest) {
       );
     }
 
-    audienceName = list?.name;
+    const audienceName = list?.name;
 
     return NextResponse.json(
       {

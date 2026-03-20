@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { createClient } from '../../../../../../lib/supabase/server';
 import { requireAdmin } from '../../../../../../lib/auth/admin';
 import { getDateRange, calculateConversionRate } from '../../../../../../lib/analytics/queries';
