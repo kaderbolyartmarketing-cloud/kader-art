@@ -45,6 +45,7 @@ const navigationItems: NavItem[] = [
   { name: 'Import', href: '/admin/import', icon: Upload },
   { name: 'Content', href: '/admin/content', icon: Edit3 },
   { name: 'Categories', href: '/admin/categories', icon: Tag },
+  { name: 'Email Marketing', href: '/admin/email-marketing', icon: Mail },
   { 
     name: 'Analytics', 
     icon: BarChart2, 

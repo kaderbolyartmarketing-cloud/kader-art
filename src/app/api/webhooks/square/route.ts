@@ -119,6 +119,31 @@ export async function POST(request: NextRequest) {
           const orderValue = payment.amount_money?.amount ? payment.amount_money.amount / 100 : 0;
           const orderCurrency = payment.amount_money?.currency || 'USD';
 
+          // Canonical order finalization (idempotent by square_order_id)
+          const customerEmail = payment.buyer_email_address || undefined;
+          const { error: upsertOrderError } = await supabase
+            .from('orders')
+            .upsert(
+              {
+                square_order_id: orderId,
+                square_payment_id: payment.id,
+                status: 'paid',
+                customer_email: customerEmail || null,
+                total_amount: orderValue,
+                subtotal_amount: orderValue,
+                tax_amount: 0,
+                shipping_amount: 0,
+                currency: orderCurrency,
+                source: 'embedded_checkout',
+                paid_at: payment.created_at || new Date().toISOString(),
+              },
+              { onConflict: 'square_order_id' }
+            );
+
+          if (upsertOrderError) {
+            console.error('Error upserting canonical order:', upsertOrderError);
+          }
+
           if (!existingPurchase) {
             // Create purchase event from webhook
             await supabase.from('analytics_events').insert({
@@ -158,8 +183,7 @@ export async function POST(request: NextRequest) {
             price: orderValue,
           }];
 
-          // Get customer email if available
-          const customerEmail = payment.buyer_email_address || undefined;
+          // Get customer identity if available
           const customerName = undefined; // Square doesn't provide name in payment object
 
           // Store customer email in marketing_contacts and mark abandoned checkouts as recovered

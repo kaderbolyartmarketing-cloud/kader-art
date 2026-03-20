@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { SQUARE_CONFIG } from '../../../../lib/square/checkout';
+import { createClient } from '../../../../lib/supabase/server';
 
 /**
  * Embedded Checkout API
@@ -8,7 +9,15 @@ import { SQUARE_CONFIG } from '../../../../lib/square/checkout';
 
 export async function POST(request: NextRequest) {
   try {
-    const { sourceId, cartItems, totalAmount, customerEmail } = await request.json();
+    const supabase = await createClient();
+    const {
+      sourceId,
+      cartItems,
+      totalAmount,
+      customerEmail,
+      customerName,
+      deliveryDetails,
+    } = await request.json();
 
     if (!sourceId) {
       return NextResponse.json(
@@ -74,6 +83,39 @@ export async function POST(request: NextRequest) {
       throw new Error('Order ID not returned from Square');
     }
 
+    const normalizedDeliveryDetails =
+      deliveryDetails && typeof deliveryDetails === 'object' ? deliveryDetails : null;
+    const normalizedPhone =
+      normalizedDeliveryDetails &&
+      typeof normalizedDeliveryDetails.phone === 'string' &&
+      normalizedDeliveryDetails.phone.trim()
+        ? normalizedDeliveryDetails.phone.trim()
+        : null;
+
+    const { error: insertOrderError } = await supabase
+      .from('orders')
+      .insert({
+        square_order_id: orderId,
+        status: 'payment_pending',
+        customer_email:
+          typeof customerEmail === 'string' && customerEmail.trim() ? customerEmail.trim() : null,
+        customer_name:
+          typeof customerName === 'string' && customerName.trim() ? customerName.trim() : null,
+        customer_phone: normalizedPhone,
+        delivery_details: normalizedDeliveryDetails,
+        cart_items: cartItems,
+        subtotal_amount: totalAmount / 100,
+        tax_amount: 0,
+        shipping_amount: 0,
+        total_amount: totalAmount / 100,
+        currency: 'USD',
+        source: 'embedded_checkout',
+      });
+
+    if (insertOrderError) {
+      console.error('Failed to create local order record:', insertOrderError);
+    }
+
     // Process payment (include buyer email for receipts when provided)
     const paymentRequest: {
       idempotency_key: string;
@@ -122,11 +164,25 @@ export async function POST(request: NextRequest) {
     const payment = paymentData.payment;
 
     if (payment.status !== 'COMPLETED') {
+      await supabase
+        .from('orders')
+        .update({ status: 'payment_failed' })
+        .eq('square_order_id', orderId);
+
       return NextResponse.json(
         { error: `Payment not completed. Status: ${payment.status}` },
         { status: 400 }
       );
     }
+
+    await supabase
+      .from('orders')
+      .update({
+        status: 'paid',
+        square_payment_id: payment.id,
+        paid_at: new Date().toISOString(),
+      })
+      .eq('square_order_id', orderId);
 
     return NextResponse.json({
       success: true,

@@ -20,36 +20,25 @@ export default function CheckoutSuccess() {
   }, []);
 
   useEffect(() => {
-    // Track purchase event after payment success
-    if (!isLoading && typeof window !== 'undefined' && window.KaderBolyAnalytics) {
+    // Clear pending checkout session data after successful redirect
+    if (!isLoading && typeof window !== 'undefined') {
       const orderId = sessionStorage.getItem('pending_order_id');
       const orderValue = sessionStorage.getItem('pending_order_value');
-      const orderItems = sessionStorage.getItem('pending_order_items');
 
       if (orderId && orderValue) {
-        try {
-          const items = orderItems ? JSON.parse(orderItems) : [];
-          
-          window.KaderBolyAnalytics.trackPurchase({
-            order_id: orderId,
-            order_value: parseFloat(orderValue),
-            order_currency: 'USD',
-            cart_items: items,
-          });
-
-          // Clear session storage and cart after tracking
-          sessionStorage.removeItem('pending_order_id');
-          sessionStorage.removeItem('pending_order_value');
-          sessionStorage.removeItem('pending_order_items');
-          sessionStorage.removeItem('checkout_initiated');
-          sessionStorage.removeItem('checkout_initiated_at');
-          clearCart();
-        } catch (error) {
-          console.error('Error tracking purchase:', error);
-        }
+        // Purchase analytics/order finalization are webhook-authoritative.
+        sessionStorage.removeItem('pending_order_id');
+        sessionStorage.removeItem('pending_order_value');
+        sessionStorage.removeItem('pending_order_items');
+        sessionStorage.removeItem('checkout_initiated');
+        sessionStorage.removeItem('checkout_initiated_at');
+        sessionStorage.removeItem('checkout_name');
+        sessionStorage.removeItem('checkout_email');
+        sessionStorage.removeItem('checkout_delivery');
+        clearCart();
       }
     }
-  }, [isLoading]);
+  }, [isLoading, clearCart]);
 
   if (isLoading) {
     return (

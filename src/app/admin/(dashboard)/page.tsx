@@ -219,54 +219,6 @@ export default async function AdminDashboard() {
 
       {/* Main Content Grid */}
       <div className="admin-dashboard-grid">
-        {/* Statistics Chart */}
-        {/* <div className="admin-dashboard-card admin-chart-card">
-          <div className="admin-card-header">
-            <h3 className="admin-card-title">Statistics</h3>
-            <select className="admin-chart-filter">
-              <option>Last 6 months</option>
-              <option>Last 3 months</option>
-              <option>Last year</option>
-            </select>
-          </div>
-          <div className="admin-line-chart-container">
-            <div className="admin-line-chart">
-              <div className="admin-chart-lines">
-                <div className="admin-chart-line admin-chart-line-purple">
-                  <div className="admin-chart-line-fill"></div>
-                </div>
-                <div className="admin-chart-line admin-chart-line-blue">
-                  <div className="admin-chart-line-fill"></div>
-                </div>
-              </div>
-              <div className="admin-chart-labels">
-                <div className="admin-chart-label">
-                  <div className="admin-chart-label-dot admin-chart-label-purple"></div>
-                  <span>Products sold</span>
-                </div>
-                <div className="admin-chart-label">
-                  <div className="admin-chart-label-dot admin-chart-label-blue"></div>
-                  <span>Total views</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div> */}
-
-        {/* Welcome Card */}
-        {/* <div className="admin-dashboard-card admin-welcome-card">
-          <div className="admin-welcome-content">
-            <div className="admin-welcome-avatar">
-              <div className="admin-welcome-avatar-placeholder">J</div>
-            </div>
-            <h3 className="admin-welcome-title">Good Evening John</h3>
-            <p className="admin-welcome-message">
-              You have done 70% sale today. Check your new badge in your profile
-            </p>
-            <button className="admin-welcome-button">Check Now</button>
-          </div>
-        </div> */}
-
         {/* Top Products */}
         <div className="admin-dashboard-card admin-table-card">
           <div className="admin-card-header">
@@ -338,8 +290,14 @@ export default async function AdminDashboard() {
                 })
               ) : (
                 <div className="admin-table-row">
-                  <div className="admin-table-cell" style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '2rem' }}>
-                    <p className="text-gray-500">No products yet. <Link href="/admin/import" className="text-blue-600 hover:underline">Import products</Link> to get started.</p>
+                  <div className="admin-table-empty-cell">
+                    <p className="admin-table-empty-text">
+                      No products yet.{' '}
+                      <Link href="/admin/import" className="admin-table-empty-link">
+                        Import products
+                      </Link>{' '}
+                      to get started.
+                    </p>
                   </div>
                 </div>
               )}
@@ -421,75 +379,12 @@ export default async function AdminDashboard() {
               </div>
             </div>
           </div>
-          <div style={{ padding: '1rem', textAlign: 'center', borderTop: '1px solid #e5e7eb' }}>
-            <p className="text-sm text-gray-600">
+          <div className="admin-orders-note">
+            <p className="admin-orders-note-text">
               Note: Full order tracking will be available once Square/Shopify integration is complete.
             </p>
           </div>
         </div>
-
-        {/* Upcoming Appointments */}
-        {/* <div className="admin-dashboard-card admin-appointments-card">
-          <div className="admin-card-header">
-            <h3 className="admin-card-title">Upcoming Appointments</h3>
-          </div>
-          <div className="admin-appointments-list">
-            {[
-              { name: 'Peter Dawson', time: '6/01 15.00ns', initial: 'P' },
-              { name: 'Grace Wilson', time: '6/01 16.00ns', initial: 'G' },
-              { name: 'John Smith', time: '6/01 17.00ns', initial: 'J' },
-              { name: 'Maria Garcia', time: '6/01 18.00ns', initial: 'M' },
-            ].map((appointment, index) => (
-              <div key={index} className="admin-appointment-item">
-                <div className="admin-appointment-avatar">
-                  <div className="admin-appointment-avatar-placeholder">
-                    {appointment.initial}
-                  </div>
-                </div>
-                <div className="admin-appointment-info">
-                  <div className="admin-appointment-name">{appointment.name}</div>
-                  <div className="admin-appointment-time">{appointment.time}</div>
-                </div>
-                <button className="admin-appointment-cancel">Cancel</button>
-              </div>
-            ))}
-          </div>
-        </div> */}
-
-        {/* Calendar */}
-        {/* <div className="admin-dashboard-card admin-calendar-card">
-          <div className="admin-card-header">
-            <h3 className="admin-card-title">September 2020</h3>
-            <div className="admin-calendar-nav">
-              <button className="admin-calendar-nav-btn">‹</button>
-              <button className="admin-calendar-nav-btn">›</button>
-            </div>
-          </div>
-          <div className="admin-calendar">
-            <div className="admin-calendar-header">
-              <div className="admin-calendar-day">Su</div>
-              <div className="admin-calendar-day">Mo</div>
-              <div className="admin-calendar-day">Tu</div>
-              <div className="admin-calendar-day">We</div>
-              <div className="admin-calendar-day">Th</div>
-              <div className="admin-calendar-day">Fr</div>
-              <div className="admin-calendar-day">Sa</div>
-            </div>
-            <div className="admin-calendar-grid">
-              {Array.from({ length: 31 }, (_, i) => i + 1).map((day) => (
-                <div 
-                  key={day} 
-                  className={`admin-calendar-date ${
-                    day === 8 ? 'admin-calendar-date-highlight' : 
-                    day >= 15 && day <= 18 ? 'admin-calendar-date-range' : ''
-                  }`}
-                >
-                  {day}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div> */}
       </div>
     </div>
   )

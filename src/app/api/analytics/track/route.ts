@@ -228,6 +228,15 @@ export async function POST(request: NextRequest) {
     // Step 4: If cart_abandonment event with checkout_email, insert into abandoned_checkouts
     if (event_type === 'cart_abandonment' && event_properties.checkout_email) {
       const checkoutEmail = event_properties.checkout_email as string;
+      const checkoutName =
+        typeof event_properties.checkout_name === 'string'
+          ? event_properties.checkout_name
+          : null;
+      const checkoutDelivery =
+        event_properties.checkout_delivery &&
+        typeof event_properties.checkout_delivery === 'object'
+          ? event_properties.checkout_delivery
+          : null;
       
       // Check marketing consent from analytics_consent table
       // Note: analytics_consent uses visitor_id (text cookie), not UUID
@@ -266,8 +275,10 @@ export async function POST(request: NextRequest) {
         .from('abandoned_checkouts')
         .insert({
           email: checkoutEmail,
+          customer_name: checkoutName,
           cart_items: cartItemsJson,
           cart_value: cart_value ? parseFloat(cart_value.toString()) : 0,
+          delivery_details: checkoutDelivery,
           visitor_id: visitor.id,
           session_id: session.id,
           abandoned_at: abandonedAt.toISOString(),

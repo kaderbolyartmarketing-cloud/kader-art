@@ -1,0 +1,170 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
+import { createClient } from '../../../../../../lib/supabase/server'
+import { requireAdmin } from '../../../../../../lib/auth/admin'
+
+const createProductSchema = z.object({
+  title: z.string().trim().min(1, 'Title is required'),
+  slug: z.string().trim().min(1, 'Slug is required').regex(/^[a-z0-9-]+$/, 'Slug can only contain lowercase letters, numbers, and hyphens'),
+  description: z.string().optional().default(''),
+  status: z.enum(['draft', 'published']).default('draft'),
+  brand: z.string().optional().default(''),
+  dimensions: z.string().optional().default(''),
+  medium: z.string().optional().default(''),
+  year: z.string().optional().default(''),
+  isPrint: z.boolean().default(false),
+  sku: z.string().trim().min(1, 'SKU is required'),
+  option1: z.string().optional().default(''),
+  option2: z.string().optional().default(''),
+  option3: z.string().optional().default(''),
+  price: z.coerce.number().positive('Price must be greater than 0'),
+  compareAtPrice: z.union([z.coerce.number().nonnegative(), z.literal('')]).optional().default(''),
+  quantity: z.coerce.number().int().min(0, 'Quantity cannot be negative'),
+  lowStockThreshold: z.coerce.number().int().min(0, 'Low stock threshold cannot be negative').default(5),
+  imageUrl: z.string().trim().optional().default(''),
+  imageAlt: z.string().optional().default(''),
+  categoryIds: z.array(z.string().uuid()).min(1, 'Please select at least one category'),
+})
+
+function toCents(amount: number) {
+  return Math.round(amount * 100)
+}
+
+export async function POST(request: NextRequest) {
+  let createdProductId: string | null = null
+
+  try {
+    await requireAdmin()
+    const payload = await request.json()
+    const parsed = createProductSchema.parse(payload)
+    const supabase = await createClient()
+
+    const compareAtCents = typeof parsed.compareAtPrice === 'number'
+      ? toCents(parsed.compareAtPrice)
+      : null
+
+    const { data: product, error: productError } = await supabase
+      .from('products')
+      .insert({
+        slug: parsed.slug,
+        title: parsed.title,
+        description: parsed.description || null,
+        status: parsed.status,
+        brand: parsed.brand || null,
+        dimensions: parsed.dimensions || '',
+        medium: parsed.medium || '',
+        year: parsed.year || '',
+        is_print: parsed.isPrint,
+      })
+      .select('id')
+      .single()
+
+    if (productError || !product) {
+      return NextResponse.json(
+        { error: productError?.message || 'Failed to create product' },
+        { status: 400 }
+      )
+    }
+
+    createdProductId = product.id
+
+    if (parsed.categoryIds.length > 0) {
+      const categoryLinks = parsed.categoryIds.map((categoryId) => ({
+        product_id: createdProductId,
+        category_id: categoryId,
+      }))
+
+      const { error: categoriesError } = await supabase
+        .from('product_categories')
+        .insert(categoryLinks)
+
+      if (categoriesError) {
+        throw new Error(`Failed to link categories: ${categoriesError.message}`)
+      }
+    }
+
+    if (parsed.imageUrl) {
+      const { error: imageError } = await supabase
+        .from('product_images')
+        .insert({
+          product_id: createdProductId,
+          file_path: parsed.imageUrl,
+          alt: parsed.imageAlt || parsed.title,
+          sort_order: 0,
+        })
+
+      if (imageError) {
+        throw new Error(`Failed to save product image: ${imageError.message}`)
+      }
+    }
+
+    const { data: variant, error: variantError } = await supabase
+      .from('variants')
+      .insert({
+        product_id: createdProductId,
+        sku: parsed.sku,
+        option1: parsed.option1 || null,
+        option2: parsed.option2 || null,
+        option3: parsed.option3 || null,
+      })
+      .select('id')
+      .single()
+
+    if (variantError || !variant) {
+      throw new Error(variantError?.message || 'Failed to create variant')
+    }
+
+    const { error: priceError } = await supabase
+      .from('prices')
+      .insert({
+        variant_id: variant.id,
+        currency: 'USD',
+        amount_cents: toCents(parsed.price),
+        compare_at_cents: compareAtCents,
+      })
+
+    if (priceError) {
+      throw new Error(`Failed to create price: ${priceError.message}`)
+    }
+
+    const { error: inventoryError } = await supabase
+      .from('inventory')
+      .insert({
+        variant_id: variant.id,
+        quantity: parsed.quantity,
+        low_stock_threshold: parsed.lowStockThreshold,
+      })
+
+    if (inventoryError) {
+      throw new Error(`Failed to create inventory: ${inventoryError.message}`)
+    }
+
+    return NextResponse.json({ success: true, productId: createdProductId }, { status: 201 })
+  } catch (error) {
+    if (createdProductId) {
+      try {
+        const supabase = await createClient()
+        await supabase.from('products').delete().eq('id', createdProductId)
+      } catch {
+        // Best-effort cleanup to avoid partially created products.
+      }
+    }
+
+    if (error instanceof z.ZodError) {
+      return NextResponse.json(
+        { error: error.issues[0]?.message || 'Invalid product payload' },
+        { status: 400 }
+      )
+    }
+
+    if (error instanceof Error && error.message === 'Admin access required') {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'Internal server error' },
+      { status: 500 }
+    )
+  }
+}
+
