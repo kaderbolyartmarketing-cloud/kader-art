@@ -3,7 +3,29 @@ import { parse } from 'csv-parse/sync'
 import { z } from 'zod'
 import { createClient } from '../../../../../lib/supabase/server'
 import { requireAdmin } from '../../../../../lib/auth/admin'
+import {
+  transformSquarespaceRows,
+  type NormalizedImportRow,
+  type SquarespaceRow,
+} from '../../../../../lib/migration/squarespace'
 import { csvRowSchema, type ImportResult } from '../../../../../lib/validation/csv'
+import { resolveCsvRowCategoryIds } from '../../../../../lib/validation/resolve-csv-categories'
+
+/** Squarespace “Products” export columns; normalized rows use inventory_quantity, product_slug, etc. */
+function isSquarespaceProductExport(rows: Record<string, unknown>[]): boolean {
+  if (rows.length === 0) return false
+  return Object.prototype.hasOwnProperty.call(rows[0], 'Product URL')
+}
+
+function normalizedImportRowsToParseRecords(rows: NormalizedImportRow[]): Record<string, string>[] {
+  return rows.map((r) => {
+    const out: Record<string, string> = {}
+    for (const [k, v] of Object.entries(r)) {
+      out[k] = v === undefined || v === null ? '' : String(v)
+    }
+    return out
+  })
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -32,7 +54,11 @@ export async function POST(request: NextRequest) {
       columns: true,
       skip_empty_lines: true,
       trim: true,
-    })
+    }) as Record<string, string>[]
+
+    const rowsForImport: Record<string, string>[] = isSquarespaceProductExport(records)
+      ? normalizedImportRowsToParseRecords(transformSquarespaceRows(records as SquarespaceRow[]))
+      : records
 
     const supabase = await createClient()
     const result: ImportResult = {
@@ -43,9 +69,9 @@ export async function POST(request: NextRequest) {
       errors: []
     }
 
-    // Process each row
-    for (let i = 0; i < records.length; i++) {
-      const row = records[i]
+    // Process each row (Squarespace exports are transformed so Stock → inventory_quantity, etc.)
+    for (let i = 0; i < rowsForImport.length; i++) {
+      const row = rowsForImport[i]
       result.processed++
 
       try {
@@ -115,63 +141,40 @@ export async function POST(request: NextRequest) {
           result.created++
         }
 
-        // Handle categories
-        if (validatedRow.category_slugs.length > 0) {
-          // First, remove existing categories
-          await supabase
-            .from('product_categories')
-            .delete()
-            .eq('product_id', productId)
+        // Handle categories (flat category_slugs and/or top_category_slug + subcategory_slug)
+        const hasCategoryInput =
+          validatedRow.top_category_slug.length > 0 ||
+          validatedRow.subcategory_slug.length > 0 ||
+          validatedRow.category_slugs.length > 0
 
-          // Get or create categories
-          const categoryIds: string[] = []
-          for (const categorySlug of validatedRow.category_slugs) {
-            const { data: existingCategory } = await supabase
-              .from('categories')
-              .select('id')
-              .eq('slug', categorySlug)
-              .single()
+        if (hasCategoryInput) {
+          const { categoryIds, error: categoryResolveError } = await resolveCsvRowCategoryIds(
+            supabase,
+            validatedRow
+          )
 
-            if (existingCategory) {
-              categoryIds.push(existingCategory.id)
-            } else {
-              // Create new category
-              const { data: newCategory, error: categoryError } = await supabase
-                .from('categories')
-                .insert({
-                  slug: categorySlug,
-                  name: categorySlug.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
-                })
-                .select('id')
-                .single()
-
-              if (categoryError) {
-                result.errors.push({
-                  row: i + 2,
-                  message: `Failed to create category ${categorySlug}: ${categoryError.message}`
-                })
-                continue
-              }
-
-              categoryIds.push(newCategory.id)
-            }
+          if (categoryResolveError) {
+            result.errors.push({
+              row: i + 2,
+              message: categoryResolveError,
+            })
+            continue
           }
 
-          // Link product to categories
+          await supabase.from('product_categories').delete().eq('product_id', productId)
+
           if (categoryIds.length > 0) {
-            const categoryLinks = categoryIds.map(categoryId => ({
+            const categoryLinks = categoryIds.map((categoryId) => ({
               product_id: productId,
               category_id: categoryId,
             }))
 
-            const { error: linkError } = await supabase
-              .from('product_categories')
-              .insert(categoryLinks)
+            const { error: linkError } = await supabase.from('product_categories').insert(categoryLinks)
 
             if (linkError) {
               result.errors.push({
                 row: i + 2,
-                message: `Failed to link categories: ${linkError.message}`
+                message: `Failed to link categories: ${linkError.message}`,
               })
             }
           }
@@ -338,6 +341,31 @@ export async function POST(request: NextRequest) {
             result.errors.push({
               row: i + 2,
               message: `Failed to create inventory: ${inventoryError.message}`
+            })
+          }
+        }
+
+        // Optional Prodigi fulfillment mapping (variant ↔ Prodigi SKU)
+        if (validatedRow.prodigi_sku?.trim()) {
+          const { error: prodigiMapError } = await supabase
+            .from('variant_fulfillment_mappings')
+            .upsert(
+              {
+                variant_id: variantId,
+                prodigi_sku: validatedRow.prodigi_sku.trim(),
+                shipping_method: validatedRow.prodigi_shipping_method,
+                sizing: validatedRow.prodigi_sizing,
+                attributes: validatedRow.prodigi_attributes,
+                asset_print_area: validatedRow.prodigi_print_area,
+                is_active: true,
+              },
+              { onConflict: 'variant_id' }
+            )
+
+          if (prodigiMapError) {
+            result.errors.push({
+              row: i + 2,
+              message: `Failed to save Prodigi mapping: ${prodigiMapError.message}`,
             })
           }
         }

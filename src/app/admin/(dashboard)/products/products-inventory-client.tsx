@@ -1,0 +1,392 @@
+'use client'
+
+import { useMemo, useState } from 'react'
+import Link from 'next/link'
+import Image from 'next/image'
+import { Filter, Search, ArrowUpDown, Eye, Pencil, Package } from 'lucide-react'
+
+export type AdminProductRow = {
+  id: string
+  title: string
+  slug: string
+  status: 'draft' | 'published'
+  created_at: string
+  /** Primary category for grouping / display */
+  groupKey: string
+  categoryLabel: string
+  categorySlug?: string
+  sku: string
+  priceCents: number | null
+  quantity: number
+  lowStockThreshold: number
+  imageUrl: string | null
+  imageAlt: string | null
+  viewHref: string
+}
+
+type StockFilter = 'all' | 'in_stock' | 'low' | 'out'
+type StatusFilter = 'all' | 'published' | 'draft'
+type SortKey = 'date_desc' | 'date_asc' | 'name_asc' | 'name_desc' | 'price_desc' | 'price_asc' | 'stock_asc' | 'stock_desc'
+
+function formatMoney(cents: number | null): string {
+  if (cents == null) return '—'
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100)
+}
+
+function formatDate(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' }).format(new Date(iso))
+  } catch {
+    return iso
+  }
+}
+
+function stockState(row: AdminProductRow): 'out' | 'low' | 'ok' {
+  if (row.quantity <= 0) return 'out'
+  if (row.quantity <= row.lowStockThreshold) return 'low'
+  return 'ok'
+}
+
+function stockBarPercent(row: AdminProductRow): number {
+  if (row.quantity <= 0) return 0
+  const cap = Math.max(row.quantity, row.lowStockThreshold * 2, 10)
+  return Math.min(100, Math.round((row.quantity / cap) * 100))
+}
+
+interface ProductsInventoryClientProps {
+  products: AdminProductRow[]
+  categoryOptions: { slug: string; name: string }[]
+  stats: {
+    total: number
+    published: number
+    draft: number
+    inStock: number
+    outOfStock: number
+    lowStock: number
+  }
+}
+
+export default function ProductsInventoryClient({
+  products,
+  categoryOptions,
+  stats,
+}: ProductsInventoryClientProps) {
+  const [search, setSearch] = useState('')
+  const [categoryFilter, setCategoryFilter] = useState<string>('all')
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
+  const [stockFilter, setStockFilter] = useState<StockFilter>('all')
+  const [sort, setSort] = useState<SortKey>('date_desc')
+  const [filtersOpen, setFiltersOpen] = useState(true)
+
+  const filteredSorted = useMemo(() => {
+    let list = [...products]
+
+    const q = search.trim().toLowerCase()
+    if (q) {
+      list = list.filter(
+        (p) =>
+          p.title.toLowerCase().includes(q) ||
+          p.sku.toLowerCase().includes(q) ||
+          p.slug.toLowerCase().includes(q)
+      )
+    }
+
+    if (categoryFilter !== 'all') {
+      list = list.filter((p) => p.groupKey === categoryFilter)
+    }
+
+    if (statusFilter !== 'all') {
+      list = list.filter((p) => p.status === statusFilter)
+    }
+
+    if (stockFilter !== 'all') {
+      list = list.filter((p) => {
+        const s = stockState(p)
+        if (stockFilter === 'out') return s === 'out'
+        if (stockFilter === 'low') return s === 'low'
+        if (stockFilter === 'in_stock') return s === 'ok'
+        return true
+      })
+    }
+
+    const cmp = (a: AdminProductRow, b: AdminProductRow) => {
+      switch (sort) {
+        case 'name_asc':
+          return a.title.localeCompare(b.title)
+        case 'name_desc':
+          return b.title.localeCompare(a.title)
+        case 'price_asc':
+          return (a.priceCents ?? 0) - (b.priceCents ?? 0)
+        case 'price_desc':
+          return (b.priceCents ?? 0) - (a.priceCents ?? 0)
+        case 'stock_asc':
+          return a.quantity - b.quantity
+        case 'stock_desc':
+          return b.quantity - a.quantity
+        case 'date_asc':
+          return new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+        case 'date_desc':
+        default:
+          return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      }
+    }
+
+    list.sort(cmp)
+    return list
+  }, [products, search, categoryFilter, statusFilter, stockFilter, sort])
+
+  const grouped = useMemo(() => {
+    const map = new Map<string, AdminProductRow[]>()
+    for (const p of filteredSorted) {
+      const key = p.groupKey
+      if (!map.has(key)) map.set(key, [])
+      map.get(key)!.push(p)
+    }
+    const keys = Array.from(map.keys()).sort((a, b) => {
+      if (a === 'Uncategorized') return 1
+      if (b === 'Uncategorized') return -1
+      return a.localeCompare(b)
+    })
+    return keys.map((k) => ({ groupKey: k, label: map.get(k)![0].categoryLabel, items: map.get(k)! }))
+  }, [filteredSorted])
+
+  if (products.length === 0) {
+    return (
+      <div className="admin-products-empty admin-products-v2-empty">
+        <Package className="admin-products-empty-icon" strokeWidth={1.5} />
+        <h3 className="admin-products-empty-title">No products</h3>
+        <p className="admin-products-empty-description">Get started by creating a new product or importing from CSV.</p>
+        <div className="admin-products-empty-actions">
+          <Link href="/admin/products/new" className="admin-button primary">
+            Add Product
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="admin-products-v2">
+      <section className="admin-products-v2-stats" aria-label="Product summary">
+        <div className="admin-products-v2-stat-card">
+          <p className="admin-products-v2-stat-label">Total products</p>
+          <p className="admin-products-v2-stat-value">{stats.total.toLocaleString()}</p>
+        </div>
+        <div className="admin-products-v2-stat-card">
+          <p className="admin-products-v2-stat-label">Published</p>
+          <p className="admin-products-v2-stat-value admin-products-v2-stat-value--accent">{stats.published.toLocaleString()}</p>
+        </div>
+        <div className="admin-products-v2-stat-card">
+          <p className="admin-products-v2-stat-label">In stock</p>
+          <p className="admin-products-v2-stat-value">{stats.inStock.toLocaleString()}</p>
+        </div>
+        <div className="admin-products-v2-stat-card">
+          <p className="admin-products-v2-stat-label">Out of stock</p>
+          <p className="admin-products-v2-stat-value admin-products-v2-stat-value--danger">{stats.outOfStock.toLocaleString()}</p>
+        </div>
+      </section>
+
+      <div className="admin-products-v2-toolbar">
+        <div className="admin-products-v2-toolbar-row">
+          <div className="admin-products-v2-search">
+            <Search className="admin-products-v2-search-icon" aria-hidden />
+            <input
+              type="search"
+              className="admin-products-v2-search-input"
+              placeholder="Search title, SKU, or slug…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label="Search products"
+            />
+          </div>
+          <button
+            type="button"
+            className="admin-products-v2-filter-toggle"
+            onClick={() => setFiltersOpen((o) => !o)}
+            aria-expanded={filtersOpen}
+          >
+            <Filter className="admin-products-v2-icon-sm" aria-hidden />
+            Filters
+          </button>
+        </div>
+
+        {filtersOpen && (
+          <div className="admin-products-v2-filters">
+            <label className="admin-products-v2-filter-field">
+              <span>Category</span>
+              <select
+                className="admin-products-v2-select"
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value)}
+              >
+                <option value="all">All categories</option>
+                {categoryOptions.map((c) => (
+                  <option key={c.slug} value={c.slug}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="admin-products-v2-filter-field">
+              <span>Status</span>
+              <select
+                className="admin-products-v2-select"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+              >
+                <option value="all">All statuses</option>
+                <option value="published">Published</option>
+                <option value="draft">Draft</option>
+              </select>
+            </label>
+            <label className="admin-products-v2-filter-field">
+              <span>Stock</span>
+              <select
+                className="admin-products-v2-select"
+                value={stockFilter}
+                onChange={(e) => setStockFilter(e.target.value as StockFilter)}
+              >
+                <option value="all">All stock levels</option>
+                <option value="in_stock">In stock</option>
+                <option value="low">Low stock</option>
+                <option value="out">Out of stock</option>
+              </select>
+            </label>
+            <label className="admin-products-v2-filter-field">
+              <span>Sort</span>
+              <select className="admin-products-v2-select" value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
+                <option value="date_desc">Newest first</option>
+                <option value="date_asc">Oldest first</option>
+                <option value="name_asc">Name A–Z</option>
+                <option value="name_desc">Name Z–A</option>
+                <option value="price_desc">Price high–low</option>
+                <option value="price_asc">Price low–high</option>
+                <option value="stock_asc">Stock low–high</option>
+                <option value="stock_desc">Stock high–low</option>
+              </select>
+            </label>
+          </div>
+        )}
+
+        <p className="admin-products-v2-results-meta">
+          <ArrowUpDown className="admin-products-v2-icon-sm" aria-hidden />
+          Showing <strong>{filteredSorted.length}</strong> of {products.length} products
+        </p>
+      </div>
+
+      {filteredSorted.length === 0 ? (
+        <p className="admin-products-v2-no-match" role="status">
+          No products match your filters. Try clearing search or setting filters to &quot;All&quot;.
+        </p>
+      ) : (
+      <div className="admin-products-v2-table-wrap">
+        <table className="admin-products-v2-table">
+          <thead>
+            <tr>
+              <th className="admin-products-v2-th-product">Product</th>
+              <th>SKU</th>
+              <th>Added</th>
+              <th>Stock</th>
+              <th>Status</th>
+              <th>Price</th>
+              <th className="admin-products-v2-th-actions">Actions</th>
+            </tr>
+          </thead>
+          {grouped.map(({ groupKey, label, items }) => (
+            <tbody key={groupKey} className="admin-products-v2-tbody-group">
+              <tr className="admin-products-v2-category-row">
+                <td colSpan={7}>
+                  <span className="admin-products-v2-category-pill">{label}</span>
+                  <span className="admin-products-v2-category-count">{items.length} item{items.length === 1 ? '' : 's'}</span>
+                </td>
+              </tr>
+              {items.map((product) => {
+                const st = stockState(product)
+                const barPct = stockBarPercent(product)
+                return (
+                  <tr key={product.id} className="admin-products-v2-row">
+                    <td>
+                      <div className="admin-products-v2-product-cell">
+                        <div className="admin-products-v2-thumb">
+                          {product.imageUrl ? (
+                            <Image
+                              src={product.imageUrl}
+                              alt={product.imageAlt || product.title}
+                              width={48}
+                              height={48}
+                              className="admin-products-v2-thumb-img"
+                            />
+                          ) : (
+                            <div className="admin-products-v2-thumb-placeholder" aria-hidden>
+                              <Package strokeWidth={1.25} />
+                            </div>
+                          )}
+                        </div>
+                        <div>
+                          <div className="admin-products-v2-product-title">{product.title}</div>
+                          <div className="admin-products-v2-product-sub">{product.categoryLabel}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <code className="admin-products-v2-mono">{product.sku || '—'}</code>
+                    </td>
+                    <td className="admin-products-v2-nowrap">{formatDate(product.created_at)}</td>
+                    <td>
+                      <div className="admin-products-v2-stock">
+                        {st === 'out' && (
+                          <span className="admin-products-v2-badge admin-products-v2-badge--out">Out of stock</span>
+                        )}
+                        {st === 'low' && (
+                          <span className="admin-products-v2-badge admin-products-v2-badge--low">Low stock</span>
+                        )}
+                        {st === 'ok' && <span className="admin-products-v2-badge admin-products-v2-badge--ok">In stock</span>}
+                        <div className="admin-products-v2-stock-bar-wrap" aria-hidden>
+                          <div
+                            className={`admin-products-v2-stock-bar admin-products-v2-stock-bar--${st}`}
+                            style={{ width: `${barPct}%` }}
+                          />
+                        </div>
+                        <span className="admin-products-v2-stock-num">
+                          {product.quantity} unit{product.quantity === 1 ? '' : 's'}
+                          {st === 'low' ? ` (≤ ${product.lowStockThreshold} threshold)` : ''}
+                        </span>
+                      </div>
+                    </td>
+                    <td>
+                      <span
+                        className={`admin-products-v2-status-pill ${
+                          product.status === 'published' ? 'admin-products-v2-status-pill--live' : ''
+                        }`}
+                      >
+                        {product.status === 'published' ? 'Published' : 'Draft'}
+                      </span>
+                    </td>
+                    <td className="admin-products-v2-price">{formatMoney(product.priceCents)}</td>
+                    <td>
+                      <div className="admin-products-v2-actions">
+                        <Link
+                          href={product.viewHref}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="admin-products-v2-icon-btn"
+                          title="View on storefront"
+                        >
+                          <Eye size={18} />
+                        </Link>
+                        <Link href={`/admin/products/${product.id}/edit`} className="admin-products-v2-icon-btn" title="Edit">
+                          <Pencil size={18} />
+                        </Link>
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          ))}
+        </table>
+      </div>
+      )}
+    </div>
+  )
+}

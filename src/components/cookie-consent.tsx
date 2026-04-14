@@ -16,6 +16,7 @@ declare global {
       trackPurchase: (orderData?: Record<string, unknown>) => void
       trackFormSubmit: (formData?: Record<string, unknown>) => void
       trackButtonClick: (buttonData?: Record<string, unknown>) => void
+      trackScrollDepth?: (depthPercent: number, pathOverride?: string) => void
     }
   }
 }

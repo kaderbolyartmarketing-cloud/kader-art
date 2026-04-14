@@ -1,6 +1,8 @@
 import { createClient } from '../../../../../lib/supabase/server'
 import { requireAdmin } from '../../../../../lib/auth/admin'
-import NewProductForm from '@/app/admin/(dashboard)/products/new/product-form'
+import { normalizeCategoryOptions } from '@/lib/admin/product-category-options'
+import { fetchCategoryLookupRows } from '../../../../../lib/supabase/category-lookup'
+import ProductForm from '@/app/admin/(dashboard)/products/new/product-form'
 
 // Force dynamic rendering - admin pages require authentication
 export const dynamic = 'force-dynamic'
@@ -9,13 +11,8 @@ export default async function NewProductPage() {
   await requireAdmin()
   const supabase = await createClient()
 
-  const { data: categories } = await supabase
-    .from('categories')
-    .select('id, name, slug')
-    .order('name', { ascending: true })
+  const lookupRows = await fetchCategoryLookupRows(supabase)
 
-  return (
-    <NewProductForm categories={categories || []} />
-  )
+  return <ProductForm categories={normalizeCategoryOptions(lookupRows)} />
 }
 

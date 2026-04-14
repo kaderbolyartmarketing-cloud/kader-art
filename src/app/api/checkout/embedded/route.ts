@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { SQUARE_CONFIG } from '../../../../lib/square/checkout';
 import { createClient } from '../../../../lib/supabase/server';
+import { submitProdigiFulfillment } from '../../../../lib/prodigi/fulfillment';
+import type { DeliverySnapshot } from '../../../../lib/prodigi/mapper';
+import {
+  getShippingCentsForCountry,
+  normalizeCountryCode,
+  subtotalCentsFromCartItems,
+} from '../../../../lib/checkout/shipping';
 
 /**
  * Embedded Checkout API
@@ -45,20 +52,67 @@ export async function POST(request: NextRequest) {
       ? 'https://connect.squareup.com'
       : 'https://connect.squareupsandbox.com';
 
+    const baseDelivery =
+      deliveryDetails && typeof deliveryDetails === 'object' && deliveryDetails !== null
+        ? (deliveryDetails as Record<string, unknown>)
+        : {};
+
+    const countryCode = normalizeCountryCode(
+      typeof baseDelivery.countryCode === 'string' ? baseDelivery.countryCode : undefined
+    );
+
+    const subtotalCents = subtotalCentsFromCartItems(
+      cartItems as Array<{ price: number; quantity: number }>
+    );
+    const shippingCents = getShippingCentsForCountry(countryCode);
+    const expectedTotalCents = subtotalCents + shippingCents;
+
+    const enrichedDelivery: DeliverySnapshot =
+      Object.keys(baseDelivery).length > 0
+        ? ({ ...baseDelivery, countryCode } as DeliverySnapshot)
+        : { countryCode };
+
+    if (typeof totalAmount !== 'number' || !Number.isFinite(totalAmount)) {
+      return NextResponse.json({ error: 'Invalid order total' }, { status: 400 });
+    }
+    if (Math.abs(totalAmount - expectedTotalCents) > 1) {
+      return NextResponse.json(
+        { error: 'Order total does not match. Please refresh the checkout page and try again.' },
+        { status: 400 }
+      );
+    }
+
+    const productLineItems = cartItems.map((item: { name: string; quantity: number; price: number }) => ({
+      name: item.name,
+      quantity: item.quantity.toString(),
+      base_price_money: {
+        amount: Math.round(item.price * 100),
+        currency: 'USD' as const,
+      },
+    }));
+
+    const line_items =
+      shippingCents > 0
+        ? [
+            ...productLineItems,
+            {
+              name: 'Shipping',
+              quantity: '1',
+              base_price_money: {
+                amount: shippingCents,
+                currency: 'USD' as const,
+              },
+            },
+          ]
+        : productLineItems;
+
     // Create order first
     const orderRequest = {
       idempotency_key: `order-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
       order: {
         location_id: SQUARE_CONFIG.locationId,
-        line_items: cartItems.map((item: { name: string; quantity: number; price: number }) => ({
-          name: item.name,
-          quantity: item.quantity.toString(),
-          base_price_money: {
-            amount: Math.round(item.price * 100), // Convert to cents
-            currency: 'USD'
-          }
-        }))
-      }
+        line_items,
+      },
     };
 
     const orderResponse = await fetch(`${baseUrl}/v2/orders`, {
@@ -83,13 +137,9 @@ export async function POST(request: NextRequest) {
       throw new Error('Order ID not returned from Square');
     }
 
-    const normalizedDeliveryDetails =
-      deliveryDetails && typeof deliveryDetails === 'object' ? deliveryDetails : null;
     const normalizedPhone =
-      normalizedDeliveryDetails &&
-      typeof normalizedDeliveryDetails.phone === 'string' &&
-      normalizedDeliveryDetails.phone.trim()
-        ? normalizedDeliveryDetails.phone.trim()
+      typeof enrichedDelivery.phone === 'string' && enrichedDelivery.phone.trim()
+        ? enrichedDelivery.phone.trim()
         : null;
 
     const { error: insertOrderError } = await supabase
@@ -102,12 +152,12 @@ export async function POST(request: NextRequest) {
         customer_name:
           typeof customerName === 'string' && customerName.trim() ? customerName.trim() : null,
         customer_phone: normalizedPhone,
-        delivery_details: normalizedDeliveryDetails,
+        delivery_details: enrichedDelivery,
         cart_items: cartItems,
-        subtotal_amount: totalAmount / 100,
+        subtotal_amount: subtotalCents / 100,
         tax_amount: 0,
-        shipping_amount: 0,
-        total_amount: totalAmount / 100,
+        shipping_amount: shippingCents / 100,
+        total_amount: expectedTotalCents / 100,
         currency: 'USD',
         source: 'embedded_checkout',
       });
@@ -127,7 +177,7 @@ export async function POST(request: NextRequest) {
       idempotency_key: `payment-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
       source_id: sourceId,
       amount_money: {
-        amount: totalAmount,
+        amount: expectedTotalCents,
         currency: 'USD'
       },
       order_id: orderId
@@ -183,6 +233,17 @@ export async function POST(request: NextRequest) {
         paid_at: new Date().toISOString(),
       })
       .eq('square_order_id', orderId);
+
+    submitProdigiFulfillment({
+      squareOrderId: orderId,
+      cartItems,
+      customerEmail:
+        typeof customerEmail === 'string' && customerEmail.trim() ? customerEmail.trim() : null,
+      customerName:
+        typeof customerName === 'string' && customerName.trim() ? customerName.trim() : null,
+      customerPhone: normalizedPhone,
+      deliveryDetails: enrichedDelivery,
+    }).catch((err) => console.error('[Prodigi] fulfillment background error:', err));
 
     return NextResponse.json({
       success: true,

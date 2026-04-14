@@ -1,17 +1,18 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import { CheckCircle, ArrowLeft, ShoppingBag } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useCart } from '../../../lib/contexts/CartContext';
+import { trackPurchase } from '../../../components/tracking-scripts';
 
 export default function CheckoutSuccess() {
   const [isLoading, setIsLoading] = useState(true);
   const { clearCart } = useCart();
+  const marketingPurchaseFired = useRef(false);
 
   useEffect(() => {
-    // Simulate loading while Square processes the payment
     const timer = setTimeout(() => {
       setIsLoading(false);
     }, 2000);
@@ -20,13 +21,18 @@ export default function CheckoutSuccess() {
   }, []);
 
   useEffect(() => {
-    // Clear pending checkout session data after successful redirect
     if (!isLoading && typeof window !== 'undefined') {
       const orderId = sessionStorage.getItem('pending_order_id');
       const orderValue = sessionStorage.getItem('pending_order_value');
 
       if (orderId && orderValue) {
-        // Purchase analytics/order finalization are webhook-authoritative.
+        if (!marketingPurchaseFired.current) {
+          marketingPurchaseFired.current = true;
+          const value = parseFloat(orderValue);
+          if (!Number.isNaN(value)) {
+            trackPurchase(orderId, value, 'USD');
+          }
+        }
         sessionStorage.removeItem('pending_order_id');
         sessionStorage.removeItem('pending_order_value');
         sessionStorage.removeItem('pending_order_items');
@@ -42,67 +48,62 @@ export default function CheckoutSuccess() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gray-900 mx-auto mb-4"></div>
-          <p className="text-gray-600">Processing your payment...</p>
+      <div className="checkout-success-loading">
+        <div className="checkout-success-loading-inner">
+          <div className="checkout-success-spinner" aria-hidden />
+          <p className="checkout-success-loading-text">Processing your payment...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6 }}
-        className="max-w-md w-full bg-white rounded-lg shadow-lg p-8 text-center"
-      >
+    <div className="checkout-success-page">
+      <div className="checkout-success-inner">
         <motion.div
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          transition={{ delay: 0.2, type: 'spring', stiffness: 200 }}
-          className="mb-6"
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45 }}
+          className="checkout-success-card"
         >
-          <CheckCircle className="w-16 h-16 text-green-500 mx-auto" />
-        </motion.div>
-
-        <h1 className="text-2xl font-bold text-gray-900 mb-2">
-          Payment Successful!
-        </h1>
-        
-        <p className="text-gray-600 mb-6">
-          Thank you for your purchase. You will receive a confirmation email shortly with your order details.
-        </p>
-
-        <div className="space-y-3">
-          <Link
-            href="/"
-            className="inline-flex items-center justify-center w-full px-4 py-2 bg-gray-900 text-white rounded-lg hover:bg-gray-800 transition-colors"
+          <motion.div
+            initial={{ scale: 0.85, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ delay: 0.1, type: 'spring', stiffness: 260, damping: 18 }}
+            className="checkout-success-icon-wrap"
           >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Return Home
-          </Link>
-          
-          <Link
-            href="/artwork"
-            className="inline-flex items-center justify-center w-full px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
-          >
-            <ShoppingBag className="w-4 h-4 mr-2" />
-            Continue Shopping
-          </Link>
-        </div>
+            <CheckCircle className="checkout-success-icon" strokeWidth={1.75} aria-hidden />
+          </motion.div>
 
-        <div className="mt-8 pt-6 border-t border-gray-200">
-          <p className="text-sm text-gray-500">
-            Questions about your order?{' '}
-            <Link href="/contact" className="text-gray-900 hover:underline">
-              Contact us
-            </Link>
+          <h1 className="checkout-success-title">Payment Successful!</h1>
+
+          <p className="checkout-success-text">
+            Thank you for your purchase. You will receive a confirmation email shortly with your order
+            details.
           </p>
-        </div>
-      </motion.div>
+
+          <div className="checkout-success-actions">
+            <Link href="/" className="checkout-success-btn checkout-success-btn-primary">
+              <ArrowLeft className="checkout-success-btn-icon" aria-hidden />
+              Return Home
+            </Link>
+
+            <Link href="/artwork" className="checkout-success-btn checkout-success-btn-secondary">
+              <ShoppingBag className="checkout-success-btn-icon" aria-hidden />
+              Continue Shopping
+            </Link>
+          </div>
+
+          <div className="checkout-success-footer">
+            <p className="checkout-success-footer-text">
+              Questions about your order?{' '}
+              <Link href="/contact" className="checkout-success-footer-link">
+                Contact us
+              </Link>
+            </p>
+          </div>
+        </motion.div>
+      </div>
     </div>
   );
 }

@@ -2,6 +2,11 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import {
+  buildImportCsvTemplate,
+  CSV_TEMPLATE_VARIANTS,
+  type CsvTemplateVariantId,
+} from '@/lib/validation/csv-templates'
 
 interface ImportResult {
   success: boolean
@@ -20,6 +25,7 @@ export default function ImportPage() {
   const [isUploading, setIsUploading] = useState(false)
   const [result, setResult] = useState<ImportResult | null>(null)
   const [error, setError] = useState('')
+  const [templateVariant, setTemplateVariant] = useState<CsvTemplateVariantId>('standard')
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0]
@@ -67,10 +73,14 @@ export default function ImportPage() {
   }
 
   const downloadTemplate = () => {
+    const csv = buildImportCsvTemplate(templateVariant)
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
-    link.href = '/templates/products-import-template.csv'
-    link.download = 'products-import-template.csv'
+    link.href = url
+    link.download = CSV_TEMPLATE_VARIANTS[templateVariant].filename
     link.click()
+    URL.revokeObjectURL(url)
   }
 
   return (
@@ -110,6 +120,27 @@ export default function ImportPage() {
               />
             </div>
 
+            <div className="admin-import-template-row">
+              <label htmlFor="template-variant" className="admin-import-label">
+                Template
+              </label>
+              <select
+                id="template-variant"
+                value={templateVariant}
+                onChange={(e) => setTemplateVariant(e.target.value as CsvTemplateVariantId)}
+                className="admin-import-template-select"
+              >
+                {(Object.keys(CSV_TEMPLATE_VARIANTS) as CsvTemplateVariantId[]).map((id) => (
+                  <option key={id} value={id}>
+                    {CSV_TEMPLATE_VARIANTS[id].label}
+                  </option>
+                ))}
+              </select>
+              <p className="admin-import-template-hint">
+                {CSV_TEMPLATE_VARIANTS[templateVariant].description}
+              </p>
+            </div>
+
             <div className="admin-import-actions">
               <button
                 type="submit"
@@ -124,7 +155,7 @@ export default function ImportPage() {
                 onClick={downloadTemplate}
                 className="admin-import-button secondary"
               >
-                Download Template
+                Download template
               </button>
             </div>
           </form>
@@ -186,8 +217,9 @@ export default function ImportPage() {
       <div className="admin-import-instructions">
         <h4 className="admin-import-instructions-title">CSV Format Instructions</h4>
         <ul className="admin-import-instructions-list">
-          <li>• Use the provided template as a starting point</li>
-          <li>• Separate multiple categories with pipe (|) characters</li>
+          <li>• Choose a template variant, then download — Standard (category_slugs only), With top + subcategory (explicit collection path), or Full (includes Prodigi columns)</li>
+          <li>• Separate multiple categories with pipe (|) characters in category_slugs</li>
+          <li>• For hierarchical templates, set top_category_slug (e.g. paintings) and subcategory_slug (e.g. abstracts); you can leave category_slugs empty when using both</li>
           <li>• Separate multiple image URLs with pipe (|) characters</li>
           <li>• Prices should be in dollars (e.g., 25.00 for $25.00)</li>
           <li>• Product slugs must be unique and URL-friendly</li>

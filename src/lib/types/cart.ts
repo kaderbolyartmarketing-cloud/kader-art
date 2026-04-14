@@ -8,6 +8,20 @@ export interface CartItem {
   description?: string;
   size?: string;
   material?: string;
+  /** True when the line is a print/POD fulfillment item (Prodigi). */
+  isPrint?: boolean;
+  /** Store variant UUID when known (DB-backed catalog). */
+  variantId?: string;
+  /** Store product UUID when known. */
+  productId?: string;
+  /** Matches `variants.sku` for fulfillment mapping lookup. */
+  variantSku?: string;
+  /** Print configuration snapshot at add-to-cart time. */
+  frameType?: string;
+  printMaterial?: string;
+  sizeLabel?: string;
+  /** Public HTTPS URL of the print image asset (defaults to `image` at fulfillment if relative). */
+  assetUrl?: string;
 }
 
 export interface CartState {

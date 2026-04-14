@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '../../../../../../lib/supabase/server';
 import { requireAdmin } from '../../../../../../lib/auth/admin';
-import { getDateRange } from '../../../../../../lib/analytics/queries';
+import {
+  getDateRange,
+  buildVisitsSeriesForChart,
+  localDateKey,
+} from '../../../../../../lib/analytics/queries';
 
 /**
  * Admin API: Get purchase funnel analytics
@@ -17,9 +21,27 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
     
     const period = searchParams.get('period') || 'Last 30 Days';
-    const granularity = searchParams.get('granularity') || 'daily';
-    
+    const granularityParam = searchParams.get('granularity') || 'daily';
+    const granularity: 'daily' | 'weekly' | 'monthly' =
+      granularityParam === 'weekly' || granularityParam === 'monthly'
+        ? granularityParam
+        : 'daily';
+
     const dateRange = getDateRange(period);
+
+    const { data: paidOrdersInRange, error: paidOrdersError } = await supabase
+      .from('orders')
+      .select('paid_at')
+      .eq('status', 'paid')
+      .not('paid_at', 'is', null)
+      .gte('paid_at', dateRange.startDate.toISOString())
+      .lte('paid_at', dateRange.endDate.toISOString());
+
+    if (paidOrdersError) {
+      console.error('Error fetching paid orders for funnel:', paidOrdersError);
+    }
+
+    const paidOrderCount = (paidOrdersInRange || []).length;
     
     // Query all relevant events
     const { data: events, error: eventsError } = await supabase
@@ -44,13 +66,12 @@ export async function GET(request: NextRequest) {
       product_view: 0,
       add_to_cart: 0,
       checkout: 0,
-      purchase: 0
     };
     
     // Get unique sessions for visits
     const { data: sessions, error: sessionsError } = await supabase
       .from('analytics_sessions')
-      .select('id')
+      .select('id, started_at')
       .gte('started_at', dateRange.startDate.toISOString())
       .lte('started_at', dateRange.endDate.toISOString());
     
@@ -70,9 +91,6 @@ export async function GET(request: NextRequest) {
           break;
         case 'checkout':
           eventCounts.checkout++;
-          break;
-        case 'purchase':
-          eventCounts.purchase++;
           break;
       }
     });
@@ -100,91 +118,82 @@ export async function GET(request: NextRequest) {
       },
       purchased: {
         label: 'Purchased',
-        value: eventCounts.purchase,
-        percentage: eventCounts.checkout > 0
-          ? (eventCounts.purchase / eventCounts.checkout) * 100
-          : 0
-      }
+        value: paidOrderCount,
+        percentage:
+          eventCounts.checkout > 0 ? (paidOrderCount / eventCounts.checkout) * 100 : 0,
+      },
     };
     
-    // Build time series for funnel trends
-    const eventsByDate = new Map<string, {
-      visits: number;
-      product_view: number;
-      add_to_cart: number;
-      checkout: number;
-      purchase: number;
-    }>();
-    
-    // Initialize all dates
-    const current = new Date(dateRange.startDate);
-    while (current <= dateRange.endDate) {
-      const dateStr = current.toISOString().split('T')[0];
-      eventsByDate.set(dateStr, {
-        visits: 0,
-        product_view: 0,
-        add_to_cart: 0,
-        checkout: 0,
-        purchase: 0
-      });
-      current.setDate(current.getDate() + 1);
-    }
-    
-    // Count events by date
-    (events || []).forEach(event => {
-      const dateStr = event.created_at.split('T')[0];
-      const dateData = eventsByDate.get(dateStr);
-      if (dateData) {
-        switch (event.event_type) {
-          case 'product_view':
-            dateData.product_view++;
-            break;
-          case 'add_to_cart':
-            dateData.add_to_cart++;
-            break;
-          case 'checkout':
-            dateData.checkout++;
-            break;
-          case 'purchase':
-            dateData.purchase++;
-            break;
-        }
+    const visitsByDate = new Map<string, number>();
+    ;(sessions || []).forEach((session) => {
+      const dateStr = localDateKey(new Date(session.started_at));
+      visitsByDate.set(dateStr, (visitsByDate.get(dateStr) || 0) + 1);
+    });
+
+    const productViewByDate = new Map<string, number>();
+    const addToCartByDate = new Map<string, number>();
+    const checkoutByDate = new Map<string, number>();
+    (events || []).forEach((event) => {
+      const dateStr = localDateKey(new Date(event.created_at));
+      switch (event.event_type) {
+        case 'product_view':
+          productViewByDate.set(dateStr, (productViewByDate.get(dateStr) || 0) + 1);
+          break;
+        case 'add_to_cart':
+          addToCartByDate.set(dateStr, (addToCartByDate.get(dateStr) || 0) + 1);
+          break;
+        case 'checkout':
+          checkoutByDate.set(dateStr, (checkoutByDate.get(dateStr) || 0) + 1);
+          break;
       }
     });
-    
-    // Add visits to time series (simplified - use session count per day)
-    const sessionsByDate = new Map<string, number>();
-    (sessions || []).forEach(session => {
-      // Sessions don't have created_at, so we'll use a simplified approach
-      // In production, you'd track session start dates
+
+    const purchaseByDate = new Map<string, number>();
+    (paidOrdersInRange || []).forEach((row) => {
+      if (!row.paid_at) return;
+      const dateStr = localDateKey(new Date(row.paid_at));
+      purchaseByDate.set(dateStr, (purchaseByDate.get(dateStr) || 0) + 1);
     });
-    
-    // Build time series
-    const timeSeries = Array.from(eventsByDate.entries()).map(([date, data]) => ({
-      date,
-      visits: data.visits, // Will be filled from aggregates if available
-      product_view: data.product_view,
-      add_to_cart: data.add_to_cart,
-      checkout: data.checkout,
-      purchase: data.purchase
+
+    const visitsSeries = buildVisitsSeriesForChart(
+      visitsByDate,
+      dateRange.startDate,
+      dateRange.endDate,
+      granularity
+    );
+    const productViewSeries = buildVisitsSeriesForChart(
+      productViewByDate,
+      dateRange.startDate,
+      dateRange.endDate,
+      granularity
+    );
+    const addToCartSeries = buildVisitsSeriesForChart(
+      addToCartByDate,
+      dateRange.startDate,
+      dateRange.endDate,
+      granularity
+    );
+    const checkoutSeries = buildVisitsSeriesForChart(
+      checkoutByDate,
+      dateRange.startDate,
+      dateRange.endDate,
+      granularity
+    );
+    const purchaseSeries = buildVisitsSeriesForChart(
+      purchaseByDate,
+      dateRange.startDate,
+      dateRange.endDate,
+      granularity
+    );
+
+    const timeSeries = visitsSeries.map((row, i) => ({
+      date: row.date,
+      visits: row.visits,
+      product_view: productViewSeries[i]?.visits || 0,
+      add_to_cart: addToCartSeries[i]?.visits || 0,
+      checkout: checkoutSeries[i]?.visits || 0,
+      purchase: purchaseSeries[i]?.visits || 0,
     }));
-    
-    // Fill visits from aggregates if available
-    const { data: aggregates, error: aggregatesError } = await supabase
-      .from('analytics_aggregates')
-      .select('date, visits')
-      .gte('date', dateRange.startDate.toISOString().split('T')[0])
-      .lte('date', dateRange.endDate.toISOString().split('T')[0])
-      .is('hour', null);
-    
-    if (!aggregatesError && aggregates) {
-      aggregates.forEach(agg => {
-        const timeSeriesItem = timeSeries.find(ts => ts.date === agg.date);
-        if (timeSeriesItem) {
-          timeSeriesItem.visits = agg.visits || 0;
-        }
-      });
-    }
     
     return NextResponse.json({
       funnel,

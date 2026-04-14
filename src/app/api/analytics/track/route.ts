@@ -18,6 +18,15 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    const rawPath = typeof body.page_path === 'string' ? body.page_path : ''
+    const normalizedPath = rawPath.split('?')[0]
+    const isAdminPath =
+      normalizedPath === '/admin' || normalizedPath.startsWith('/admin/')
+    if (isAdminPath) {
+      // Explicitly ignore internal admin page tracking at the ingestion boundary.
+      return NextResponse.json({ success: true, ignored: 'admin_path' })
+    }
+
     // Extract data from request
     const {
       event_type,

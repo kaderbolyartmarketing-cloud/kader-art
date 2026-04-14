@@ -3,18 +3,12 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import type { CategoryOption } from '@/lib/admin/product-category-options'
+import { resolveStorefrontProductPath, type LinkedCategory } from '@/lib/storefront/product-path'
 
-interface CategoryOption {
-  id: string
-  name: string
-  slug: string
-}
+export type { CategoryOption } from '@/lib/admin/product-category-options'
 
-interface NewProductFormProps {
-  categories: CategoryOption[]
-}
-
-interface FormState {
+export interface ProductFormState {
   title: string
   slug: string
   description: string
@@ -36,7 +30,7 @@ interface FormState {
   imageAlt: string
 }
 
-const initialState: FormState = {
+const initialState: ProductFormState = {
   title: '',
   slug: '',
   description: '',
@@ -67,38 +61,83 @@ function slugify(value: string) {
     .replace(/-+/g, '-')
 }
 
-export default function NewProductForm({ categories }: NewProductFormProps) {
+export interface ProductFormProps {
+  categories: CategoryOption[]
+  mode?: 'create' | 'edit'
+  productId?: string
+  initialForm?: ProductFormState
+  initialCategoryIds?: string[]
+  variantCount?: number
+}
+
+export default function ProductForm({
+  categories,
+  mode = 'create',
+  productId,
+  initialForm,
+  initialCategoryIds,
+  variantCount = 1,
+}: ProductFormProps) {
   const router = useRouter()
-  const [form, setForm] = useState<FormState>(initialState)
-  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([])
-  const [slugTouched, setSlugTouched] = useState(false)
+  const isEdit = mode === 'edit'
+
+  const [form, setForm] = useState<ProductFormState>(() => ({
+    ...initialState,
+    ...initialForm,
+  }))
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>(initialCategoryIds ?? [])
+  const [slugTouched, setSlugTouched] = useState(isEdit)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isUploadingImage, setIsUploadingImage] = useState(false)
   const [error, setError] = useState('')
 
-  const selectedCategorySlug = useMemo(() => {
-    const firstSelectedCategory = categories.find((category) => selectedCategoryIds.includes(category.id))
-    return firstSelectedCategory?.slug || 'category-slug'
-  }, [categories, selectedCategoryIds])
+  const groupedCategories = useMemo(() => {
+    const roots = categories
+      .filter((c) => !c.parent_id)
+      .sort((a, b) => a.name.localeCompare(b.name))
+    const byParent = new Map<string, CategoryOption[]>()
+    for (const c of categories) {
+      if (!c.parent_id) continue
+      const list = byParent.get(c.parent_id) ?? []
+      list.push(c)
+      byParent.set(c.parent_id, list)
+    }
+    for (const list of byParent.values()) {
+      list.sort((a, b) => a.name.localeCompare(b.name))
+    }
+    return { roots, byParent }
+  }, [categories])
 
-  const storefrontPreview = useMemo(
-    () => `/artwork/${selectedCategorySlug}/${form.slug || 'your-product-slug'}/1`,
-    [selectedCategorySlug, form.slug]
+  /** True when the catalog includes child rows (parent_id set). Otherwise the UI shows only top-level checkboxes. */
+  const hasSubcollectionsInCatalog = useMemo(
+    () => categories.some((c) => c.parent_id),
+    [categories]
   )
+
+  const storefrontPreview = useMemo(() => {
+    const selected = categories.filter((c) => selectedCategoryIds.includes(c.id))
+    const linked: LinkedCategory[] = selected.map((c) => ({
+      id: c.id,
+      slug: c.slug,
+      name: c.name,
+      parent_id: c.parent_id,
+      parent: c.parent,
+    }))
+    return resolveStorefrontProductPath(form.slug || 'your-product-slug', linked)
+  }, [categories, selectedCategoryIds, form.slug])
 
   const handleTitleChange = (value: string) => {
     setForm((prev) => ({
       ...prev,
       title: value,
-      slug: slugTouched ? prev.slug : slugify(value),
+      slug: isEdit || slugTouched ? prev.slug : slugify(value),
     }))
   }
 
   const handleCategoryToggle = (categoryId: string) => {
-    setSelectedCategoryIds((prev) => (
-      prev.includes(categoryId)
-        ? prev.filter((id) => id !== categoryId)
-        : [...prev, categoryId]
-    ))
+    setSelectedCategoryIds((prev) =>
+      prev.includes(categoryId) ? prev.filter((id) => id !== categoryId) : [...prev, categoryId]
+    )
   }
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -110,11 +149,19 @@ export default function NewProductForm({ categories }: NewProductFormProps) {
       return
     }
 
+    if (isEdit && !productId) {
+      setError('Missing product id.')
+      return
+    }
+
     setIsSubmitting(true)
 
     try {
-      const response = await fetch('/api/admin/products/create', {
-        method: 'POST',
+      const url = isEdit ? `/api/admin/products/${productId}` : '/api/admin/products/create'
+      const method = isEdit ? 'PATCH' : 'POST'
+
+      const response = await fetch(url, {
+        method,
         headers: {
           'Content-Type': 'application/json',
         },
@@ -127,31 +174,80 @@ export default function NewProductForm({ categories }: NewProductFormProps) {
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to create product')
+        throw new Error(data.error || (isEdit ? 'Failed to update product' : 'Failed to create product'))
       }
 
       router.push('/admin/products')
       router.refresh()
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : 'Failed to create product')
+      setError(
+        submitError instanceof Error
+          ? submitError.message
+          : isEdit
+            ? 'Failed to update product'
+            : 'Failed to create product'
+      )
     } finally {
       setIsSubmitting(false)
     }
   }
 
+  const handleImageUpload = async (file: File) => {
+    if (!form.slug) {
+      setError('Set a product slug before uploading an image.')
+      return
+    }
+
+    setError('')
+    setIsUploadingImage(true)
+    try {
+      const body = new FormData()
+      body.append('file', file)
+      body.append('slug', form.slug)
+
+      const response = await fetch('/api/admin/uploads/product-image', {
+        method: 'POST',
+        body,
+      })
+      const data = await response.json()
+      if (!response.ok) {
+        throw new Error(data.error || 'Image upload failed')
+      }
+
+      setForm((prev) => ({
+        ...prev,
+        imageUrl: data.imageUrl || prev.imageUrl,
+      }))
+    } catch (uploadError) {
+      setError(uploadError instanceof Error ? uploadError.message : 'Image upload failed')
+    } finally {
+      setIsUploadingImage(false)
+    }
+  }
+
+  const headingTitle = isEdit ? 'Edit Product' : 'Add Product'
+  const headingSubtitle = isEdit
+    ? 'Update product details, pricing, and categories.'
+    : 'Create one product with pricing, inventory, and category mapping.'
+  const submitLabel = isEdit ? 'Save changes' : 'Create Product'
+  const submittingLabel = isEdit ? 'Saving...' : 'Creating...'
+
   return (
     <div className="admin-products">
       <div className="admin-products-header">
         <div className="admin-products-title-section">
-          <h1 className="admin-products-title">Add Product</h1>
-          <p className="admin-products-subtitle">
-            Create one product with pricing, inventory, and category mapping.
-          </p>
+          <h1 className="admin-products-title">{headingTitle}</h1>
+          <p className="admin-products-subtitle">{headingSubtitle}</p>
         </div>
         <div className="admin-products-actions">
           <Link href="/admin/products" className="admin-button secondary">
             Cancel
           </Link>
+          {isEdit && form.slug ? (
+            <Link href={storefrontPreview} target="_blank" rel="noreferrer" className="admin-button secondary">
+              View on storefront
+            </Link>
+          ) : null}
         </div>
       </div>
 
@@ -159,12 +255,21 @@ export default function NewProductForm({ categories }: NewProductFormProps) {
         <form onSubmit={handleSubmit} className="admin-new-product-form">
           {error && <p className="admin-new-product-error">{error}</p>}
 
+          {isEdit && variantCount > 1 ? (
+            <p className="form-help admin-new-product-variant-note">
+              This product has {variantCount} variants in the database. This form edits the first variant (oldest by
+              creation date), which matches the SKU and price shown on the admin product list.
+            </p>
+          ) : null}
+
           <div className="admin-new-product-grid">
             <section className="admin-new-product-section">
               <h2 className="admin-new-product-section-title">Product Details</h2>
 
               <div className="form-group">
-                <label htmlFor="title" className="form-label">Title *</label>
+                <label htmlFor="title" className="form-label">
+                  Title *
+                </label>
                 <input
                   id="title"
                   className="form-input"
@@ -176,7 +281,9 @@ export default function NewProductForm({ categories }: NewProductFormProps) {
               </div>
 
               <div className="form-group">
-                <label htmlFor="slug" className="form-label">Slug *</label>
+                <label htmlFor="slug" className="form-label">
+                  Slug *
+                </label>
                 <input
                   id="slug"
                   className="form-input"
@@ -188,11 +295,15 @@ export default function NewProductForm({ categories }: NewProductFormProps) {
                   placeholder="golden-horizon"
                   required
                 />
-                <p className="form-help">URL preview: <code>{storefrontPreview}</code></p>
+                <p className="form-help">
+                  URL preview: <code>{storefrontPreview}</code>
+                </p>
               </div>
 
               <div className="form-group">
-                <label htmlFor="description" className="form-label">Description</label>
+                <label htmlFor="description" className="form-label">
+                  Description
+                </label>
                 <textarea
                   id="description"
                   className="form-textarea"
@@ -205,12 +316,16 @@ export default function NewProductForm({ categories }: NewProductFormProps) {
 
               <div className="admin-new-product-fields-2">
                 <div className="form-group">
-                  <label htmlFor="status" className="form-label">Status *</label>
+                  <label htmlFor="status" className="form-label">
+                    Status *
+                  </label>
                   <select
                     id="status"
                     className="form-input"
                     value={form.status}
-                    onChange={(e) => setForm((prev) => ({ ...prev, status: e.target.value as 'draft' | 'published' }))}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, status: e.target.value as 'draft' | 'published' }))
+                    }
                   >
                     <option value="draft">Draft</option>
                     <option value="published">Published</option>
@@ -218,7 +333,9 @@ export default function NewProductForm({ categories }: NewProductFormProps) {
                 </div>
 
                 <div className="form-group">
-                  <label htmlFor="brand" className="form-label">Brand</label>
+                  <label htmlFor="brand" className="form-label">
+                    Brand
+                  </label>
                   <input
                     id="brand"
                     className="form-input"
@@ -231,17 +348,21 @@ export default function NewProductForm({ categories }: NewProductFormProps) {
 
               <div className="admin-new-product-fields-3">
                 <div className="form-group">
-                  <label htmlFor="dimensions" className="form-label">Dimensions</label>
+                  <label htmlFor="dimensions" className="form-label">
+                    Dimensions
+                  </label>
                   <input
                     id="dimensions"
                     className="form-input"
                     value={form.dimensions}
                     onChange={(e) => setForm((prev) => ({ ...prev, dimensions: e.target.value }))}
-                    placeholder='e.g., 24 x 36 inches'
+                    placeholder="e.g., 24 x 36 inches"
                   />
                 </div>
                 <div className="form-group">
-                  <label htmlFor="medium" className="form-label">Medium</label>
+                  <label htmlFor="medium" className="form-label">
+                    Medium
+                  </label>
                   <input
                     id="medium"
                     className="form-input"
@@ -251,7 +372,9 @@ export default function NewProductForm({ categories }: NewProductFormProps) {
                   />
                 </div>
                 <div className="form-group">
-                  <label htmlFor="year" className="form-label">Year</label>
+                  <label htmlFor="year" className="form-label">
+                    Year
+                  </label>
                   <input
                     id="year"
                     className="form-input"
@@ -278,7 +401,9 @@ export default function NewProductForm({ categories }: NewProductFormProps) {
               <h2 className="admin-new-product-section-title">Variant, Pricing, Inventory</h2>
 
               <div className="form-group">
-                <label htmlFor="sku" className="form-label">SKU *</label>
+                <label htmlFor="sku" className="form-label">
+                  SKU *
+                </label>
                 <input
                   id="sku"
                   className="form-input"
@@ -291,7 +416,9 @@ export default function NewProductForm({ categories }: NewProductFormProps) {
 
               <div className="admin-new-product-fields-3">
                 <div className="form-group">
-                  <label htmlFor="option1" className="form-label">Option 1</label>
+                  <label htmlFor="option1" className="form-label">
+                    Option 1
+                  </label>
                   <input
                     id="option1"
                     className="form-input"
@@ -301,7 +428,9 @@ export default function NewProductForm({ categories }: NewProductFormProps) {
                   />
                 </div>
                 <div className="form-group">
-                  <label htmlFor="option2" className="form-label">Option 2</label>
+                  <label htmlFor="option2" className="form-label">
+                    Option 2
+                  </label>
                   <input
                     id="option2"
                     className="form-input"
@@ -311,7 +440,9 @@ export default function NewProductForm({ categories }: NewProductFormProps) {
                   />
                 </div>
                 <div className="form-group">
-                  <label htmlFor="option3" className="form-label">Option 3</label>
+                  <label htmlFor="option3" className="form-label">
+                    Option 3
+                  </label>
                   <input
                     id="option3"
                     className="form-input"
@@ -324,7 +455,9 @@ export default function NewProductForm({ categories }: NewProductFormProps) {
 
               <div className="admin-new-product-fields-2">
                 <div className="form-group">
-                  <label htmlFor="price" className="form-label">Price (USD) *</label>
+                  <label htmlFor="price" className="form-label">
+                    Price (USD) *
+                  </label>
                   <input
                     id="price"
                     type="number"
@@ -338,7 +471,9 @@ export default function NewProductForm({ categories }: NewProductFormProps) {
                   />
                 </div>
                 <div className="form-group">
-                  <label htmlFor="compareAtPrice" className="form-label">Compare At Price (USD)</label>
+                  <label htmlFor="compareAtPrice" className="form-label">
+                    Compare At Price (USD)
+                  </label>
                   <input
                     id="compareAtPrice"
                     type="number"
@@ -354,7 +489,9 @@ export default function NewProductForm({ categories }: NewProductFormProps) {
 
               <div className="admin-new-product-fields-2">
                 <div className="form-group">
-                  <label htmlFor="quantity" className="form-label">Inventory Quantity *</label>
+                  <label htmlFor="quantity" className="form-label">
+                    Inventory Quantity *
+                  </label>
                   <input
                     id="quantity"
                     type="number"
@@ -366,7 +503,9 @@ export default function NewProductForm({ categories }: NewProductFormProps) {
                   />
                 </div>
                 <div className="form-group">
-                  <label htmlFor="lowStockThreshold" className="form-label">Low Stock Threshold</label>
+                  <label htmlFor="lowStockThreshold" className="form-label">
+                    Low Stock Threshold
+                  </label>
                   <input
                     id="lowStockThreshold"
                     type="number"
@@ -385,27 +524,72 @@ export default function NewProductForm({ categories }: NewProductFormProps) {
 
             <div className="form-group">
               <label className="form-label">Categories *</label>
+              {categories.length > 0 && !hasSubcollectionsInCatalog ? (
+                <p className="form-help" style={{ marginBottom: 10 }}>
+                  Sub-collections (grouped under Paintings, Prints, Textiles) are not in your database yet, so only
+                  top-level categories are listed. Apply{' '}
+                  <code>015_category_hierarchy.sql</code> from your repo in the Supabase SQL editor (or add child rows
+                  with <code>parent_id</code> pointing at a top-level category), then refresh this page.
+                </p>
+              ) : null}
               {categories.length === 0 ? (
-                <p className="form-help">No categories found. Create a category first to match storefront URL structure.</p>
+                <p className="form-help">
+                  No categories found. Create a category first to match storefront URL structure.
+                </p>
               ) : (
                 <div className="admin-new-product-categories">
-                  {categories.map((category) => (
-                    <label key={category.id} className="admin-new-product-checkbox">
-                      <input
-                        type="checkbox"
-                        checked={selectedCategoryIds.includes(category.id)}
-                        onChange={() => handleCategoryToggle(category.id)}
-                      />
-                      <span>{category.name}</span>
-                    </label>
-                  ))}
+                  {groupedCategories.roots.map((root) => {
+                    const kids = groupedCategories.byParent.get(root.id) ?? []
+                    if (kids.length === 0) {
+                      return (
+                        <label key={root.id} className="admin-new-product-checkbox">
+                          <input
+                            type="checkbox"
+                            checked={selectedCategoryIds.includes(root.id)}
+                            onChange={() => handleCategoryToggle(root.id)}
+                          />
+                          <span>{root.name}</span>
+                        </label>
+                      )
+                    }
+                    return (
+                      <div key={root.id} className="admin-new-product-category-group">
+                        <p className="admin-new-product-category-group-title">{root.name}</p>
+                        <label className="admin-new-product-checkbox admin-new-product-checkbox-sub">
+                          <input
+                            type="checkbox"
+                            checked={selectedCategoryIds.includes(root.id)}
+                            onChange={() => handleCategoryToggle(root.id)}
+                          />
+                          <span>
+                            All {root.name.toLowerCase()}{' '}
+                            <span className="admin-new-product-category-hint">(2-part URL, no sub-collection)</span>
+                          </span>
+                        </label>
+                        {kids.map((child) => (
+                          <label key={child.id} className="admin-new-product-checkbox admin-new-product-checkbox-sub">
+                            <input
+                              type="checkbox"
+                              checked={selectedCategoryIds.includes(child.id)}
+                              onChange={() => handleCategoryToggle(child.id)}
+                            />
+                            <span>
+                              {child.parent ? `${child.parent.name} › ${child.name}` : child.name}
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                    )
+                  })}
                 </div>
               )}
             </div>
 
             <div className="admin-new-product-fields-2">
               <div className="form-group">
-                <label htmlFor="imageUrl" className="form-label">Primary Image URL</label>
+                <label htmlFor="imageUrl" className="form-label">
+                  Primary Image URL
+                </label>
                 <input
                   id="imageUrl"
                   className="form-input"
@@ -413,9 +597,25 @@ export default function NewProductForm({ categories }: NewProductFormProps) {
                   onChange={(e) => setForm((prev) => ({ ...prev, imageUrl: e.target.value }))}
                   placeholder="https://..."
                 />
+                <p className="form-help">Paste an external URL or upload a file below.</p>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="form-input"
+                  onChange={(e) => {
+                    const selectedFile = e.target.files?.[0]
+                    if (selectedFile) {
+                      void handleImageUpload(selectedFile)
+                    }
+                  }}
+                  disabled={isUploadingImage}
+                />
+                {isUploadingImage && <p className="form-help">Uploading image...</p>}
               </div>
               <div className="form-group">
-                <label htmlFor="imageAlt" className="form-label">Image Alt Text</label>
+                <label htmlFor="imageAlt" className="form-label">
+                  Image Alt Text
+                </label>
                 <input
                   id="imageAlt"
                   className="form-input"
@@ -431,8 +631,12 @@ export default function NewProductForm({ categories }: NewProductFormProps) {
             <Link href="/admin/products" className="admin-button secondary">
               Cancel
             </Link>
-            <button type="submit" className="admin-button primary" disabled={isSubmitting || selectedCategoryIds.length === 0}>
-              {isSubmitting ? 'Creating...' : 'Create Product'}
+            <button
+              type="submit"
+              className="admin-button primary"
+              disabled={isSubmitting || selectedCategoryIds.length === 0}
+            >
+              {isSubmitting ? submittingLabel : submitLabel}
             </button>
           </div>
         </form>
@@ -440,4 +644,3 @@ export default function NewProductForm({ categories }: NewProductFormProps) {
     </div>
   )
 }
-

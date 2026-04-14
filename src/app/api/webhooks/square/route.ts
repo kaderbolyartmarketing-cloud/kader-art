@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '../../../../lib/supabase/server';
 import { sendSalesConfirmationEmail } from '../../../../lib/resend/email';
+import { submitProdigiFulfillment } from '../../../../lib/prodigi/fulfillment';
 import crypto from 'crypto';
 
 /**
@@ -94,30 +95,35 @@ export async function POST(request: NextRequest) {
         const orderId = payment.order_id;
         
         if (orderId) {
-          // Update analytics: Mark checkout as completed purchase
-          // This helps calculate true abandonment rate
+          const orderValue = payment.amount_money?.amount ? payment.amount_money.amount / 100 : 0;
+          const orderCurrency = payment.amount_money?.currency || 'USD';
+
+          const checkoutCompletionPatch = {
+            order_id: orderId,
+            order_value: orderValue,
+            order_currency: orderCurrency,
+            event_properties: {
+              square_payment_id: payment.id,
+              payment_status: 'completed',
+              completed_at: new Date().toISOString(),
+              source: 'square_webhook_payment_completed',
+            },
+          };
+
+          // Mark checkout rows for this order (top-level order_id or JSON path for older rows)
           await supabase
             .from('analytics_events')
-            .update({
-              event_data: {
-                ...payment,
-                payment_status: 'completed',
-                completed_at: new Date().toISOString()
-              }
-            })
+            .update(checkoutCompletionPatch)
             .eq('event_type', 'checkout')
-            .eq('event_data->>order_id', orderId);
+            .or(`order_id.eq.${orderId},event_properties->>order_id.eq.${orderId}`);
 
           // Also create a purchase event if it doesn't exist
           const { data: existingPurchase } = await supabase
             .from('analytics_events')
             .select('id')
             .eq('event_type', 'purchase')
-            .eq('event_data->>order_id', orderId)
-            .single();
-
-          const orderValue = payment.amount_money?.amount ? payment.amount_money.amount / 100 : 0;
-          const orderCurrency = payment.amount_money?.currency || 'USD';
+            .eq('order_id', orderId)
+            .maybeSingle();
 
           // Canonical order finalization (idempotent by square_order_id)
           const customerEmail = payment.buyer_email_address || undefined;
@@ -144,21 +150,26 @@ export async function POST(request: NextRequest) {
             console.error('Error upserting canonical order:', upsertOrderError);
           }
 
+          submitProdigiFulfillment({
+            squareOrderId: orderId,
+            customerEmail: customerEmail || null,
+          }).catch((err) => console.error('[Prodigi] fulfillment (webhook) error:', err));
+
           if (!existingPurchase) {
-            // Create purchase event from webhook
+            // Create purchase event from webhook (same columns as /api/analytics/track + admin sales API)
             await supabase.from('analytics_events').insert({
               event_type: 'purchase',
-              event_data: {
-                order_id: orderId,
-                order_value: orderValue,
-                order_currency: orderCurrency,
+              order_id: orderId,
+              order_value: orderValue,
+              order_currency: orderCurrency,
+              event_properties: {
                 payment_id: payment.id,
                 payment_status: 'completed',
                 completed_at: new Date().toISOString(),
-                source: 'square_webhook'
+                source: 'square_webhook',
               },
               page_path: '/checkout/success',
-              page_title: 'Checkout Success'
+              page_title: 'Checkout Success',
             });
           }
 
@@ -279,13 +290,14 @@ export async function POST(request: NextRequest) {
         await supabase
           .from('analytics_events')
           .update({
-            event_data: {
+            event_properties: {
               order_status: 'completed',
-              completed_at: new Date().toISOString()
-            }
+              completed_at: new Date().toISOString(),
+              source: 'square_webhook_order_updated',
+            },
           })
           .eq('event_type', 'checkout')
-          .eq('event_data->>order_id', orderId);
+          .or(`order_id.eq.${orderId},event_properties->>order_id.eq.${orderId}`);
       }
     }
 

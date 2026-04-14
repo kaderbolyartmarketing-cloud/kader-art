@@ -1,6 +1,7 @@
 'use client';
 
 import { motion, AnimatePresence } from 'framer-motion';
+import { trackFormConversion } from '../lib/analytics/client-conversions';
 
 interface NewsletterPopupProps {
   isOpen: boolean;
@@ -34,6 +35,8 @@ export default function NewsletterPopup({
     const lastName = formData.get('lastName') as string;
     const email = formData.get('email') as string;
     
+    trackFormConversion('newsletter_popup', { page_path: typeof window !== 'undefined' ? window.location.pathname : undefined });
+
     if (onSubmit) {
       onSubmit({ firstName, lastName, email });
     } else {

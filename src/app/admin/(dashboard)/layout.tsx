@@ -1,8 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
+import { createClient } from '../../../lib/supabase/client'
 import { 
   LayoutDashboard, 
   Package, 
@@ -39,6 +40,20 @@ interface NavItem {
   subItems?: SubNavItem[]
 }
 
+type AdminProfile = {
+  displayName: string
+  email: string
+  initials: string
+}
+
+function initialsFromName(name: string): string {
+  const cleaned = name.trim()
+  if (!cleaned) return 'AU'
+  const parts = cleaned.split(/\s+/).filter(Boolean)
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return `${parts[0][0] || ''}${parts[1][0] || ''}`.toUpperCase()
+}
+
 const navigationItems: NavItem[] = [
   { name: 'Dashboard', href: '/admin', icon: LayoutDashboard, active: true },
   { name: 'Products', href: '/admin/products', icon: Package, badge: '12+' },
@@ -67,9 +82,126 @@ export default function AdminDashboardLayout({
 }: {
   children: React.ReactNode
 }) {
+  const router = useRouter()
   const pathname = usePathname()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [analyticsOpen, setAnalyticsOpen] = useState(pathname.startsWith('/admin/analytics'))
+  const [searchQuery, setSearchQuery] = useState('')
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [profileOpen, setProfileOpen] = useState(false)
+  const [adminProfile, setAdminProfile] = useState<AdminProfile>({
+    displayName: 'Admin User',
+    email: 'admin@kaderbolyart.com',
+    initials: 'AU',
+  })
+  const searchInputRef = useRef<HTMLInputElement>(null)
+  const searchRef = useRef<HTMLDivElement>(null)
+  const profileRef = useRef<HTMLDivElement>(null)
+
+  const searchItems = useMemo(
+    () => [
+      { name: 'Dashboard', href: '/admin', keywords: ['overview', 'home'] },
+      { name: 'Products', href: '/admin/products', keywords: ['artworks', 'inventory'] },
+      { name: 'Import', href: '/admin/import', keywords: ['csv', 'upload'] },
+      { name: 'Content', href: '/admin/content', keywords: ['copy', 'pages', 'seo'] },
+      { name: 'Categories', href: '/admin/categories', keywords: ['taxonomy', 'collections'] },
+      { name: 'Email Marketing', href: '/admin/email-marketing', keywords: ['mailchimp', 'contacts'] },
+      { name: 'Traffic Analytics', href: '/admin/analytics/traffic', keywords: ['sessions', 'sources'] },
+      { name: 'Engagement Analytics', href: '/admin/analytics/engagement', keywords: ['events'] },
+      { name: 'Sales Analytics', href: '/admin/analytics/sales', keywords: ['revenue', 'funnel', 'abandoned'] },
+      { name: 'Settings', href: '/admin/settings', keywords: ['tracking', 'admins'] },
+      { name: 'Help Center', href: '/admin/help', keywords: ['docs', 'guide'] },
+    ],
+    []
+  )
+
+  const filteredSearchItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    if (!q) return searchItems.slice(0, 8)
+    return searchItems
+      .filter((item) => [item.name, ...item.keywords].join(' ').toLowerCase().includes(q))
+      .slice(0, 8)
+  }, [searchItems, searchQuery])
+
+  useEffect(() => {
+    setSearchOpen(false)
+    setProfileOpen(false)
+  }, [pathname])
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      const openSearch = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'f'
+      if (openSearch) {
+        event.preventDefault()
+        searchInputRef.current?.focus()
+        setSearchOpen(true)
+      }
+      if (event.key === 'Escape') {
+        setSearchOpen(false)
+        setProfileOpen(false)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
+  useEffect(() => {
+    function onPointerDown(event: MouseEvent) {
+      if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
+        setSearchOpen(false)
+      }
+      if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
+        setProfileOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', onPointerDown)
+    return () => document.removeEventListener('mousedown', onPointerDown)
+  }, [])
+
+  useEffect(() => {
+    const supabase = createClient()
+    let mounted = true
+
+    const resolveProfile = async () => {
+      const { data } = await supabase.auth.getUser()
+      const user = data.user
+      if (!mounted || !user) return
+
+      const metadata = (user.user_metadata || {}) as Record<string, unknown>
+      const fullName =
+        (typeof metadata.full_name === 'string' && metadata.full_name) ||
+        (typeof metadata.name === 'string' && metadata.name) ||
+        (typeof metadata.display_name === 'string' && metadata.display_name) ||
+        ''
+      const email = user.email || 'admin@kaderbolyart.com'
+      const displayName = fullName || email.split('@')[0] || 'Admin User'
+
+      setAdminProfile({
+        displayName,
+        email,
+        initials: initialsFromName(displayName),
+      })
+    }
+
+    resolveProfile()
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(() => {
+      resolveProfile()
+    })
+
+    return () => {
+      mounted = false
+      subscription.unsubscribe()
+    }
+  }, [])
+
+  const goToSearchResult = (href: string) => {
+    router.push(href)
+    setSearchQuery('')
+    setSearchOpen(false)
+  }
 
   return (
     <div className="admin-layout">
@@ -225,33 +357,104 @@ export default function AdminDashboardLayout({
           </div>
 
           <div className="admin-top-bar-center">
-            <div className="admin-search-container">
+            <div className="admin-search-container" ref={searchRef}>
               <Search className="admin-search-icon" />
               <input
                 type="text"
                 placeholder="Search artworks, orders, customers..."
                 className="admin-search-input"
+                ref={searchInputRef}
+                value={searchQuery}
+                onFocus={() => setSearchOpen(true)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value)
+                  setSearchOpen(true)
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && filteredSearchItems[0]) {
+                    goToSearchResult(filteredSearchItems[0].href)
+                  }
+                }}
               />
-              <button className="admin-search-shortcut">⌘F</button>
+              <button
+                className="admin-search-shortcut"
+                type="button"
+                onClick={() => {
+                  searchInputRef.current?.focus()
+                  setSearchOpen(true)
+                }}
+              >
+                ⌘F
+              </button>
+              {searchOpen && (
+                <div className="admin-search-dropdown">
+                  {filteredSearchItems.length > 0 ? (
+                    filteredSearchItems.map((item) => (
+                      <button
+                        key={item.href}
+                        type="button"
+                        className="admin-search-result"
+                        onClick={() => goToSearchResult(item.href)}
+                      >
+                        <span className="admin-search-result-title">{item.name}</span>
+                        <span className="admin-search-result-path">{item.href}</span>
+                      </button>
+                    ))
+                  ) : (
+                    <div className="admin-search-empty">No matches found.</div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
           <div className="admin-top-bar-right">
-            <button className="admin-notification-button">
+            <button
+              className="admin-notification-button"
+              type="button"
+              onClick={() => router.push('/admin/email-marketing')}
+              title="Email marketing"
+            >
               <Mail className="w-5 h-5" />
             </button>
-            <button className="admin-notification-button">
+            <button
+              className="admin-notification-button"
+              type="button"
+              onClick={() => router.push('/admin/analytics/sales')}
+              title="Sales analytics"
+            >
               <Bell className="w-5 h-5" />
             </button>
-            <div className="admin-user-profile">
-              <div className="admin-user-avatar">
-                <div className="admin-user-avatar-placeholder">TM</div>
-              </div>
-              <div className="admin-user-info">
-                <div className="admin-user-name">Admin User</div>
-                <div className="admin-user-email">admin@kaderbolyart.com</div>
-              </div>
-              <ChevronDown className="w-4 h-4 text-gray-400" />
+            <div className="admin-user-profile-wrap" ref={profileRef}>
+              <button
+                className="admin-user-profile"
+                type="button"
+                onClick={() => setProfileOpen((v) => !v)}
+              >
+                <div className="admin-user-avatar">
+                  <div className="admin-user-avatar-placeholder">{adminProfile.initials}</div>
+                </div>
+                <div className="admin-user-info">
+                  <div className="admin-user-name">{adminProfile.displayName}</div>
+                  <div className="admin-user-email">{adminProfile.email}</div>
+                </div>
+                <ChevronDown className="w-4 h-4 text-gray-400" />
+              </button>
+              {profileOpen && (
+                <div className="admin-user-menu">
+                  <Link href="/admin/settings" className="admin-user-menu-item">
+                    Settings
+                  </Link>
+                  <Link href="/admin/help" className="admin-user-menu-item">
+                    Help Center
+                  </Link>
+                  <form action="/api/auth/logout" method="post">
+                    <button type="submit" className="admin-user-menu-item admin-user-menu-logout">
+                      Logout
+                    </button>
+                  </form>
+                </div>
+              )}
             </div>
           </div>
         </header>

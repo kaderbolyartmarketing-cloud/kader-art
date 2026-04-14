@@ -183,10 +183,7 @@ export default function EmailMarketingPage() {
                 )}
                 {!connection.connected && (
                   <div className="mt-3 text-sm text-gray-600 space-y-1">
-                    <p>
-                      To enable Mailchimp integration, set the following
-                      environment variables:
-                    </p>
+                    <p>To enable Mailchimp integration, set the following environment variables:</p>
                     <ul className="list-disc list-inside">
                       <li>
                         <code>MAILCHIMP_API_KEY</code>
@@ -196,8 +193,7 @@ export default function EmailMarketingPage() {
                         <code>us2</code>)
                       </li>
                       <li>
-                        <code>MAILCHIMP_AUDIENCE_ID</code> (your primary list /
-                        audience ID)
+                        <code>MAILCHIMP_AUDIENCE_ID</code> (optional if your account has only one audience)
                       </li>
                     </ul>
                     <p>

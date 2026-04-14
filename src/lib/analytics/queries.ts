@@ -248,6 +248,76 @@ export function generateXAxisLabels(
   return labels;
 }
 
+/** Calendar day in the runtime's local timezone (groups session timestamps for charts). */
+export function localDateKey(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+/**
+ * Visit counts per chart bucket — aligns point count and bucketing with {@link generateXAxisLabels}.
+ */
+export function buildVisitsSeriesForChart(
+  dailyVisitsByDate: Map<string, number>,
+  startDate: Date,
+  endDate: Date,
+  granularity: 'daily' | 'weekly' | 'monthly'
+): Array<{ date: string; visits: number }> {
+  const series: Array<{ date: string; visits: number }> = [];
+  const current = new Date(startDate);
+
+  while (current <= endDate) {
+    if (granularity === 'daily') {
+      const key = localDateKey(current);
+      series.push({
+        date: key,
+        visits: dailyVisitsByDate.get(key) ?? 0,
+      });
+      current.setDate(current.getDate() + 1);
+    } else if (granularity === 'weekly') {
+      const weekEnd = new Date(current);
+      weekEnd.setDate(weekEnd.getDate() + 6);
+      const bucketEnd = weekEnd <= endDate ? weekEnd : endDate;
+      let visits = 0;
+      const walk = new Date(current);
+      walk.setHours(0, 0, 0, 0);
+      while (walk <= bucketEnd) {
+        const key = localDateKey(walk);
+        visits += dailyVisitsByDate.get(key) ?? 0;
+        walk.setDate(walk.getDate() + 1);
+      }
+      series.push({
+        date: localDateKey(current),
+        visits,
+      });
+      current.setDate(current.getDate() + 7);
+    } else {
+      const y = current.getFullYear();
+      const m = current.getMonth();
+      const monthEnd = new Date(y, m + 1, 0);
+      monthEnd.setHours(23, 59, 59, 999);
+      const bucketEnd = monthEnd < endDate ? monthEnd : endDate;
+      let visits = 0;
+      const walk = new Date(current);
+      walk.setHours(0, 0, 0, 0);
+      while (walk <= bucketEnd) {
+        const key = localDateKey(walk);
+        visits += dailyVisitsByDate.get(key) ?? 0;
+        walk.setDate(walk.getDate() + 1);
+      }
+      series.push({
+        date: `${y}-${String(m + 1).padStart(2, '0')}-01`,
+        visits,
+      });
+      current.setMonth(current.getMonth() + 1);
+    }
+  }
+
+  return series;
+}
+
 type LinePoint = { date: string; visits: number };
 
 /**

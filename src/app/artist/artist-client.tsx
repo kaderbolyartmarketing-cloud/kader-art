@@ -7,7 +7,37 @@ import Header from '../../components/header';
 import Footer from '../../components/footer';
 import TypewriterText from '../../components/typewriter-text';
 import { useHeroVersion, getHeroImage } from '../../lib/hero-utils';
-import { storySections, exhibitions } from './artist-data';
+import { storySections, exhibitions as defaultExhibitions } from './artist-data';
+
+type ExhibitionCard = {
+  year: string;
+  title: string;
+  venue: string;
+  description: string;
+};
+
+function buildExhibitionHighlights(content: Record<string, string>): ExhibitionCard[] {
+  const slots: ExhibitionCard[] = [1, 2].map((n, index) => {
+    const y = `artist_exhibition_${n}_year`;
+    const t = `artist_exhibition_${n}_title`;
+    const v = `artist_exhibition_${n}_venue`;
+    const d = `artist_exhibition_${n}_description`;
+    const fallback = defaultExhibitions[index];
+    const pick = (key: string, fb?: string) => {
+      if (Object.prototype.hasOwnProperty.call(content, key)) {
+        return content[key] ?? '';
+      }
+      return fb ?? '';
+    };
+    return {
+      year: pick(y, fallback?.year),
+      title: pick(t, fallback?.title),
+      venue: pick(v, fallback?.venue),
+      description: pick(d, fallback?.description),
+    };
+  });
+  return slots.filter((item) => item.title.trim().length > 0);
+}
 
 interface ArtistClientProps {
   content: Record<string, string>;
@@ -29,6 +59,13 @@ export default function ArtistClient({ content }: ArtistClientProps) {
   const artistBioSubtitle = content.artist_bio_subtitle || 'Creating unique expressions from ancient petroglyphs against modern landscapes';
 
   // Update story sections with content from database
+  const rawSectionTitle = content.artist_exhibitions_section_title;
+  const exhibitionsSectionTitle =
+    rawSectionTitle != null && String(rawSectionTitle).trim() !== ''
+      ? String(rawSectionTitle).trim()
+      : 'Exhibition Highlights';
+  const exhibitionHighlights = buildExhibitionHighlights(content);
+
   const updatedStorySections = storySections.map((section) => {
     const titleKey = `artist_${section.id}_title`;
     const subtitleKey = `artist_${section.id}_subtitle`;
@@ -149,7 +186,8 @@ export default function ArtistClient({ content }: ArtistClientProps) {
         </div>
       </section>
 
-      {/* Exhibition Highlights */}
+      {/* Exhibition Highlights (CMS: two slots; content from content_blocks) */}
+      {exhibitionHighlights.length > 0 && (
       <section className="artist-exhibitions">
         <div className="artist-exhibitions-container">
           <motion.h2
@@ -159,12 +197,12 @@ export default function ArtistClient({ content }: ArtistClientProps) {
             viewport={{ once: true }}
             className="artist-exhibitions-title"
           >
-            Exhibition Highlights
+            {exhibitionsSectionTitle}
           </motion.h2>
           <div className="artist-exhibitions-grid">
-            {exhibitions.map((exhibition, index) => (
+            {exhibitionHighlights.map((exhibition, index) => (
               <motion.div
-                key={index}
+                key={`${exhibition.title}-${index}`}
                 initial={{ opacity: 0, y: 30 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: index * 0.1 }}
@@ -180,6 +218,7 @@ export default function ArtistClient({ content }: ArtistClientProps) {
           </div>
         </div>
       </section>
+      )}
 
       {/* Contact Section */}
       <section className="artist-contact">

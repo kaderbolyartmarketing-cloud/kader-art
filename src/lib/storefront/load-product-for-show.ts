@@ -1,0 +1,239 @@
+import { createClient } from '@/lib/supabase/server'
+import type { Product } from '@/components/product-show'
+import type { Metadata } from 'next'
+import { ARTWORK_CATEGORY_LABELS } from './load-product-labels'
+import { fetchCategoryLookupRows } from '@/lib/supabase/category-lookup'
+import {
+  buildCategoryById,
+  enrichLinkedCategories,
+  hydrateLinkedCategories,
+  parseLinkedCategories,
+  type LinkedCategory,
+} from './product-path'
+
+export { ARTWORK_CATEGORY_LABELS } from './load-product-labels'
+
+function stripHtml(html: string): string {
+  return html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+}
+
+function formatPrice(amountCents: number): string {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(amountCents / 100)
+}
+
+type PrintOptions = NonNullable<Product['printOptions']>
+
+function metadataToPrintOptions(metadata: unknown): PrintOptions | undefined {
+  if (!metadata || typeof metadata !== 'object' || metadata === null) return undefined
+  const po = (metadata as { printOptions?: unknown }).printOptions
+  if (!po || typeof po !== 'object') return undefined
+  const canvas = (po as { canvas?: Record<string, string[]> }).canvas
+  const paper = (po as { paper?: Record<string, string[]> }).paper
+  if (!canvas || !paper) return undefined
+  const keys = ['fullFrame', 'scrollFrame', 'noFrame'] as const
+  const empty = { fullFrame: [] as string[], scrollFrame: [] as string[], noFrame: [] as string[] }
+  const out: PrintOptions = {
+    canvas: { ...empty },
+    paper: { ...empty },
+  }
+  for (const k of keys) {
+    if (Array.isArray(canvas[k])) out.canvas[k] = canvas[k] as string[]
+    if (Array.isArray(paper[k])) out.paper[k] = paper[k] as string[]
+  }
+  return out
+}
+
+export interface StorefrontProductPayload {
+  product: Product
+  breadcrumbPath: {
+    artwork: string
+    category: string
+    categorySlug: string
+    subcategory?: string
+    subcategorySlug?: string
+    current: string
+  }
+}
+
+/**
+ * URL: /artwork/{topLevel}/{productSlug} or /artwork/{topLevel}/{sub}/{productSlug}
+ * When subcategorySlug is set, product must be linked to that child category under topLevelSlug.
+ */
+function pathMatchesProduct(cats: LinkedCategory[], topLevelSlug: string, subcategorySlug?: string | null): boolean {
+  if (subcategorySlug) {
+    return cats.some((c) => c.slug === subcategorySlug && c.parent?.slug === topLevelSlug)
+  }
+  return (
+    cats.some((c) => c.slug === topLevelSlug && !c.parent_id) ||
+    cats.some((c) => c.parent?.slug === topLevelSlug)
+  )
+}
+
+function breadcrumbFromCategories(cats: LinkedCategory[], topLevelSlug: string): {
+  category: string
+  categorySlug: string
+  subcategory?: string
+  subcategorySlug?: string
+} {
+  const childUnderTop = cats.find((c) => c.parent?.slug === topLevelSlug)
+  const topLabel = ARTWORK_CATEGORY_LABELS[topLevelSlug] || topLevelSlug
+
+  if (childUnderTop?.parent) {
+    return {
+      category: topLabel,
+      categorySlug: topLevelSlug,
+      subcategory: childUnderTop.name,
+      subcategorySlug: childUnderTop.slug,
+    }
+  }
+
+  return {
+    category: topLabel,
+    categorySlug: topLevelSlug,
+  }
+}
+
+export async function loadProductForShow(
+  topLevelSlug: string,
+  productSlug: string,
+  subcategorySlug?: string | null
+): Promise<StorefrontProductPayload | null> {
+  const supabase = await createClient()
+
+  const [lookupRows, { data: row, error }] = await Promise.all([
+    fetchCategoryLookupRows(supabase),
+    supabase
+      .from('products')
+      .select(
+        `
+      id,
+      slug,
+      title,
+      description,
+      status,
+      dimensions,
+      medium,
+      year,
+      is_print,
+      metadata,
+      product_categories (
+        categories (
+          id,
+          slug,
+          name
+        )
+      ),
+      product_images (
+        file_path,
+        alt,
+        sort_order
+      ),
+      variants (
+        id,
+        sku,
+        option1,
+        option2,
+        option3,
+        created_at,
+        prices (
+          amount_cents,
+          currency,
+          compare_at_cents
+        ),
+        inventory (
+          quantity
+        )
+      )
+    `
+      )
+      .eq('slug', productSlug)
+      .eq('status', 'published')
+      .maybeSingle(),
+  ])
+
+  if (error || !row) return null
+
+  const categoryById = buildCategoryById(lookupRows)
+  const categories = enrichLinkedCategories(
+    hydrateLinkedCategories(parseLinkedCategories(row.product_categories as unknown), categoryById),
+    categoryById
+  )
+
+  if (!pathMatchesProduct(categories, topLevelSlug, subcategorySlug)) return null
+
+  const crumb = breadcrumbFromCategories(categories, topLevelSlug)
+
+  const images = [...((row.product_images as { file_path: string; alt: string | null; sort_order: number | null }[]) || [])].sort(
+    (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)
+  )
+  const paths = images.map((i) => i.file_path).filter(Boolean)
+  if (paths.length === 0) return null
+
+  const mainImage = paths[0]
+  const hoverImages = paths.length > 1 ? paths.slice(1) : []
+
+  const variants = [...((row.variants as {
+    id: string
+    sku: string
+    created_at: string
+    prices: { amount_cents: number }[] | null
+  }[]) || [])].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
+
+  const primary = variants[0]
+  const amountCents = primary?.prices?.[0]?.amount_cents ?? 0
+  const priceStr = formatPrice(amountCents)
+
+  const description = stripHtml((row.description as string) || '')
+
+  const printOptions = row.is_print ? metadataToPrintOptions(row.metadata) : undefined
+
+  const productForShow: Product = {
+    id: row.id as string,
+    name: row.title as string,
+    price: priceStr,
+    mainImage,
+    hoverImages,
+    dimensions: (row.dimensions as string) || '',
+    medium: (row.medium as string) || '',
+    year: (row.year as string) || '',
+    description: description || ' ',
+    isPrint: Boolean(row.is_print),
+    printOptions,
+    dbProductId: row.id as string,
+    dbVariantId: primary?.id,
+    variantSku: primary?.sku,
+  }
+
+  return {
+    product: productForShow,
+    breadcrumbPath: {
+      artwork: 'Artwork',
+      category: crumb.category,
+      categorySlug: crumb.categorySlug,
+      subcategory: crumb.subcategory,
+      subcategorySlug: crumb.subcategorySlug,
+      current: row.title as string,
+    },
+  }
+}
+
+export async function buildStorefrontProductMetadata(
+  topLevelSlug: string,
+  productSlug: string,
+  subcategorySlug?: string | null
+): Promise<Metadata> {
+  const data = await loadProductForShow(topLevelSlug, productSlug, subcategorySlug)
+  if (!data) {
+    return { title: 'Product not found' }
+  }
+  const desc = data.product.description.replace(/\s+/g, ' ').trim()
+  return {
+    title: `${data.product.name} | Kader Boly Art`,
+    description: desc.length > 160 ? `${desc.slice(0, 157)}…` : desc,
+  }
+}

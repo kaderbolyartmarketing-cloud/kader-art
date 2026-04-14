@@ -24,6 +24,17 @@ const createProductSchema = z.object({
   imageUrl: z.string().trim().optional().default(''),
   imageAlt: z.string().optional().default(''),
   categoryIds: z.array(z.string().uuid()).min(1, 'Please select at least one category'),
+  prodigiSku: z.string().optional().default(''),
+  prodigiShippingMethod: z
+    .enum(['Budget', 'Standard', 'StandardPlus', 'Express', 'Overnight'])
+    .optional()
+    .default('Standard'),
+  prodigiSizing: z
+    .enum(['fillPrintArea', 'fitPrintArea', 'stretchToPrintArea'])
+    .optional()
+    .default('fillPrintArea'),
+  prodigiAttributes: z.record(z.string(), z.unknown()).optional().default({}),
+  prodigiPrintArea: z.string().optional().default('default'),
 })
 
 function toCents(amount: number) {
@@ -137,6 +148,27 @@ export async function POST(request: NextRequest) {
 
     if (inventoryError) {
       throw new Error(`Failed to create inventory: ${inventoryError.message}`)
+    }
+
+    if (parsed.prodigiSku?.trim()) {
+      const { error: prodigiMapError } = await supabase
+        .from('variant_fulfillment_mappings')
+        .upsert(
+          {
+            variant_id: variant.id,
+            prodigi_sku: parsed.prodigiSku.trim(),
+            shipping_method: parsed.prodigiShippingMethod,
+            sizing: parsed.prodigiSizing,
+            attributes: parsed.prodigiAttributes,
+            asset_print_area: parsed.prodigiPrintArea || 'default',
+            is_active: true,
+          },
+          { onConflict: 'variant_id' }
+        )
+
+      if (prodigiMapError) {
+        throw new Error(`Failed to save Prodigi mapping: ${prodigiMapError.message}`)
+      }
     }
 
     return NextResponse.json({ success: true, productId: createdProductId }, { status: 201 })

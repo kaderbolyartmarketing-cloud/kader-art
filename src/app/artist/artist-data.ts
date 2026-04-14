@@ -40,7 +40,7 @@ The final stage of creation involves a delicate balance between technical precis
   }
 ];
 
-// Exhibition highlights
+// Exhibition highlights (defaults for CMS fallbacks; artist page uses the first two slots from content_blocks)
 export const exhibitions = [
   {
     year: '2024',

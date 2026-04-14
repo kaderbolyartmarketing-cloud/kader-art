@@ -3,6 +3,10 @@
 import { useState, useEffect, useRef } from 'react'
 import { ShoppingBag, CreditCard, Loader2, CheckCircle } from 'lucide-react'
 import { useRouter } from 'next/navigation'
+import {
+  sanitizeSquareClientString,
+  squareApplicationIdEnvHint,
+} from '../../../../lib/square/web-payments-env'
 
 interface CartItem {
   id: string
@@ -78,11 +82,20 @@ export default function CheckoutOption2({ cartItems, total }: CheckoutOption2Pro
         // For Square Web Payments SDK, we need applicationId and locationId
         // Note: Application ID is different from Access Token
         // You can find it in Square Developer Dashboard -> Application -> Credentials
-        const applicationId = process.env.NEXT_PUBLIC_SQUARE_APPLICATION_ID || ''
-        const locationId = process.env.NEXT_PUBLIC_SQUARE_LOCATION_ID || ''
+        const isProduction = process.env.NEXT_PUBLIC_SQUARE_ENVIRONMENT === 'production'
+        const applicationId = sanitizeSquareClientString(
+          process.env.NEXT_PUBLIC_SQUARE_APPLICATION_ID
+        )
+        const locationId = sanitizeSquareClientString(process.env.NEXT_PUBLIC_SQUARE_LOCATION_ID)
 
         if (!applicationId || !locationId) {
           setError('Square configuration missing. Please set NEXT_PUBLIC_SQUARE_APPLICATION_ID and NEXT_PUBLIC_SQUARE_LOCATION_ID in your environment variables.')
+          return
+        }
+
+        const hint = squareApplicationIdEnvHint(applicationId, isProduction)
+        if (hint) {
+          setError(hint)
           return
         }
 
@@ -297,15 +310,3 @@ export default function CheckoutOption2({ cartItems, total }: CheckoutOption2Pro
     </div>
   )
 }
-
-// Extend Window interface for Square SDK
-declare global {
-  interface Window {
-    Square?: {
-      payments: (applicationId: string, locationId: string) => {
-        card: () => Promise<SquareCard>
-      }
-    }
-  }
-}
-

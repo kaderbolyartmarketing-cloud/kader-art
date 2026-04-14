@@ -105,6 +105,62 @@ const pages = [
         description: 'Content about the creative process',
         placeholder: 'Describe your creative process...',
         multiline: true
+      },
+      {
+        key: 'artist_exhibitions_section_title',
+        title: 'Exhibitions Section Title',
+        description: 'Heading displayed above the exhibition highlight cards',
+        placeholder: 'Exhibition Highlights'
+      },
+      {
+        key: 'artist_exhibition_1_year',
+        title: 'Exhibition 1 — Year',
+        description: 'Year for the first highlight (e.g. 2024)',
+        placeholder: '2024'
+      },
+      {
+        key: 'artist_exhibition_1_title',
+        title: 'Exhibition 1 — Title',
+        description: 'Title of the first exhibition',
+        placeholder: 'Contemporary Expressions'
+      },
+      {
+        key: 'artist_exhibition_1_venue',
+        title: 'Exhibition 1 — Venue',
+        description: 'Venue or location line for the first exhibition',
+        placeholder: 'Modern Art Gallery, New York'
+      },
+      {
+        key: 'artist_exhibition_1_description',
+        title: 'Exhibition 1 — Description',
+        description: 'Short description for the first exhibition',
+        placeholder: 'Describe the first exhibition...',
+        multiline: true
+      },
+      {
+        key: 'artist_exhibition_2_year',
+        title: 'Exhibition 2 — Year',
+        description: 'Year for the second highlight',
+        placeholder: '2023'
+      },
+      {
+        key: 'artist_exhibition_2_title',
+        title: 'Exhibition 2 — Title',
+        description: 'Title of the second exhibition',
+        placeholder: 'Ancient Echoes'
+      },
+      {
+        key: 'artist_exhibition_2_venue',
+        title: 'Exhibition 2 — Venue',
+        description: 'Venue or location line for the second exhibition',
+        placeholder: 'International Art Fair, London'
+      },
+      {
+        key: 'artist_exhibition_2_description',
+        title: 'Exhibition 2 — Description',
+        description: 'Short description for the second exhibition',
+        placeholder: 'Describe the second exhibition...',
+        multiline: true
       }
     ]
   },

@@ -7,8 +7,8 @@ import Header from './header';
 import Footer from './footer';
 import { useCart } from '../lib/contexts/CartContext';
 
-interface Product {
-  id: number;
+export interface Product {
+  id: string | number;
   name: string;
   price: string;
   mainImage: string;
@@ -30,6 +30,10 @@ interface Product {
       noFrame: string[];
     };
   };
+  /** When loaded from Supabase catalog */
+  dbProductId?: string;
+  dbVariantId?: string;
+  variantSku?: string;
 }
 
 interface ProductShowProps {
@@ -37,7 +41,10 @@ interface ProductShowProps {
   breadcrumbPath: {
     artwork: string;
     category: string;
-    subcategory: string;
+    /** URL segment for category, e.g. paintings — used for /artwork/{slug} links */
+    categorySlug?: string;
+    subcategory?: string;
+    subcategorySlug?: string;
     current: string;
   };
 }
@@ -181,11 +188,21 @@ export default function ProductShow({
             <nav className="animal-migrations-breadcrumb-nav">
               <a href="/artwork" className="animal-migrations-breadcrumb-link">{breadcrumbPath.artwork}</a>
               <span className="animal-migrations-breadcrumb-separator">/</span>
-              <a href={`/artwork/${breadcrumbPath.category.toLowerCase()}`} className="animal-migrations-breadcrumb-link">{breadcrumbPath.category}</a>
+              <a
+                href={`/artwork/${breadcrumbPath.categorySlug ?? breadcrumbPath.category.toLowerCase().replace(/\s+/g, '-')}`}
+                className="animal-migrations-breadcrumb-link"
+              >
+                {breadcrumbPath.category}
+              </a>
               {breadcrumbPath.subcategory && (
                 <>
                   <span className="animal-migrations-breadcrumb-separator">/</span>
-                  <a href={`/artwork/${breadcrumbPath.category.toLowerCase()}/${breadcrumbPath.subcategory}`} className="animal-migrations-breadcrumb-link">{breadcrumbPath.subcategory}</a>
+                  <a
+                    href={`/artwork/${breadcrumbPath.categorySlug ?? breadcrumbPath.category.toLowerCase().replace(/\s+/g, '-')}/${breadcrumbPath.subcategorySlug ?? breadcrumbPath.subcategory.toLowerCase().replace(/\s+/g, '-')}`}
+                    className="animal-migrations-breadcrumb-link"
+                  >
+                    {breadcrumbPath.subcategory}
+                  </a>
                 </>
               )}
               <span className="animal-migrations-breadcrumb-separator">/</span>
@@ -428,6 +445,14 @@ export default function ProductShow({
                       image: product.mainImage,
                       size: selectedSize || product.dimensions,
                       material: selectedPrintOption || product.medium,
+                      isPrint: Boolean(product.isPrint),
+                      frameType: selectedFrameType || undefined,
+                      printMaterial: selectedPrintOption || undefined,
+                      sizeLabel: selectedSize || undefined,
+                      assetUrl: product.mainImage,
+                      productId: product.dbProductId,
+                      variantId: product.dbVariantId,
+                      variantSku: product.variantSku,
                     });
                     
                     // Open cart to show the item was added

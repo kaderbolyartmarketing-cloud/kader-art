@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Plus, Minus, Trash2, ShoppingBag } from 'lucide-react';
 import { useCart } from '../lib/contexts/CartContext';
 import { CartItem } from '../lib/types/cart';
+import { unifiedTrackCheckout } from '../lib/tracking/unified-commerce-tracking';
 
 interface ShoppingCartProps {
   isOpen: boolean;
@@ -37,11 +38,10 @@ export default function ShoppingCart({ isOpen, onClose }: ShoppingCartProps) {
     sessionStorage.setItem('checkout_initiated', 'true');
     sessionStorage.setItem('checkout_initiated_at', Date.now().toString());
 
-    // Track checkout initiation (GTM / analytics)
-    if (typeof window !== 'undefined' && window.KaderBolyAnalytics) {
-      window.KaderBolyAnalytics.trackCheckout({
+    unifiedTrackCheckout(
+      {
         cart_value: cart.total,
-        cart_items: cart.items.map(item => ({
+        cart_items: cart.items.map((item) => ({
           id: item.id,
           name: item.name,
           price: item.price,
@@ -49,8 +49,9 @@ export default function ShoppingCart({ isOpen, onClose }: ShoppingCartProps) {
           ...(item.size && { size: item.size }),
           ...(item.material && { material: item.material }),
         })),
-      });
-    }
+      },
+      cart.itemCount
+    );
 
     onClose();
     router.push('/checkout');

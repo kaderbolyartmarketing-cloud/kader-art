@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useReducer, useState, useEffect, useRef } from 'react';
 import { CartItem, CartState, CartContextType } from '../types/cart';
+import { unifiedTrackAddToCart } from '../tracking/unified-commerce-tracking';
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
@@ -118,6 +119,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             quantity: item.quantity,
             ...(item.size && { size: item.size }),
             ...(item.material && { material: item.material }),
+            ...(item.isPrint != null && { isPrint: item.isPrint }),
+            ...(item.variantId && { variantId: item.variantId }),
+            ...(item.productId && { productId: item.productId }),
+            ...(item.variantSku && { variantSku: item.variantSku }),
+            ...(item.frameType && { frameType: item.frameType }),
+            ...(item.printMaterial && { printMaterial: item.printMaterial }),
+            ...(item.sizeLabel && { sizeLabel: item.sizeLabel }),
+            ...(item.assetUrl && { assetUrl: item.assetUrl }),
           })),
           abandoned_at: new Date().toISOString(),
           abandoned_on_square: checkoutInitiated ? true : false, // Track if abandoned on Square's page
@@ -147,24 +156,21 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const addItem = (item: Omit<CartItem, 'quantity'>) => {
     dispatch({ type: 'ADD_ITEM', payload: item });
     
-    // Track add to cart event
-    if (typeof window !== 'undefined' && window.KaderBolyAnalytics) {
-      const cartTotal = [...cart.items, { ...item, quantity: 1 }].reduce(
-        (sum, cartItem) => sum + (cartItem.price * cartItem.quantity),
-        0
-      );
-      
-      window.KaderBolyAnalytics.trackAddToCart({
-        product_id: item.id,
-        product_name: item.name,
-        product_price: item.price,
-        product_quantity: 1,
-        cart_value: cartTotal,
-        // Include size and material if available
-        ...(item.size && { size: item.size }),
-        ...(item.material && { material: item.material }),
-      });
-    }
+    const cartTotal = [...cart.items, { ...item, quantity: 1 }].reduce(
+      (sum, cartItem) => sum + (cartItem.price * cartItem.quantity),
+      0
+    );
+    unifiedTrackAddToCart({
+      product_id: item.id,
+      product_name: item.name,
+      product_price: item.price,
+      product_quantity: 1,
+      cart_value: cartTotal,
+      ...(item.size && { size: item.size }),
+      ...(item.material && { material: item.material }),
+      ...(item.isPrint != null && { is_print: item.isPrint }),
+      ...(item.variantSku && { variant_sku: item.variantSku }),
+    });
   };
 
   const removeItem = (id: string) => {

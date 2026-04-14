@@ -172,6 +172,11 @@
     };
   }
 
+  function isAdminPath(pathname) {
+    if (!pathname || typeof pathname !== 'string') return false;
+    return pathname === '/admin' || pathname.startsWith('/admin/');
+  }
+
   // Push event to Google Tag Manager data layer
   function pushToGTM(eventName, eventData = {}) {
     if (typeof window !== 'undefined' && window.dataLayer) {
@@ -255,11 +260,66 @@
     }
   }
 
+  // --- Time on page (per pathname) + scroll milestones (first-party engagement) ---
+  var engagementPath = null;
+  var engagementPageStart = null;
+  var scrollMilestoneSent = {};
+
+  function flushTimeOnPreviousPage() {
+    if (engagementPath == null || engagementPageStart == null) return;
+    var seconds = Math.round((Date.now() - engagementPageStart) / 1000);
+    if (seconds < 1 || seconds > 6 * 60 * 60) return;
+    trackEvent('time_on_page', { seconds: seconds, page_path: engagementPath });
+  }
+
+  function maybeRecordScrollDepth() {
+    if (!hasConsent() || engagementPath == null) return;
+    var doc = document.documentElement;
+    var total = doc.scrollHeight - window.innerHeight;
+    var pct = total <= 0 ? 100 : Math.min(100, Math.round((window.scrollY / total) * 100));
+    var path = window.location.pathname;
+    [25, 50, 75, 100].forEach(function (milestone) {
+      if (pct < milestone) return;
+      var key = path + ':' + milestone;
+      if (scrollMilestoneSent[key]) return;
+      scrollMilestoneSent[key] = true;
+      trackEvent('scroll_depth', { depth_percent: milestone, page_path: path });
+    });
+  }
+
+  var scrollDepthScheduled = false;
+  function scheduleScrollDepth() {
+    if (scrollDepthScheduled) return;
+    scrollDepthScheduled = true;
+    requestAnimationFrame(function () {
+      scrollDepthScheduled = false;
+      maybeRecordScrollDepth();
+    });
+  }
+
   // Track event
   function trackEvent(eventType, eventData = {}) {
     if (!hasConsent()) {
       console.log('[Analytics] Tracking disabled - no consent');
       return;
+    }
+
+    const eventPath =
+      eventData && typeof eventData.page_path === 'string'
+        ? eventData.page_path
+        : window.location.pathname;
+
+    // Never track internal admin routes in first-party analytics.
+    if (isAdminPath(eventPath)) {
+      // Clear engagement state so scroll/time events don't leak into admin pages.
+      engagementPath = null;
+      engagementPageStart = null;
+      scrollMilestoneSent = {};
+      return;
+    }
+
+    if (eventType === 'pageview') {
+      flushTimeOnPreviousPage();
     }
 
     const deviceInfo = getDeviceInfo();
@@ -300,6 +360,12 @@
     }).catch(err => {
       console.error('[Analytics] Tracking error:', err);
     });
+
+    if (eventType === 'pageview') {
+      engagementPath = window.location.pathname;
+      engagementPageStart = Date.now();
+      scrollMilestoneSent = {};
+    }
   }
 
   // Consent management
@@ -340,6 +406,11 @@
     trackPurchase: (orderData) => trackEvent('purchase', orderData),
     trackFormSubmit: (formData) => trackEvent('form_submit', formData),
     trackButtonClick: (buttonData) => trackEvent('button_click', buttonData),
+    /** Manual scroll milestone (optional; scroll listener also records 25/50/75/100). */
+    trackScrollDepth: function (depthPercent, pathOverride) {
+      var p = pathOverride || window.location.pathname;
+      trackEvent('scroll_depth', { depth_percent: depthPercent, page_path: p });
+    },
   };
 
   // Auto-track pageview on load (if consent given)
@@ -362,6 +433,28 @@
         getSessionId(); // This will refresh session time
       }
     });
+
+    window.addEventListener('pagehide', function () {
+      if (!hasConsent() || engagementPath == null || engagementPageStart == null) return;
+      var seconds = Math.round((Date.now() - engagementPageStart) / 1000);
+      if (seconds < 1) return;
+      trackEvent('time_on_page', { seconds: seconds, page_path: engagementPath });
+    });
+
+    window.addEventListener('scroll', scheduleScrollDepth, { passive: true });
+
+    document.addEventListener('click', function (e) {
+      if (!hasConsent() || !e.target || !e.target.closest) return;
+      var el = e.target.closest('[data-analytics-button]');
+      if (!el) return;
+      var id = el.getAttribute('data-analytics-button');
+      if (!id) return;
+      var label = el.getAttribute('data-analytics-label');
+      trackEvent('button_click', {
+        button_id: id,
+        label: label || undefined,
+      });
+    }, true);
   }
 
   // Track SPA navigation (for Next.js)

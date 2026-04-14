@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '../../../../../lib/supabase/server';
 import { requireAdmin } from '../../../../../lib/auth/admin';
-import { addOrUpdateMember, isConfigured } from '../../../../../lib/mailchimp/client';
+import {
+  addOrUpdateMember,
+  getList,
+  isConfigured,
+  listAudiences,
+} from '../../../../../lib/mailchimp/client';
 
 type SyncType = 'marketing_contacts' | 'abandoned_checkouts' | 'both';
 
@@ -42,6 +47,48 @@ export async function POST(request: NextRequest) {
 
     if (settings?.setting_value) {
       audienceId = settings.setting_value;
+    }
+
+    if (audienceId) {
+      const { list, error } = await getList(audienceId);
+      if (error || !list) {
+        audienceId = '';
+      }
+    }
+
+    if (!audienceId) {
+      const { audiences, error } = await listAudiences();
+      if (error) {
+        return NextResponse.json(
+          {
+            synced: 0,
+            errors: [error],
+          },
+          { status: 200 }
+        );
+      }
+      const lists = audiences || [];
+      if (lists.length === 1) {
+        audienceId = lists[0].id;
+      } else if (lists.length === 0) {
+        return NextResponse.json(
+          {
+            synced: 0,
+            errors: ['No Mailchimp audiences found. Create an audience/list in Mailchimp first.'],
+          },
+          { status: 200 }
+        );
+      } else {
+        return NextResponse.json(
+          {
+            synced: 0,
+            errors: [
+              'Multiple Mailchimp audiences found. Set MAILCHIMP_AUDIENCE_ID env or site_settings.mailchimp_audience_id.',
+            ],
+          },
+          { status: 200 }
+        );
+      }
     }
 
     if (!audienceId) {

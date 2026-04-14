@@ -8,6 +8,7 @@ import Footer from '../../components/footer';
 import TypewriterText from '../../components/typewriter-text';
 import { useHeroVersion, getHeroImage } from '../../lib/hero-utils';
 import { contactInfo, inquiryTypes, faqItems } from './contact-data';
+import { trackFormConversion } from '../../lib/analytics/client-conversions';
 
 interface ContactClientProps {
   content: Record<string, string>;
@@ -99,6 +100,8 @@ export default function ContactClient({ content }: ContactClientProps) {
     if (!validateForm()) {
       return;
     }
+
+    trackFormConversion('contact', { page_path: '/contact' });
 
     setIsSubmitting(true);
     

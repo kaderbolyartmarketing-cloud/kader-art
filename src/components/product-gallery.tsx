@@ -2,28 +2,17 @@
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
+import type { GalleryProduct } from '@/lib/storefront/gallery-product';
 import Header from './header';
 import Footer from './footer';
 
-// Product interface with interval property
-interface Product {
-  id: number;
-  name: string;
-  price: string;
-  mainImage: string;
-  hoverImages: string[];
-  dimensions: string;
-  medium: string;
-  year: string;
-  description: string;
-  interval?: NodeJS.Timeout;
-}
+export type { GalleryProduct };
 
 // ProductGallery props interface
 interface ProductGalleryProps {
   title: string;
   description: string;
-  products: Product[];
+  products: GalleryProduct[];
   breadcrumbPath: {
     artwork: string;
     category: string;
@@ -40,8 +29,11 @@ export default function ProductGallery({
   breadcrumbPath,
   baseUrl
 }: ProductGalleryProps) {
-  const [hoveredProduct, setHoveredProduct] = useState<number | null>(null);
+  const [hoveredProduct, setHoveredProduct] = useState<string | number | null>(null);
   const [hoverImageIndex, setHoverImageIndex] = useState(0);
+
+  const productKey = (p: GalleryProduct) => String(p.slug ?? p.id);
+  const detailPath = (p: GalleryProduct) => `${baseUrl}/${p.slug ?? p.id}`;
 
   return (
     <div className="animal-migrations-page">
@@ -83,54 +75,58 @@ export default function ProductGallery({
 
           {/* Products Grid */}
           <div className="animal-migrations-products-grid">
+            {products.length === 0 ? (
+              <p className="animal-migrations-page-description" style={{ gridColumn: '1 / -1' }}>
+                No pieces in this collection yet. Check back soon.
+              </p>
+            ) : null}
             {products.map((product, index) => (
               <motion.div
-                key={product.id}
+                key={productKey(product)}
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: index * 0.1 }}
                 className="animal-migrations-product-card"
                 onMouseEnter={() => {
-                  setHoveredProduct(product.id);
+                  setHoveredProduct(product.slug ?? product.id);
                   setHoverImageIndex(0);
-                  // Start image rotation
+                  if (product.hoverImages.length <= 1) return;
                   const interval = setInterval(() => {
-                    setHoverImageIndex(prev => 
+                    setHoverImageIndex((prev) =>
                       prev < product.hoverImages.length - 1 ? prev + 1 : 0
                     );
                   }, 2000);
-                  // Store interval for cleanup
                   product.interval = interval;
                 }}
                 onMouseLeave={() => {
                   setHoveredProduct(null);
                   setHoverImageIndex(0);
-                  // Clear interval
                   if (product.interval) {
                     clearInterval(product.interval);
                   }
                 }}
                 onClick={() => {
-                  window.location.href = `${baseUrl}/${product.id}`;
+                  window.location.href = detailPath(product);
                 }}
               >
                 {/* Image Container */}
                 <div className="animal-migrations-product-image-container">
                   <motion.img
-                    src={hoveredProduct === product.id 
-                      ? product.hoverImages[hoverImageIndex] 
-                      : product.mainImage
+                    src={
+                      hoveredProduct === (product.slug ?? product.id)
+                        ? product.hoverImages[hoverImageIndex] ?? product.mainImage
+                        : product.mainImage
                     }
                     alt={product.name}
                     className="animal-migrations-product-image"
                     animate={{
-                      scale: hoveredProduct === product.id ? 1.05 : 1
+                      scale: hoveredProduct === (product.slug ?? product.id) ? 1.05 : 1,
                     }}
                     transition={{ duration: 0.5 }}
                   />
                   
                   {/* Hover Overlay */}
-                  {hoveredProduct === product.id && (
+                  {hoveredProduct === (product.slug ?? product.id) && (
                     <motion.div
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}

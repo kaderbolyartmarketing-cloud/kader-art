@@ -75,11 +75,28 @@ export interface ListInfo {
 /**
  * Verify connection and optionally fetch list details.
  */
-export async function getList(listId: string): Promise<{ list?: ListInfo; error?: string }> {
+export async function getList(listId: string): Promise<{ list?: ListInfo; error?: string; status?: number }> {
   const result = await request<{ id: string; name: string }>('GET', `/lists/${listId}`);
-  if (result.error) return { error: result.error };
+  if (result.error) return { error: result.error, status: result.status };
   if (!result.data) return { error: 'No data returned' };
   return { list: { id: result.data.id, name: result.data.name } };
+}
+
+/**
+ * Get all audiences/lists for the authenticated Mailchimp account.
+ */
+export async function listAudiences(): Promise<{ audiences?: ListInfo[]; error?: string; status?: number }> {
+  const result = await request<{ lists?: Array<{ id: string; name: string }> }>(
+    'GET',
+    '/lists?count=100'
+  );
+  if (result.error) return { error: result.error, status: result.status };
+  const lists = Array.isArray(result.data?.lists) ? result.data.lists : [];
+  return {
+    audiences: lists
+      .filter((l) => !!l?.id && !!l?.name)
+      .map((l) => ({ id: l.id, name: l.name })),
+  };
 }
 
 export interface AddOrUpdateMemberOptions {

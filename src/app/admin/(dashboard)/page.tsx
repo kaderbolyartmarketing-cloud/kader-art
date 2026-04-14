@@ -5,6 +5,7 @@ import {
 import Link from 'next/link'
 import Image from 'next/image'
 import { createClient } from '../../../lib/supabase/server'
+import { getVariantInventory } from '@/lib/supabase/inventory-embed'
 
 interface ProductImage {
   file_path: string
@@ -21,8 +22,17 @@ interface Inventory {
 
 interface Variant {
   sku: string
+  created_at: string
   prices: Price[]
-  inventory: Inventory[]
+  /** 1:1 embed is usually a single object; array also supported */
+  inventory: Inventory | Inventory[] | null
+}
+
+function primaryVariant(variants: Variant[] | undefined): Variant | undefined {
+  if (!variants?.length) return undefined
+  return [...variants].sort(
+    (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+  )[0]
 }
 
 interface DashboardProduct {
@@ -61,6 +71,7 @@ export default async function AdminDashboard() {
       ),
       variants (
         sku,
+        created_at,
         prices (
           amount_cents,
           currency
@@ -80,7 +91,7 @@ export default async function AdminDashboard() {
   const { count: totalPageviews } = await supabase
     .from('analytics_events')
     .select('*', { count: 'exact', head: true })
-    .eq('event_type', 'page_view')
+    .eq('event_type', 'pageview')
     .gte('created_at', thirtyDaysAgo.toISOString())
 
   const { count: totalProductViews } = await supabase
@@ -94,6 +105,13 @@ export default async function AdminDashboard() {
     .select('*', { count: 'exact', head: true })
     .eq('event_type', 'add_to_cart')
     .gte('created_at', thirtyDaysAgo.toISOString())
+
+  const { count: totalOrders30d } = await supabase
+    .from('orders')
+    .select('*', { count: 'exact', head: true })
+    .eq('status', 'paid')
+    .not('paid_at', 'is', null)
+    .gte('paid_at', thirtyDaysAgo.toISOString())
 
   // Calculate some revenue estimates (you can replace this with actual order data when implemented)
   const estimatedRevenue = (totalAddToCarts || 0) * 250 // Assuming average $250 per item
@@ -190,6 +208,19 @@ export default async function AdminDashboard() {
 
         <div className="admin-stat-card">
           <div className="admin-stat-header">
+            <h3 className="admin-stat-title">Orders (30d)</h3>
+            <div className="admin-stat-chart-icon">
+              <BarChart3 className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="admin-stat-number">{totalOrders30d || 0}</div>
+          <div className="admin-stat-meta">
+            Paid orders in last 30 days
+          </div>
+        </div>
+
+        <div className="admin-stat-card">
+          <div className="admin-stat-header">
             <h3 className="admin-stat-title">Est. Revenue (30d)</h3>
             <div className="admin-stat-chart-icon">
               <BarChart3 className="w-4 h-4" />
@@ -236,10 +267,11 @@ export default async function AdminDashboard() {
             <div className="admin-table-body">
               {topProducts && topProducts.length > 0 ? (
                 topProducts.map((product: DashboardProduct) => {
-                  const inventory = product.variants?.[0]?.inventory?.[0]
-                  const price = product.variants?.[0]?.prices?.[0]
+                  const v0 = primaryVariant(product.variants)
+                  const inventory = getVariantInventory(v0?.inventory)
+                  const price = v0?.prices?.[0]
                   const image = product.product_images?.[0]
-                  const quantity = inventory?.quantity || 0
+                  const quantity = Number(inventory?.quantity ?? 0)
                   
                   let availabilityClass = 'in-stock'
                   let availabilityText = `${quantity} In Stock`

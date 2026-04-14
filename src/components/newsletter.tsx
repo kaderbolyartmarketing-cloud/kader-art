@@ -1,6 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
+import { trackFormConversion } from '../lib/analytics/client-conversions';
 
 interface NewsletterProps {
   title?: string;
@@ -30,6 +31,8 @@ export default function Newsletter({
     const lastName = formData.get('lastName') as string;
     const email = formData.get('email') as string;
     
+    trackFormConversion('newsletter_footer', { page_path: typeof window !== 'undefined' ? window.location.pathname : undefined });
+
     if (onSubmit) {
       onSubmit({ firstName, lastName, email });
     } else {

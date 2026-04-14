@@ -4,17 +4,12 @@
 import { useState, useEffect } from 'react'
 import { X } from 'lucide-react'
 import { formatNumber, formatDuration } from '../../../../../lib/analytics/queries'
+import { AnalyticsDataSourceNote } from '../../../../../components/admin/analytics-data-source-note'
 
-const tabs = [
-  { id: 'site-content', name: 'Site Content' },
-  { id: 'activity-log', name: 'Activity Log' },
-  { id: 'form-button', name: 'Form & Button Conversions' },
-  { id: 'site-search', name: 'Site Search Keywords' },
-  { id: 'rss-subscribers', name: 'RSS Subscribers' },
-]
+type EngagementTab = 'site-content' | 'form-button'
 
 export default function EngagementAnalytics() {
-  const [activeTab, setActiveTab] = useState('site-content')
+  const [activeTab, setActiveTab] = useState<EngagementTab>('site-content')
   const [showInfoCard, setShowInfoCard] = useState(true)
   const [period, setPeriod] = useState('Last 30 Days')
   const [loading, setLoading] = useState(true)
@@ -23,7 +18,6 @@ export default function EngagementAnalytics() {
   
   useEffect(() => {
     const fetchEngagementData = async () => {
-      if (activeTab !== 'site-content') return
       setLoading(true)
       setError(null)
       try {
@@ -38,18 +32,16 @@ export default function EngagementAnalytics() {
       }
     }
     fetchEngagementData()
-  }, [activeTab, period])
-  
-  const calculateBarHeight = (value: number, maxValue: number) => {
-    if (maxValue === 0) return 0
-    return (value / maxValue) * 100
-  }
+  }, [period])
 
   return (
     <div className="admin-engagement">
       {/* Header */}
       <div className="admin-engagement-header">
-        <h1 className="admin-engagement-title">Engagement</h1>
+        <div>
+          <h1 className="admin-engagement-title">Engagement</h1>
+          <AnalyticsDataSourceNote />
+        </div>
         <div className="admin-engagement-header-right">
           <select 
             className="admin-filter-select"
@@ -71,17 +63,28 @@ export default function EngagementAnalytics() {
         </div>
       </div>
 
-      {/* Tabs */}
+      <p className="admin-engagement-subtitle">
+        First-party events only. Form and button metrics use <code className="text-xs bg-gray-100 px-1 rounded">form_submit</code> /{' '}
+        <code className="text-xs bg-gray-100 px-1 rounded">button_click</code>; scroll milestones use{' '}
+        <code className="text-xs bg-gray-100 px-1 rounded">scroll_depth</code>. Add{' '}
+        <code className="text-xs bg-gray-100 px-1 rounded">data-analytics-button=&quot;id&quot;</code> on elements to count clicks.
+      </p>
+
       <div className="admin-engagement-tabs">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            className={`admin-engagement-tab ${activeTab === tab.id ? 'active' : ''}`}
-            onClick={() => setActiveTab(tab.id)}
-          >
-            {tab.name}
-          </button>
-        ))}
+        <button
+          type="button"
+          className={`admin-engagement-tab ${activeTab === 'site-content' ? 'active' : ''}`}
+          onClick={() => setActiveTab('site-content')}
+        >
+          Site Content
+        </button>
+        <button
+          type="button"
+          className={`admin-engagement-tab ${activeTab === 'form-button' ? 'active' : ''}`}
+          onClick={() => setActiveTab('form-button')}
+        >
+          Form &amp; Button Conversions
+        </button>
       </div>
 
       {/* Content */}
@@ -110,13 +113,142 @@ export default function EngagementAnalytics() {
 
         {loading && <div className="p-8 text-center">Loading...</div>}
         {error && <div className="p-8 text-center text-red-600">Error: {error}</div>}
-        {!loading && !error && engagementData && (
+        {!loading && !error && engagementData && activeTab === 'form-button' && (
+          <>
+            <div className="admin-engagement-averages">
+              <h3 className="admin-engagement-averages-title">Interactions</h3>
+              <p className="admin-engagement-averages-subtitle">
+                Totals in the selected period (scroll milestones fire at 25%, 50%, 75%, and 100% of page height).
+              </p>
+              <div className="admin-engagement-averages-grid">
+                <div className="admin-engagement-average-item">
+                  <div className="admin-engagement-average-label">Form submits</div>
+                  <div className="admin-engagement-average-value">
+                    {formatNumber(engagementData.interactionTotals?.form_submits ?? 0)}
+                  </div>
+                </div>
+                <div className="admin-engagement-average-item">
+                  <div className="admin-engagement-average-label">Button clicks (tracked)</div>
+                  <div className="admin-engagement-average-value">
+                    {formatNumber(engagementData.interactionTotals?.button_clicks ?? 0)}
+                  </div>
+                </div>
+                <div className="admin-engagement-average-item">
+                  <div className="admin-engagement-average-label">Scroll milestones</div>
+                  <div className="admin-engagement-average-value">
+                    {formatNumber(engagementData.interactionTotals?.scroll_milestones ?? 0)}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="admin-engagement-table-section">
+              <div className="admin-engagement-table-header">
+                <h3 className="admin-engagement-table-title">Scroll depth (aggregate)</h3>
+              </div>
+              <div className="admin-engagement-table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th className="text-left">Depth</th>
+                      <th className="text-right">Events</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(engagementData.scrollDepthSummary || []).map((row: { depth_percent: number; count: number }) => (
+                      <tr key={row.depth_percent}>
+                        <td>{row.depth_percent}%</td>
+                        <td className="text-right">{row.count.toLocaleString()}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div className="admin-engagement-table-section">
+              <div className="admin-engagement-table-header">
+                <h3 className="admin-engagement-table-title">Forms</h3>
+              </div>
+              <div className="admin-engagement-table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th className="text-left">Form name</th>
+                      <th className="text-right">Submits</th>
+                      <th className="text-left">Last page</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(engagementData.formConversions || []).length === 0 ? (
+                      <tr>
+                        <td colSpan={3} className="text-gray-500 py-4">
+                          No form submissions in this period yet.
+                        </td>
+                      </tr>
+                    ) : (
+                      engagementData.formConversions.map((f: { form_name: string; count: number; last_page_path: string }) => (
+                        <tr key={f.form_name}>
+                          <td>{f.form_name}</td>
+                          <td className="text-right">{f.count.toLocaleString()}</td>
+                          <td className="text-gray-600 text-sm">{f.last_page_path}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div className="admin-engagement-table-section">
+              <div className="admin-engagement-table-header">
+                <h3 className="admin-engagement-table-title">Buttons</h3>
+              </div>
+              <div className="admin-engagement-table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th className="text-left">Button id</th>
+                      <th className="text-right">Clicks</th>
+                      <th className="text-left">Label / page</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(engagementData.buttonClicks || []).length === 0 ? (
+                      <tr>
+                        <td colSpan={3} className="text-gray-500 py-4">
+                          No tracked button clicks. Add data-analytics-button attributes on storefront elements.
+                        </td>
+                      </tr>
+                    ) : (
+                      engagementData.buttonClicks.map(
+                        (b: { button_id: string; count: number; label?: string; last_page_path: string }) => (
+                          <tr key={b.button_id}>
+                            <td>{b.button_id}</td>
+                            <td className="text-right">{b.count.toLocaleString()}</td>
+                            <td className="text-gray-600 text-sm">
+                              {b.label ? `${b.label} · ` : ''}
+                              {b.last_page_path}
+                            </td>
+                          </tr>
+                        )
+                      )
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </>
+        )}
+        {!loading && !error && engagementData && activeTab === 'site-content' && (
           <>
             {/* Page Averages */}
             <div className="admin-engagement-averages">
               <h3 className="admin-engagement-averages-title">Your Page Averages</h3>
               <p className="admin-engagement-averages-subtitle">
-                We take the average of all your pages with at least one view. This is an indicator of your overall site performance.
+                We take the average of all your pages with at least one view. Time on page prefers{' '}
+                <strong>measured</strong> samples from <code className="text-xs bg-gray-100 px-1 rounded">time_on_page</code> events when
+                available ({engagementData.pageAverages?.time_on_page_source === 'measured' ? 'using measured' : 'using session duration'}).
               </p>
               <div className="admin-engagement-averages-grid">
                 <div className="admin-engagement-average-item">
@@ -152,28 +284,37 @@ export default function EngagementAnalytics() {
               {(() => {
                 const topPages = engagementData.topPagesChart || []
                 const maxViews = Math.max(...topPages.map((p: any) => p.value), 1)
-                const yAxisMax = Math.ceil(maxViews / 500) * 500
+                const yAxisMax = Math.max(Math.ceil(maxViews / 125) * 125, 125)
                 return (
                   <div className="admin-engagement-bar-chart">
                     <div className="admin-engagement-bar-chart-y-axis">
+                      <span>{formatNumber(yAxisMax)}</span>
                       <span>{formatNumber(yAxisMax * 0.75)}</span>
                       <span>{formatNumber(yAxisMax * 0.5)}</span>
                       <span>{formatNumber(yAxisMax * 0.25)}</span>
                       <span>0</span>
                     </div>
                     <div className="admin-engagement-bar-chart-bars">
-                      {topPages.map((bar: any, i: number) => (
-                        <div key={i} className="admin-engagement-bar-item">
-                          <div className="admin-engagement-bar-wrapper">
-                            <div 
-                              className="admin-engagement-bar" 
-                              style={{ height: `${bar.height}%` }}
-                            ></div>
+                      {topPages.map((bar: any, i: number) => {
+                        const pct =
+                          typeof bar.height === 'number' && Number.isFinite(bar.height)
+                            ? bar.height
+                            : maxViews > 0
+                              ? (bar.value / maxViews) * 100
+                              : 0
+                        return (
+                          <div key={i} className="admin-engagement-bar-item">
+                            <div className="admin-engagement-bar-track">
+                              <div
+                                className="admin-engagement-bar"
+                                style={{ height: `${pct}%` }}
+                              />
+                            </div>
+                            <div className="admin-engagement-bar-label">{bar.label}</div>
+                            <div className="admin-engagement-bar-value">{formatNumber(bar.value)}</div>
                           </div>
-                          <div className="admin-engagement-bar-label">{bar.label}</div>
-                          <div className="admin-engagement-bar-value">{formatNumber(bar.value)}</div>
-                        </div>
-                      ))}
+                        )
+                      })}
                     </div>
                     <div className="admin-engagement-bar-chart-x-label">PAGE</div>
                   </div>

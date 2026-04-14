@@ -1,20 +1,28 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { ShoppingBag, Loader2, CheckCircle, Mail, ArrowLeft } from 'lucide-react';
 import { useCart } from '../../lib/contexts/CartContext';
 import { CartItem } from '../../lib/types/cart';
+import { unifiedTrackCheckout } from '../../lib/tracking/unified-commerce-tracking';
+import {
+  sanitizeSquareClientString,
+  squareApplicationIdEnvHint,
+} from '../../lib/square/web-payments-env';
+import { COUNTRY_OPTIONS } from '../../lib/checkout/country-options';
+import { getShippingCentsForCountry, normalizeCountryCode } from '../../lib/checkout/shipping';
 
 interface SquareCard {
-  attach: (element: HTMLElement) => void;
+  attach: (element: HTMLElement | string) => void | Promise<void>;
   tokenize: () => Promise<{ status: string; token?: string; errors?: Array<{ detail?: string }> }>;
   destroy: () => void;
 }
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const US_ZIP_REGEX = /^\d{5}(-\d{4})?$/;
 
 export default function CheckoutPage() {
   const { cart } = useCart();
@@ -28,10 +36,12 @@ export default function CheckoutPage() {
     firstName: '',
     lastName: '',
     address: '',
+    addressLine2: '',
     city: '',
     state: '',
     zip: '',
     phone: '',
+    countryCode: 'US',
   });
   const [deliveryError, setDeliveryError] = useState<string | null>(null);
   const [cardInput, setCardInput] = useState<SquareCard | null>(null);
@@ -44,6 +54,13 @@ export default function CheckoutPage() {
   const formatPrice = (price: number) =>
     new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(price);
 
+  const shippingCents = useMemo(
+    () => getShippingCentsForCountry(delivery.countryCode),
+    [delivery.countryCode]
+  );
+  const orderTotal = cart.total + shippingCents / 100;
+  const isUS = normalizeCountryCode(delivery.countryCode) === 'US';
+
   // Redirect if cart is empty
   useEffect(() => {
     if (cart.items.length === 0 && step === 'email') {
@@ -51,66 +68,174 @@ export default function CheckoutPage() {
     }
   }, [cart.items.length, router, step]);
 
-  // Load Square Payment Form SDK when step is payment
-  useEffect(() => {
-    if (step !== 'payment' || typeof window === 'undefined' || !paymentFormRef.current) return;
+  // Load Square Web Payments SDK when payment step is active.
+  // useLayoutEffect + no ref guard: useEffect often ran before #card-container mounted, so the
+  // effect bailed out and never appended the script (refs do not retrigger effects).
+  useLayoutEffect(() => {
+    if (typeof window === 'undefined') return;
 
-    const loadSquareSDK = async () => {
-      try {
+    if (step !== 'payment') {
+      if (cardInputRef.current) {
+        try {
+          cardInputRef.current.destroy();
+        } catch {
+          /* ignore */
+        }
+        cardInputRef.current = null;
+      }
+      setCardInput(null);
+      return;
+    }
+
+    let cancelled = false;
+    const SCRIPT_ATTR = 'data-kb-square-web-payments';
+
+    const squareScriptSrc =
+      process.env.NEXT_PUBLIC_SQUARE_ENVIRONMENT === 'production'
+        ? 'https://web.squarecdn.com/v1/square.js'
+        : 'https://sandbox.web.squarecdn.com/v1/square.js';
+
+    const loadSquareScript = (): Promise<void> =>
+      new Promise((resolve, reject) => {
         if (window.Square) {
-          initializePaymentForm();
+          resolve();
+          return;
+        }
+        const existing = document.querySelector<HTMLScriptElement>(`script[${SCRIPT_ATTR}]`);
+        if (existing) {
+          if (window.Square) {
+            resolve();
+            return;
+          }
+          existing.addEventListener(
+            'load',
+            () => {
+              if (window.Square) resolve();
+              else reject(new Error('Square SDK not available after script load'));
+            },
+            { once: true }
+          );
+          existing.addEventListener('error', () => reject(new Error('Square script failed')), { once: true });
+          queueMicrotask(() => {
+            if (window.Square) resolve();
+          });
           return;
         }
         const script = document.createElement('script');
-        const isProduction = process.env.NEXT_PUBLIC_SQUARE_ENVIRONMENT === 'production';
-        script.src = isProduction
-          ? 'https://web.squarecdn.com/v1/square.js'
-          : 'https://sandbox.web.squarecdn.com/v1/square.js';
+        script.setAttribute(SCRIPT_ATTR, 'true');
+        script.src = squareScriptSrc;
         script.async = true;
-        script.onload = initializePaymentForm;
-        script.onerror = () => {
-          setPaymentError('Failed to load Square payment SDK. Please refresh the page.');
+        script.onload = () => {
+          if (window.Square) resolve();
+          else reject(new Error('Square global missing after load'));
         };
+        script.onerror = () => reject(new Error('Failed to load Square payment SDK'));
         document.head.appendChild(script);
+      });
+
+    const waitForCardContainer = (cb: () => void, attempt = 0) => {
+      if (cancelled) return;
+      if (paymentFormRef.current) {
+        cb();
+        return;
+      }
+      if (attempt > 200) {
+        setPaymentError('Payment form container did not load. Please refresh the page.');
+        return;
+      }
+      requestAnimationFrame(() => waitForCardContainer(cb, attempt + 1));
+    };
+
+    const run = async () => {
+      setPaymentError(null);
+      try {
+        await loadSquareScript();
+        if (cancelled) return;
+
+        if (!window.Square) {
+          setPaymentError('Square SDK failed to load. Check your network or ad blockers.');
+          return;
+        }
+
+        const isProduction = process.env.NEXT_PUBLIC_SQUARE_ENVIRONMENT === 'production';
+        const applicationId = sanitizeSquareClientString(
+          process.env.NEXT_PUBLIC_SQUARE_APPLICATION_ID
+        );
+        const locationId = sanitizeSquareClientString(process.env.NEXT_PUBLIC_SQUARE_LOCATION_ID);
+        if (!applicationId || !locationId) {
+          setPaymentError(
+            'Payment form is not configured. Set NEXT_PUBLIC_SQUARE_APPLICATION_ID and NEXT_PUBLIC_SQUARE_LOCATION_ID.'
+          );
+          return;
+        }
+
+        const envHint = squareApplicationIdEnvHint(applicationId, isProduction);
+        if (envHint) {
+          setPaymentError(envHint);
+          return;
+        }
+
+        let payments: ReturnType<NonNullable<typeof window.Square>['payments']>;
+        try {
+          payments = window.Square.payments(applicationId, locationId);
+        } catch (e: unknown) {
+          const errName =
+            e && typeof e === 'object' && 'name' in e ? String((e as { name: string }).name) : '';
+          if (errName === 'InvalidApplicationIdError') {
+            setPaymentError(
+              'Invalid Square Application ID. Use the Application ID from Square Developer Dashboard → Applications (Sandbox ID with sandbox mode, production ID with production). Do not use the Access Token or Location ID. Remove quotes around values in .env.local and restart `next dev`.'
+            );
+            return;
+          }
+          throw e;
+        }
+
+        const card = await payments.card();
+        if (cancelled) {
+          card.destroy();
+          return;
+        }
+
+        cardInputRef.current = card;
+        setCardInput(card);
+
+        waitForCardContainer(async () => {
+          if (cancelled || !paymentFormRef.current) return;
+          try {
+            await Promise.resolve(card.attach(paymentFormRef.current));
+          } catch (err) {
+            console.error('Square card.attach error:', err);
+            setPaymentError('Could not display the card form. Please refresh and try again.');
+          }
+        });
       } catch (err) {
-        console.error('Error loading Square SDK:', err);
+        console.error('Square SDK error:', err);
+        if (cancelled) return;
+        const errName =
+          err && typeof err === 'object' && 'name' in err ? String((err as { name: string }).name) : '';
+        if (errName === 'InvalidApplicationIdError') {
+          setPaymentError(
+            'Invalid Square Application ID. Match Sandbox vs Production: sandbox script needs the Sandbox Application ID (often starts with sandbox-sq0idb-). Production needs sq0idp-… Set NEXT_PUBLIC_SQUARE_ENVIRONMENT accordingly. Restart Next.js after changing .env.'
+          );
+          return;
+        }
         setPaymentError('Failed to load payment form. Please refresh the page.');
       }
     };
 
-    const initializePaymentForm = () => {
-      if (!window.Square) {
-        setPaymentError('Square SDK failed to load');
-        return;
-      }
-      const applicationId = process.env.NEXT_PUBLIC_SQUARE_APPLICATION_ID || '';
-      const locationId = process.env.NEXT_PUBLIC_SQUARE_LOCATION_ID || '';
-      if (!applicationId || !locationId) {
-        setPaymentError(
-          'Payment form is not configured. Please set NEXT_PUBLIC_SQUARE_APPLICATION_ID and NEXT_PUBLIC_SQUARE_LOCATION_ID.'
-        );
-        return;
-      }
-      const payments = window.Square.payments(applicationId, locationId);
-      payments
-        .card()
-        .then((card: SquareCard) => {
-          cardInputRef.current = card;
-          setCardInput(card);
-          if (paymentFormRef.current) card.attach(paymentFormRef.current);
-        })
-        .catch((err: unknown) => {
-          console.error('Error initializing card input:', err);
-          setPaymentError('Failed to initialize payment form');
-        });
-    };
+    void run();
 
-    loadSquareSDK();
     return () => {
+      cancelled = true;
       if (cardInputRef.current) {
-        cardInputRef.current.destroy();
+        try {
+          cardInputRef.current.destroy();
+        } catch {
+          /* ignore */
+        }
         cardInputRef.current = null;
       }
+      setCardInput(null);
     };
   }, [step]);
 
@@ -124,16 +249,20 @@ export default function CheckoutPage() {
       const checkoutName = sessionStorage.getItem('checkout_name') || undefined;
       const checkoutDeliveryRaw = sessionStorage.getItem('checkout_delivery');
       let checkoutDelivery: Record<string, unknown> | undefined;
+      let orderValueWithShipping = cart.total;
       if (checkoutDeliveryRaw) {
         try {
           checkoutDelivery = JSON.parse(checkoutDeliveryRaw) as Record<string, unknown>;
+          const cc =
+            typeof checkoutDelivery.countryCode === 'string' ? checkoutDelivery.countryCode : 'US';
+          orderValueWithShipping = cart.total + getShippingCentsForCountry(cc) / 100;
         } catch {
           checkoutDelivery = undefined;
         }
       }
       if (typeof window !== 'undefined' && window.KaderBolyAnalytics) {
         window.KaderBolyAnalytics.track('cart_abandonment', {
-          cart_value: cart.total,
+          cart_value: orderValueWithShipping,
           cart_items: cart.items.map((item) => ({
             id: item.id,
             name: item.name,
@@ -141,6 +270,14 @@ export default function CheckoutPage() {
             quantity: item.quantity,
             ...(item.size && { size: item.size }),
             ...(item.material && { material: item.material }),
+            ...(item.isPrint != null && { isPrint: item.isPrint }),
+            ...(item.variantId && { variantId: item.variantId }),
+            ...(item.productId && { productId: item.productId }),
+            ...(item.variantSku && { variantSku: item.variantSku }),
+            ...(item.frameType && { frameType: item.frameType }),
+            ...(item.printMaterial && { printMaterial: item.printMaterial }),
+            ...(item.sizeLabel && { sizeLabel: item.sizeLabel }),
+            ...(item.assetUrl && { assetUrl: item.assetUrl }),
           })),
           abandoned_at: new Date().toISOString(),
           checkout_name: checkoutName,
@@ -179,8 +316,8 @@ export default function CheckoutPage() {
     sessionStorage.setItem('checkout_initiated', 'true');
     sessionStorage.setItem('checkout_initiated_at', Date.now().toString());
 
-    if (typeof window !== 'undefined' && window.KaderBolyAnalytics) {
-      window.KaderBolyAnalytics.trackCheckout({
+    unifiedTrackCheckout(
+      {
         cart_value: cart.total,
         cart_items: cart.items.map((item) => ({
           id: item.id,
@@ -189,11 +326,20 @@ export default function CheckoutPage() {
           quantity: item.quantity,
           ...(item.size && { size: item.size }),
           ...(item.material && { material: item.material }),
+          ...(item.isPrint != null && { isPrint: item.isPrint }),
+          ...(item.variantId && { variantId: item.variantId }),
+          ...(item.productId && { productId: item.productId }),
+          ...(item.variantSku && { variantSku: item.variantSku }),
+          ...(item.frameType && { frameType: item.frameType }),
+          ...(item.printMaterial && { printMaterial: item.printMaterial }),
+          ...(item.sizeLabel && { sizeLabel: item.sizeLabel }),
+          ...(item.assetUrl && { assetUrl: item.assetUrl }),
         })),
         checkout_name: trimmedName,
         checkout_email: trimmed,
-      });
-    }
+      },
+      cart.itemCount
+    );
 
     setStep('delivery');
   };
@@ -207,10 +353,30 @@ export default function CheckoutPage() {
     e.preventDefault();
     setDeliveryError(null);
 
-    const requiredFields: (keyof typeof delivery)[] = ['firstName', 'lastName', 'address', 'city', 'state', 'zip', 'phone'];
-    const missing = requiredFields.filter((key) => !delivery[key].trim());
+    const requiredFields: (keyof typeof delivery)[] = [
+      'firstName',
+      'lastName',
+      'address',
+      'city',
+      'state',
+      'zip',
+      'phone',
+      'countryCode',
+    ];
+    const missing = requiredFields.filter((key) => !String(delivery[key]).trim());
     if (missing.length > 0) {
       setDeliveryError('Please complete all delivery fields.');
+      return;
+    }
+
+    const zipTrim = delivery.zip.trim();
+    if (isUS) {
+      if (!US_ZIP_REGEX.test(zipTrim)) {
+        setDeliveryError('Please enter a valid US ZIP code (e.g. 12345 or 12345-6789).');
+        return;
+      }
+    } else if (zipTrim.length < 2 || zipTrim.length > 20) {
+      setDeliveryError('Please enter a valid postal code.');
       return;
     }
 
@@ -231,7 +397,7 @@ export default function CheckoutPage() {
       if (typeof window !== 'undefined' && window.KaderBolyAnalytics) {
         window.KaderBolyAnalytics.track('checkout_form_submit', {
           checkout_type: 'embedded',
-          cart_value: cart.total,
+          cart_value: orderTotal,
           checkout_email: sessionStorage.getItem('checkout_email') || undefined,
           checkout_name: sessionStorage.getItem('checkout_name') || undefined,
             checkout_delivery_present: !!sessionStorage.getItem('checkout_delivery'),
@@ -261,6 +427,15 @@ export default function CheckoutPage() {
         quantity: item.quantity,
         size: item.size,
         material: item.material,
+        ...(item.isPrint != null && { isPrint: item.isPrint }),
+        ...(item.variantId && { variantId: item.variantId }),
+        ...(item.productId && { productId: item.productId }),
+        ...(item.variantSku && { variantSku: item.variantSku }),
+        ...(item.frameType && { frameType: item.frameType }),
+        ...(item.printMaterial && { printMaterial: item.printMaterial }),
+        ...(item.sizeLabel && { sizeLabel: item.sizeLabel }),
+        ...(item.assetUrl && { assetUrl: item.assetUrl }),
+        ...(item.image && { image: item.image }),
       }));
 
       const response = await fetch('/api/checkout/embedded', {
@@ -269,7 +444,7 @@ export default function CheckoutPage() {
         body: JSON.stringify({
           sourceId: tokenResult.token,
           cartItems,
-          totalAmount: Math.round(cart.total * 100),
+          totalAmount: Math.round(orderTotal * 100),
           customerEmail,
           customerName,
           deliveryDetails: customerDelivery,
@@ -284,7 +459,7 @@ export default function CheckoutPage() {
       paymentCompletedRef.current = true;
 
       sessionStorage.setItem('pending_order_id', data.orderId);
-      sessionStorage.setItem('pending_order_value', cart.total.toString());
+      sessionStorage.setItem('pending_order_value', orderTotal.toString());
       sessionStorage.setItem('pending_order_items', JSON.stringify(cartItems));
 
       router.push('/checkout/success');
@@ -450,6 +625,28 @@ export default function CheckoutPage() {
                   </div>
 
                   <div>
+                    <label htmlFor="delivery-country" className="checkout-page-label">
+                      Country / Region
+                    </label>
+                    <div className="checkout-page-input-wrap">
+                      <select
+                        id="delivery-country"
+                        value={delivery.countryCode}
+                        onChange={(e) => handleDeliveryChange('countryCode', e.target.value)}
+                        className="checkout-page-input checkout-name-input"
+                        autoComplete="country"
+                        required
+                      >
+                        {COUNTRY_OPTIONS.map((c) => (
+                          <option key={c.code} value={c.code}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
                     <label htmlFor="delivery-address" className="checkout-page-label">
                       Address
                     </label>
@@ -463,6 +660,23 @@ export default function CheckoutPage() {
                         autoComplete="street-address"
                         placeholder="Street address"
                         required
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label htmlFor="delivery-address-line2" className="checkout-page-label">
+                      Address line 2 (optional)
+                    </label>
+                    <div className="checkout-page-input-wrap">
+                      <input
+                        id="delivery-address-line2"
+                        type="text"
+                        value={delivery.addressLine2}
+                        onChange={(e) => handleDeliveryChange('addressLine2', e.target.value)}
+                        className="checkout-page-input checkout-name-input"
+                        autoComplete="address-line2"
+                        placeholder="Apartment, suite, unit, building, floor, etc."
                       />
                     </div>
                   </div>
@@ -487,7 +701,7 @@ export default function CheckoutPage() {
                     </div>
                     <div>
                       <label htmlFor="delivery-state" className="checkout-page-label">
-                        State
+                        {isUS ? 'State' : 'State / Province / Region'}
                       </label>
                       <div className="checkout-page-input-wrap">
                         <input
@@ -497,14 +711,14 @@ export default function CheckoutPage() {
                           onChange={(e) => handleDeliveryChange('state', e.target.value)}
                           className="checkout-page-input checkout-name-input"
                           autoComplete="address-level1"
-                          placeholder="State"
+                          placeholder={isUS ? 'State' : 'Region'}
                           required
                         />
                       </div>
                     </div>
                     <div>
                       <label htmlFor="delivery-zip" className="checkout-page-label">
-                        Zip Code
+                        {isUS ? 'ZIP code' : 'Postal code'}
                       </label>
                       <div className="checkout-page-input-wrap">
                         <input
@@ -514,7 +728,7 @@ export default function CheckoutPage() {
                           onChange={(e) => handleDeliveryChange('zip', e.target.value)}
                           className="checkout-page-input checkout-name-input"
                           autoComplete="postal-code"
-                          placeholder="ZIP"
+                          placeholder={isUS ? '12345' : 'Postal code'}
                           required
                         />
                       </div>
@@ -594,7 +808,7 @@ export default function CheckoutPage() {
                     ) : (
                       <>
                         <CheckCircle className="payment-check-icon" />
-                        Pay {formatPrice(cart.total)}
+                        Pay {formatPrice(orderTotal)}
                       </>
                     )}
                   </button>
@@ -684,11 +898,11 @@ export default function CheckoutPage() {
                 </div>
                 <div className="checkout-summary-row">
                   <span>Shipping</span>
-                  <span>$0.00</span>
+                  <span>{formatPrice(shippingCents / 100)}</span>
                 </div>
                 <div className="checkout-summary-row checkout-summary-row-total">
                   <span>Total</span>
-                  <span>{formatPrice(cart.total)}</span>
+                  <span>{formatPrice(orderTotal)}</span>
                 </div>
               </div>
 
@@ -704,14 +918,4 @@ export default function CheckoutPage() {
       </div>
     </div>
   );
-}
-
-declare global {
-  interface Window {
-    Square?: {
-      payments: (applicationId: string, locationId: string) => {
-        card: () => Promise<SquareCard>;
-      };
-    };
-  }
 }
