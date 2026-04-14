@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import Link from 'next/link';
 import { Instagram, Facebook } from 'lucide-react';
 import Newsletter from './newsletter';
 
@@ -82,21 +83,21 @@ export default function Footer() {
               Artwork Categories
             </h5>
             <div className="footer-links-white">
-              <a href="/artwork/paintings" className="footer-link-white">
+              <Link href="/artwork/paintings" className="footer-link-white">
                 Original Paintings
-              </a>
-              <a href="/artwork/prints" className="footer-link-white">
+              </Link>
+              <Link href="/artwork/prints" className="footer-link-white">
                 Prints
-              </a>
-              <a href="/artwork/textiles" className="footer-link-white">
+              </Link>
+              <Link href="/artwork/textiles" className="footer-link-white">
                 Textiles / Mudcloths
-              </a>
-              <a href="/artwork/furniture" className="footer-link-white">
+              </Link>
+              <Link href="/artwork/furniture" className="footer-link-white">
                 Furniture
-              </a>
-              <a href="/artwork/pottery" className="footer-link-white">
+              </Link>
+              <Link href="/artwork/pottery" className="footer-link-white">
                 Pottery
-              </a>
+              </Link>
             </div>
           </div>
 
@@ -109,12 +110,12 @@ export default function Footer() {
               {/* <a href="/exhibitions" className="footer-link-white">
                 Current Exhibitions
               </a> */}
-              <a href="/studio-tour" className="footer-link-white">
+              <Link href="/studio-tour" className="footer-link-white">
                 Studio Tour
-              </a>
-              <a href="/artist" className="footer-link-white">
+              </Link>
+              <Link href="/artist" className="footer-link-white">
                 Artist Biography
-              </a>
+              </Link>
               {/* <a href="/press" className="footer-link-white">
                 Press & Media
               </a> */}
@@ -133,24 +134,24 @@ export default function Footer() {
               Resources & Support
             </h5>
             <div className="footer-links-white">
-              <a href="/contact" className="footer-link-white">
+              <Link href="/contact" className="footer-link-white">
                 Contact & Inquiries
-              </a>
+              </Link>
               {/* <a href="/faq" className="footer-link-white">
                 Frequently Asked Questions
               </a> */}
-              <a href="/privacy-policy" className="footer-link-white">
+              <Link href="/privacy-policy" className="footer-link-white">
                 Privacy Policy
-              </a>
-              <a href="/terms-of-service" className="footer-link-white">
+              </Link>
+              <Link href="/terms-of-service" className="footer-link-white">
                 Terms of Service
-              </a>
+              </Link>
               {/* <a href="/accessibility" className="footer-link-white">
                 Accessibility
               </a> */}
-              <a href="/sitemap" className="footer-link-white">
+              <Link href="/sitemap" className="footer-link-white">
                 Sitemap
-              </a>
+              </Link>
             </div>
           </div>
         </div>
