@@ -2797,6 +2797,18 @@ main {
   .artist-press-grid {
     grid-template-columns: repeat(2, 1fr);
   }
+  .artist-contact-content {
+    grid-template-columns: 1fr 1fr;
+    gap: 6rem;
+  }
+  
+  .artist-contact-text {
+    order: 1;
+  }
+  
+  .artist-contact-image {
+    order: 2;
+  }
   
   .artist-contact-title {
     font-size: 3.5rem;
@@ -3866,6 +3878,7 @@ main {
   font-family: var(--font-primary), 'Proza Libre', sans-serif;
   transition: all 0.3s ease;
   background: white;
+  color: #111827;
 }
 
 .contact-form-input:focus,

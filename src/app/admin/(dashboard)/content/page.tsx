@@ -240,7 +240,124 @@ const pages = [
     icon: Home,
     description: 'Studio tour booking and information',
     hasSEO: true,
-    contentBlocks: []
+    contentBlocks: [
+      {
+        key: 'studio_tour_hero_title',
+        title: 'Hero Title',
+        description: 'Main title in the Studio Tour hero section',
+        placeholder: 'Studio Tour'
+      },
+      {
+        key: 'studio_tour_hero_subtitle',
+        title: 'Hero Subtitle',
+        description: 'Subtitle under the hero title',
+        placeholder: 'Experience the creative process firsthand'
+      },
+      {
+        key: 'studio_tour_hero_description',
+        title: 'Hero Description',
+        description: 'Long-form introductory text in the hero',
+        placeholder: 'Join Kader in his studio...',
+        multiline: true
+      },
+      {
+        key: 'studio_tour_highlights_title',
+        title: 'Highlights Section Title',
+        description: 'Title above the "What to Expect" cards',
+        placeholder: 'What to Expect'
+      },
+      {
+        key: 'studio_tour_highlight_1_title',
+        title: 'Highlight 1 Title',
+        description: 'Title for highlight card 1',
+        placeholder: 'Works in Progress'
+      },
+      {
+        key: 'studio_tour_highlight_1_description',
+        title: 'Highlight 1 Description',
+        description: 'Description for highlight card 1',
+        placeholder: 'See current projects...',
+        multiline: true
+      },
+      {
+        key: 'studio_tour_highlight_2_title',
+        title: 'Highlight 2 Title',
+        description: 'Title for highlight card 2',
+        placeholder: 'Personal Q&A'
+      },
+      {
+        key: 'studio_tour_highlight_2_description',
+        title: 'Highlight 2 Description',
+        description: 'Description for highlight card 2',
+        placeholder: 'Ask questions about the creative process...',
+        multiline: true
+      },
+      {
+        key: 'studio_tour_highlight_3_title',
+        title: 'Highlight 3 Title',
+        description: 'Title for highlight card 3',
+        placeholder: 'Exclusive Preview'
+      },
+      {
+        key: 'studio_tour_highlight_3_description',
+        title: 'Highlight 3 Description',
+        description: 'Description for highlight card 3',
+        placeholder: 'See my full inventory of artwork...',
+        multiline: true
+      },
+      {
+        key: 'studio_tour_highlight_4_title',
+        title: 'Highlight 4 Title',
+        description: 'Title for highlight card 4',
+        placeholder: 'Technique Demonstration'
+      },
+      {
+        key: 'studio_tour_highlight_4_description',
+        title: 'Highlight 4 Description',
+        description: 'Description for highlight card 4',
+        placeholder: 'Watch Kader demonstrate specific techniques...',
+        multiline: true
+      },
+      {
+        key: 'studio_tour_booking_title',
+        title: 'Booking Section Title',
+        description: 'Title for the booking form section',
+        placeholder: 'Schedule Your Visit'
+      },
+      {
+        key: 'studio_tour_booking_description',
+        title: 'Booking Section Description',
+        description: 'Intro text above the booking form',
+        placeholder: 'Select your preferred date and time...',
+        multiline: true
+      },
+      {
+        key: 'studio_tour_success_title',
+        title: 'Success Title',
+        description: 'Title shown after booking form submission',
+        placeholder: 'Tour Scheduled Successfully!'
+      },
+      {
+        key: 'studio_tour_success_message',
+        title: 'Success Message',
+        description: 'Primary success message after submission',
+        placeholder: 'Thank you for scheduling your studio tour...',
+        multiline: true
+      },
+      {
+        key: 'studio_tour_success_note',
+        title: 'Success Note',
+        description: 'Secondary success note shown under the message',
+        placeholder: 'Please check your email...',
+        multiline: true
+      },
+      {
+        key: 'studio_tour_gallery_title',
+        title: 'Gallery Section Title',
+        description: 'Heading above studio image previews',
+        placeholder: 'Studio Preview'
+      }
+    ]
   },
   {
     id: 'privacy-policy',

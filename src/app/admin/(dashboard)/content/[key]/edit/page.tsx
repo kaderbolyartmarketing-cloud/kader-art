@@ -125,7 +125,8 @@ export default function EditContentPage() {
       'home': '/',
       'artist': '/artist',
       'artwork': '/artwork',
-      'contact': '/contact'
+      'contact': '/contact',
+      'studio-tour': '/studio-tour',
     };
 
     const previewUrl = contentBlock?.page_id ? previewUrls[contentBlock.page_id] : '/';
