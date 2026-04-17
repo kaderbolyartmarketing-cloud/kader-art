@@ -2634,62 +2634,91 @@ main {
     width: 100vw;
     margin-left: calc(-50vw + 50%);
     margin-right: calc(-50vw + 50%);
-    min-height: 100vh;
-    flex-direction: column;
+    min-height: 78vh;
+    height: 78vh;
+    max-height: 78vh;
+    display: block;
+    align-items: stretch;
   }
 
   .artist-hero-image {
-    position: relative;
-    top: auto;
-    right: auto;
+    position: absolute;
+    top: 0;
+    right: 0;
     width: 100%;
-    height: 50vh;
-    order: 2;
+    height: 100%;
+    z-index: 1;
   }
 
   .artist-hero-brushstroke {
-    order: 1;
+    position: relative;
     width: 100%;
-    height: 50vh;
-    min-height: 50vh;
+    height: 100%;
+    min-height: 100%;
   }
   
   .artist-hero-brushstroke::before {
-    top: -20%;
-    left: -20%;
-    width: 120%;
-    height: 120%;
+    top: -12%;
+    left: -38%;
+    width: 132%;
+    height: 128%;
     background-size: cover;
   }
   
   .artist-hero-brushstroke::after {
-    top: -10%;
-    left: -15%;
-    width: 120%;
-    height: 120%;
+    top: -6%;
+    left: -34%;
+    width: 132%;
+    height: 124%;
     background-size: cover;
   }
   
   .artist-hero-content {
-    text-align: center;
+    text-align: left;
     height: 100%;
     display: flex;
     align-items: center;
-    padding: 2rem 1rem;
+    padding: 1.25rem 1rem;
+    padding-left: 1.15rem;
   }
   
   .artist-hero-text {
-    text-align: center;
-    max-width: 100%;
+    text-align: left;
+    max-width: 82%;
     padding-right: 0;
   }
   
   .artist-hero-title {
-    font-size: 2.5rem;
+    font-size: clamp(2.3rem, 9.6vw, 3.2rem);
+    letter-spacing: 0.07em;
+    margin-bottom: 0.8rem;
   }
   
   .artist-hero-subtitle {
-    font-size: 1.125rem;
+    font-size: clamp(1rem, 4.6vw, 1.3rem);
+    line-height: 1.28;
+    margin-bottom: 0;
+  }
+
+  .artist-hero-content-v2 {
+    justify-content: flex-start;
+    align-items: center;
+    padding: 1.25rem;
+  }
+
+  .artist-hero-text-v2 {
+    max-width: 86%;
+  }
+
+  .artist-hero-title-v2 {
+    font-size: clamp(2.3rem, 9.6vw, 3.2rem);
+    letter-spacing: 0.07em;
+    margin-bottom: 0.8rem;
+  }
+
+  .artist-hero-subtitle-v2 {
+    font-size: clamp(1rem, 4.6vw, 1.3rem);
+    line-height: 1.3;
   }
 }
 
@@ -2780,6 +2809,23 @@ main {
   .artist-contact-info {
     flex-direction: row;
     justify-content: center;
+  }
+}
+
+/* Keep full brush shape visible on tablet/medium laptops */
+@media (min-width: 768px) and (max-width: 1366px) {
+  .artist-hero-brushstroke::before {
+    left: -44%;
+    width: 150%;
+    background-size: contain;
+    background-position: left center;
+  }
+
+  .artist-hero-brushstroke::after {
+    left: -40%;
+    width: 148%;
+    background-size: contain;
+    background-position: left center;
   }
 }
 
@@ -3346,66 +3392,102 @@ main {
     width: 100vw;
     margin-left: calc(-50vw + 50%);
     margin-right: calc(-50vw + 50%);
-    min-height: 100vh;
-    flex-direction: column;
+    min-height: 82vh;
+    height: 82vh;
+    max-height: 82vh;
+    display: block;
+    align-items: stretch;
   }
 
   .studio-tour-hero-image {
-    position: relative;
-    top: auto;
-    right: auto;
+    position: absolute;
+    top: 0;
+    right: 0;
     width: 100%;
-    height: 50vh;
-    order: 2;
+    height: 100%;
+    z-index: 1;
   }
 
   .studio-tour-hero-brushstroke {
-    order: 1;
+    position: relative;
     width: 100%;
-    height: 50vh;
-    min-height: 50vh;
+    height: 100%;
+    min-height: 100%;
   }
   
   .studio-tour-hero-brushstroke::before {
-    top: -20%;
-    left: -20%;
-    width: 120%;
-    height: 120%;
+    top: -10%;
+    left: -36%;
+    width: 130%;
+    height: 126%;
     background-size: cover;
   }
   
   .studio-tour-hero-brushstroke::after {
-    top: -10%;
-    left: -15%;
-    width: 120%;
-    height: 120%;
+    top: -6%;
+    left: -33%;
+    width: 130%;
+    height: 122%;
     background-size: cover;
   }
   
   .studio-tour-hero-content {
-    text-align: center;
+    text-align: left;
     height: 100%;
     display: flex;
     align-items: center;
-    padding: 2rem 1rem;
+    padding: 1.25rem 1rem;
+    padding-left: 1.15rem;
   }
   
   .studio-tour-hero-text {
-    text-align: center;
-    max-width: 100%;
+    text-align: left;
+    max-width: 82%;
     padding-right: 0;
   }
   
   .studio-tour-hero-title {
-    font-size: 2.5rem;
+    font-size: clamp(2.2rem, 9vw, 3rem);
+    margin-bottom: 0.7rem;
+    letter-spacing: 0.07em;
   }
   
   .studio-tour-hero-subtitle {
-    font-size: 1.125rem;
+    font-size: clamp(1rem, 4.4vw, 1.25rem);
+    margin-bottom: 0.7rem;
+    line-height: 1.28;
   }
   
   .studio-tour-hero-description {
-    font-size: 1rem;
+    font-size: clamp(0.92rem, 3.8vw, 1.06rem);
+    line-height: 1.42;
+  }
+
+  .studio-tour-hero-content-v2 {
+    justify-content: flex-start;
+    align-items: center;
+    padding: 1.25rem;
+  }
+
+  .studio-tour-hero-text-v2 {
+    max-width: 86%;
+  }
+
+  .studio-tour-hero-title-v2 {
+    font-size: clamp(2.2rem, 9vw, 3rem);
+    margin-bottom: 0.7rem;
+    letter-spacing: 0.07em;
+  }
+
+  .studio-tour-hero-subtitle-v2 {
+    font-size: clamp(1rem, 4.4vw, 1.25rem);
+    margin-bottom: 0.7rem;
+    line-height: 1.3;
+  }
+
+  .studio-tour-hero-description-v2 {
+    font-size: clamp(0.92rem, 3.8vw, 1.06rem);
+    line-height: 1.42;
   }
 }
 
@@ -3469,6 +3551,23 @@ main {
   
   .studio-tour-gallery-grid {
     grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* Keep full brush shape visible on tablet/medium laptops */
+@media (min-width: 768px) and (max-width: 1366px) {
+  .studio-tour-hero-brushstroke::before {
+    left: -44%;
+    width: 150%;
+    background-size: contain;
+    background-position: left center;
+  }
+
+  .studio-tour-hero-brushstroke::after {
+    left: -40%;
+    width: 148%;
+    background-size: contain;
+    background-position: left center;
   }
 }
 
@@ -4000,6 +4099,108 @@ main {
 }
 
 /* Responsive Contact Page */
+@media (max-width: 767px) {
+  .contact-hero {
+    width: 100vw;
+    margin-left: calc(-50vw + 50%);
+    margin-right: calc(-50vw + 50%);
+    min-height: 82vh;
+    height: 82vh;
+    max-height: 82vh;
+    display: block;
+    align-items: stretch;
+  }
+
+  .contact-hero-image {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+  }
+
+  .contact-hero-brushstroke {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 100%;
+  }
+
+  .contact-hero-brushstroke::before {
+    top: -12%;
+    left: -38%;
+    width: 132%;
+    height: 128%;
+    background-size: cover;
+  }
+
+  .contact-hero-brushstroke::after {
+    top: -6%;
+    left: -34%;
+    width: 132%;
+    height: 124%;
+    background-size: cover;
+  }
+
+  .contact-hero-content {
+    text-align: left;
+    min-height: 100%;
+    padding: 1.25rem 1rem;
+    padding-left: 1.15rem;
+  }
+
+  .contact-hero-text {
+    text-align: left;
+    max-width: 82%;
+    padding-right: 0;
+  }
+
+  .contact-hero-title {
+    font-size: clamp(2.2rem, 9vw, 3rem);
+    margin-bottom: 0.75rem;
+    letter-spacing: 0.07em;
+  }
+
+  .contact-hero-subtitle {
+    font-size: clamp(1rem, 4.4vw, 1.22rem);
+    margin-bottom: 0.7rem;
+    line-height: 1.3;
+  }
+
+  .contact-hero-description {
+    font-size: clamp(0.9rem, 3.8vw, 1.04rem);
+    line-height: 1.42;
+  }
+
+  .contact-hero-content-v2 {
+    justify-content: flex-start;
+    align-items: center;
+    padding: 1.25rem;
+  }
+
+  .contact-hero-text-v2 {
+    max-width: 86%;
+  }
+
+  .contact-hero-title-v2 {
+    font-size: clamp(2.2rem, 9vw, 3rem);
+    margin-bottom: 0.75rem;
+    letter-spacing: 0.07em;
+  }
+
+  .contact-hero-subtitle-v2 {
+    font-size: clamp(1rem, 4.4vw, 1.22rem);
+    margin-bottom: 0.7rem;
+    line-height: 1.3;
+  }
+
+  .contact-hero-description-v2 {
+    font-size: clamp(0.9rem, 3.8vw, 1.04rem);
+    line-height: 1.42;
+  }
+}
+
 @media (min-width: 768px) {
   .contact-hero-title {
     font-size: 5rem;
@@ -4044,6 +4245,23 @@ main {
   .contact-direct-info {
     flex-direction: row;
     justify-content: center;
+  }
+}
+
+/* Keep full brush shape visible on tablet/medium laptops */
+@media (min-width: 768px) and (max-width: 1366px) {
+  .contact-hero-brushstroke::before {
+    left: -44%;
+    width: 150%;
+    background-size: contain;
+    background-position: left center;
+  }
+
+  .contact-hero-brushstroke::after {
+    left: -40%;
+    width: 148%;
+    background-size: contain;
+    background-position: left center;
   }
 }
 
