@@ -24,8 +24,22 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
+    const message = error instanceof Error ? error.message : 'Upload failed'
+    const isMissingServiceKey = message.includes('SUPABASE_SERVICE_ROLE_KEY')
+    const isStorageBucketIssue =
+      message.includes('bucket') ||
+      message.includes('Bucket not found') ||
+      message.includes('not found')
+
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Upload failed' },
+      {
+        error: message,
+        hint: isMissingServiceKey
+          ? 'Set SUPABASE_SERVICE_ROLE_KEY in runtime environment variables (local + deploy).'
+          : isStorageBucketIssue
+            ? 'Verify storage bucket exists (default: product-images) or set SUPABASE_PRODUCT_IMAGES_BUCKET.'
+            : undefined,
+      },
       { status: 500 }
     )
   }

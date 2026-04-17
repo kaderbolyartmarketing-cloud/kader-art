@@ -3,6 +3,19 @@ import { z } from 'zod'
 import { createClient } from '../../../../../lib/supabase/server'
 import { requireAdmin } from '../../../../../lib/auth/admin'
 
+const printOptionsSchema = z.object({
+  canvas: z.object({
+    fullFrame: z.array(z.string()).default([]),
+    scrollFrame: z.array(z.string()).default([]),
+    noFrame: z.array(z.string()).default([]),
+  }),
+  paper: z.object({
+    fullFrame: z.array(z.string()).default([]),
+    scrollFrame: z.array(z.string()).default([]),
+    noFrame: z.array(z.string()).default([]),
+  }),
+})
+
 const updateProductSchema = z.object({
   title: z.string().trim().min(1, 'Title is required'),
   slug: z.string().trim().min(1, 'Slug is required').regex(/^[a-z0-9-]+$/, 'Slug can only contain lowercase letters, numbers, and hyphens'),
@@ -35,6 +48,7 @@ const updateProductSchema = z.object({
     .default('fillPrintArea'),
   prodigiAttributes: z.record(z.string(), z.unknown()).optional().default({}),
   prodigiPrintArea: z.string().optional().default('default'),
+  printOptions: printOptionsSchema.optional(),
 })
 
 function toCents(amount: number) {
@@ -54,13 +68,32 @@ export async function PATCH(
 
     const { data: existing, error: existingError } = await supabase
       .from('products')
-      .select('id')
+      .select('id, metadata')
       .eq('id', productId)
       .single()
 
     if (existingError || !existing) {
       return NextResponse.json({ error: 'Product not found' }, { status: 404 })
     }
+
+    const existingMetadata =
+      existing?.metadata && typeof existing.metadata === 'object' && !Array.isArray(existing.metadata)
+        ? (existing.metadata as Record<string, unknown>)
+        : {}
+
+    const nextMetadata = parsed.isPrint
+      ? {
+          ...existingMetadata,
+          ...(parsed.printOptions ? { printOptions: parsed.printOptions } : {}),
+        }
+      : (() => {
+          if (!Object.prototype.hasOwnProperty.call(existingMetadata, 'printOptions')) {
+            return existingMetadata
+          }
+          const rest = { ...existingMetadata }
+          delete rest.printOptions
+          return rest
+        })()
 
     const compareAtCents = typeof parsed.compareAtPrice === 'number' ? toCents(parsed.compareAtPrice) : null
 
@@ -76,6 +109,7 @@ export async function PATCH(
         medium: parsed.medium || '',
         year: parsed.year || '',
         is_print: parsed.isPrint,
+        metadata: Object.keys(nextMetadata).length > 0 ? nextMetadata : null,
       })
       .eq('id', productId)
 

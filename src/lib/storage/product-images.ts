@@ -32,7 +32,9 @@ export async function uploadProductImage(params: {
   })
 
   if (error) {
-    throw new Error(`Failed to upload image: ${error.message}`)
+    throw new Error(
+      `Failed to upload image to bucket "${bucket}" at "${objectPath}": ${error.message}`
+    )
   }
 
   const { data } = supabase.storage.from(bucket).getPublicUrl(objectPath)

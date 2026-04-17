@@ -341,7 +341,7 @@ export default async function AdminDashboard() {
         <div className="admin-dashboard-card admin-orders-card">
           <div className="admin-card-header">
             <h3 className="admin-card-title">Recent Activity</h3>
-            <Link href="/admin/analytics" className="admin-view-all-link">
+            <Link href="/admin/analytics/traffic" className="admin-view-all-link">
               View Analytics
             </Link>
           </div>

@@ -5016,6 +5016,32 @@ main {
   color: #334155;
 }
 
+.admin-new-product-print-size-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.admin-new-product-print-size-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+  padding: 12px;
+}
+
+.admin-new-product-print-size-title {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.admin-new-product-size-checkboxes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 10px;
+}
+
 .admin-new-product-error {
   margin: 0;
   padding: 12px;
@@ -5030,6 +5056,11 @@ main {
   .admin-new-product-grid,
   .admin-new-product-fields-2,
   .admin-new-product-fields-3 {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-new-product-print-size-grid,
+  .admin-new-product-size-checkboxes {
     grid-template-columns: 1fr;
   }
 }

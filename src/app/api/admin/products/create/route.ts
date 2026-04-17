@@ -3,6 +3,19 @@ import { z } from 'zod'
 import { createClient } from '../../../../../lib/supabase/server'
 import { requireAdmin } from '../../../../../lib/auth/admin'
 
+const printOptionsSchema = z.object({
+  canvas: z.object({
+    fullFrame: z.array(z.string()).default([]),
+    scrollFrame: z.array(z.string()).default([]),
+    noFrame: z.array(z.string()).default([]),
+  }),
+  paper: z.object({
+    fullFrame: z.array(z.string()).default([]),
+    scrollFrame: z.array(z.string()).default([]),
+    noFrame: z.array(z.string()).default([]),
+  }),
+})
+
 const createProductSchema = z.object({
   title: z.string().trim().min(1, 'Title is required'),
   slug: z.string().trim().min(1, 'Slug is required').regex(/^[a-z0-9-]+$/, 'Slug can only contain lowercase letters, numbers, and hyphens'),
@@ -35,6 +48,7 @@ const createProductSchema = z.object({
     .default('fillPrintArea'),
   prodigiAttributes: z.record(z.string(), z.unknown()).optional().default({}),
   prodigiPrintArea: z.string().optional().default('default'),
+  printOptions: printOptionsSchema.optional(),
 })
 
 function toCents(amount: number) {
@@ -66,6 +80,7 @@ export async function POST(request: NextRequest) {
         medium: parsed.medium || '',
         year: parsed.year || '',
         is_print: parsed.isPrint,
+        metadata: parsed.isPrint && parsed.printOptions ? { printOptions: parsed.printOptions } : null,
       })
       .select('id')
       .single()

@@ -31,9 +31,35 @@ interface ProductRow {
   medium: string | null
   year: string | null
   is_print: boolean | null
+  metadata: unknown
   product_categories: { category_id: string }[] | null
   product_images: { file_path: string; alt: string | null; sort_order: number | null }[] | null
   variants: VariantRow[] | null
+}
+
+function metadataToPrintOptions(metadata: unknown): ProductFormState['printOptions'] {
+  const empty: ProductFormState['printOptions'] = {
+    canvas: { fullFrame: [], scrollFrame: [], noFrame: [] },
+    paper: { fullFrame: [], scrollFrame: [], noFrame: [] },
+  }
+  if (!metadata || typeof metadata !== 'object') return empty
+  const po = (metadata as { printOptions?: unknown }).printOptions
+  if (!po || typeof po !== 'object') return empty
+  const canvas = (po as { canvas?: Record<string, unknown> }).canvas
+  const paper = (po as { paper?: Record<string, unknown> }).paper
+  if (!canvas || !paper) return empty
+  return {
+    canvas: {
+      fullFrame: Array.isArray(canvas.fullFrame) ? canvas.fullFrame.filter((x): x is string => typeof x === 'string') : [],
+      scrollFrame: Array.isArray(canvas.scrollFrame) ? canvas.scrollFrame.filter((x): x is string => typeof x === 'string') : [],
+      noFrame: Array.isArray(canvas.noFrame) ? canvas.noFrame.filter((x): x is string => typeof x === 'string') : [],
+    },
+    paper: {
+      fullFrame: Array.isArray(paper.fullFrame) ? paper.fullFrame.filter((x): x is string => typeof x === 'string') : [],
+      scrollFrame: Array.isArray(paper.scrollFrame) ? paper.scrollFrame.filter((x): x is string => typeof x === 'string') : [],
+      noFrame: Array.isArray(paper.noFrame) ? paper.noFrame.filter((x): x is string => typeof x === 'string') : [],
+    },
+  }
 }
 
 function centsToUsdString(cents: number | null | undefined): string {
@@ -64,6 +90,7 @@ function buildInitialForm(product: ProductRow): ProductFormState {
     medium: product.medium ?? '',
     year: product.year ?? '',
     isPrint: !!product.is_print,
+    printOptions: metadataToPrintOptions(product.metadata),
     sku: primaryVariant?.sku ?? '',
     option1: primaryVariant?.option1 ?? '',
     option2: primaryVariant?.option2 ?? '',
@@ -98,6 +125,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
       medium,
       year,
       is_print,
+      metadata,
       product_categories ( category_id ),
       product_images ( file_path, alt, sort_order ),
       variants (

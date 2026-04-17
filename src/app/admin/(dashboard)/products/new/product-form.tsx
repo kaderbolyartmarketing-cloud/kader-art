@@ -28,6 +28,18 @@ export interface ProductFormState {
   lowStockThreshold: string
   imageUrl: string
   imageAlt: string
+  printOptions: {
+    canvas: {
+      fullFrame: string[]
+      scrollFrame: string[]
+      noFrame: string[]
+    }
+    paper: {
+      fullFrame: string[]
+      scrollFrame: string[]
+      noFrame: string[]
+    }
+  }
 }
 
 const initialState: ProductFormState = {
@@ -50,6 +62,28 @@ const initialState: ProductFormState = {
   lowStockThreshold: '5',
   imageUrl: '',
   imageAlt: '',
+  printOptions: {
+    canvas: { fullFrame: [], scrollFrame: [], noFrame: [] },
+    paper: { fullFrame: [], scrollFrame: [], noFrame: [] },
+  },
+}
+
+const PRINT_SIZE_CHOICES = [
+  'XS (24" x 36")',
+  'Small (36" x 48")',
+  'Medium (48" x 60")',
+  'Large (40" x 60")',
+  'XL (43" x 79")',
+] as const
+
+function uniqueSizes(values: string[]) {
+  return Array.from(
+    new Set(
+      values
+        .map((v) => String(v || '').trim())
+        .filter(Boolean)
+    )
+  )
 }
 
 function slugify(value: string) {
@@ -140,6 +174,29 @@ export default function ProductForm({
     )
   }
 
+  const togglePrintSize = (
+    material: 'canvas' | 'paper',
+    frameType: 'fullFrame' | 'scrollFrame',
+    size: string
+  ) => {
+    setForm((prev) => {
+      const current = prev.printOptions[material][frameType]
+      const next = current.includes(size)
+        ? current.filter((s) => s !== size)
+        : [...current, size]
+      return {
+        ...prev,
+        printOptions: {
+          ...prev.printOptions,
+          [material]: {
+            ...prev.printOptions[material],
+            [frameType]: uniqueSizes(next),
+          },
+        },
+      }
+    })
+  }
+
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setError('')
@@ -167,6 +224,27 @@ export default function ProductForm({
         },
         body: JSON.stringify({
           ...form,
+          printOptions: form.isPrint
+            ? {
+                canvas: {
+                  fullFrame: uniqueSizes(form.printOptions.canvas.fullFrame),
+                  scrollFrame: uniqueSizes(form.printOptions.canvas.scrollFrame),
+                  // Requirement: unframed uses same sizes as framed options
+                  noFrame: uniqueSizes([
+                    ...form.printOptions.canvas.fullFrame,
+                    ...form.printOptions.canvas.scrollFrame,
+                  ]),
+                },
+                paper: {
+                  fullFrame: uniqueSizes(form.printOptions.paper.fullFrame),
+                  scrollFrame: uniqueSizes(form.printOptions.paper.scrollFrame),
+                  noFrame: uniqueSizes([
+                    ...form.printOptions.paper.fullFrame,
+                    ...form.printOptions.paper.scrollFrame,
+                  ]),
+                },
+              }
+            : undefined,
           categoryIds: selectedCategoryIds,
         }),
       })
@@ -521,6 +599,50 @@ export default function ProductForm({
 
           <section className="admin-new-product-section">
             <h2 className="admin-new-product-section-title">Categories & Image</h2>
+
+            {form.isPrint ? (
+              <div className="form-group">
+                <label className="form-label">Print Sizes by Material & Frame</label>
+                <p className="form-help" style={{ marginBottom: 12 }}>
+                  Select available sizes per material/frame. <strong>No Frame</strong> auto-uses the combined size set
+                  from Full Frame and Scroll Frame.
+                </p>
+                <div className="admin-new-product-print-size-grid">
+                  {(['canvas', 'paper'] as const).map((material) => (
+                    <div key={material} className="admin-new-product-print-size-card">
+                      <h4 className="admin-new-product-print-size-title">
+                        {material === 'canvas' ? 'Canvas' : 'Paper'}
+                      </h4>
+                      {(['fullFrame', 'scrollFrame'] as const).map((frameType) => (
+                        <div key={frameType} style={{ marginBottom: 10 }}>
+                          <p className="form-help" style={{ marginBottom: 6 }}>
+                            {frameType === 'fullFrame' ? 'Full Frame' : 'Scroll Frame'}
+                          </p>
+                          <div className="admin-new-product-size-checkboxes">
+                            {PRINT_SIZE_CHOICES.map((size) => (
+                              <label key={`${material}-${frameType}-${size}`} className="admin-new-product-checkbox">
+                                <input
+                                  type="checkbox"
+                                  checked={form.printOptions[material][frameType].includes(size)}
+                                  onChange={() => togglePrintSize(material, frameType, size)}
+                                />
+                                <span>{size}</span>
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                      <p className="form-help">
+                        No Frame sizes: {uniqueSizes([
+                          ...form.printOptions[material].fullFrame,
+                          ...form.printOptions[material].scrollFrame,
+                        ]).join(', ') || 'None selected yet'}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
 
             <div className="form-group">
               <label className="form-label">Categories *</label>

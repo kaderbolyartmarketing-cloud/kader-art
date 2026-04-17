@@ -264,6 +264,7 @@
   var engagementPath = null;
   var engagementPageStart = null;
   var scrollMilestoneSent = {};
+  var suppressNextPagehideTrack = false;
 
   function flushTimeOnPreviousPage() {
     if (engagementPath == null || engagementPageStart == null) return;
@@ -436,6 +437,10 @@
 
     window.addEventListener('pagehide', function () {
       if (!hasConsent() || engagementPath == null || engagementPageStart == null) return;
+      if (suppressNextPagehideTrack) {
+        suppressNextPagehideTrack = false;
+        return;
+      }
       var seconds = Math.round((Date.now() - engagementPageStart) / 1000);
       if (seconds < 1) return;
       trackEvent('time_on_page', { seconds: seconds, page_path: engagementPath });
@@ -444,6 +449,19 @@
     window.addEventListener('scroll', scheduleScrollDepth, { passive: true });
 
     document.addEventListener('click', function (e) {
+      var link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+      if (link && link.getAttribute) {
+        try {
+          var href = link.getAttribute('href');
+          if (href) {
+            var next = new URL(href, window.location.origin);
+            if (next.origin === window.location.origin && isAdminPath(next.pathname)) {
+              suppressNextPagehideTrack = true;
+            }
+          }
+        } catch (_) {}
+      }
+
       if (!hasConsent() || !e.target || !e.target.closest) return;
       var el = e.target.closest('[data-analytics-button]');
       if (!el) return;

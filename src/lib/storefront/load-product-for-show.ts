@@ -35,7 +35,7 @@ function metadataToPrintOptions(metadata: unknown): PrintOptions | undefined {
   const canvas = (po as { canvas?: Record<string, string[]> }).canvas
   const paper = (po as { paper?: Record<string, string[]> }).paper
   if (!canvas || !paper) return undefined
-  const keys = ['fullFrame', 'scrollFrame', 'noFrame'] as const
+  const keys = ['fullFrame', 'scrollFrame'] as const
   const empty = { fullFrame: [] as string[], scrollFrame: [] as string[], noFrame: [] as string[] }
   const out: PrintOptions = {
     canvas: { ...empty },
@@ -45,6 +45,9 @@ function metadataToPrintOptions(metadata: unknown): PrintOptions | undefined {
     if (Array.isArray(canvas[k])) out.canvas[k] = canvas[k] as string[]
     if (Array.isArray(paper[k])) out.paper[k] = paper[k] as string[]
   }
+  // Requirement: unframed uses the same size options as framed types.
+  out.canvas.noFrame = Array.from(new Set([...out.canvas.fullFrame, ...out.canvas.scrollFrame]))
+  out.paper.noFrame = Array.from(new Set([...out.paper.fullFrame, ...out.paper.scrollFrame]))
   return out
 }
 
