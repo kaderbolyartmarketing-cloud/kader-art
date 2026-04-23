@@ -282,7 +282,7 @@ export default function ProductShow({
                       alt={product.name}
                       width={600}
                       height={400}
-                      className="w-full h-full object-cover"
+                      className="product-show-image-media"
                     />
                   </motion.div>
                 </div>

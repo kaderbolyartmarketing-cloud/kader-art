@@ -1008,10 +1008,10 @@ main {
 }
 
 /* Mobile-specific hero adjustments */
-@media (max-width: 767px) {
+@media (max-width: 759px) {
   .welcome-overlay {
-    align-items: flex-start;
-    padding-top: 8rem;
+    align-items: center;
+    justify-content: center;
     background: rgba(0, 0, 0, 0.6); /* Darker overlay to hide image content */
   }
   
@@ -1019,12 +1019,13 @@ main {
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
+    text-align: center;
     gap: 2rem;
   }
   
   .welcome-overlay-button {
-    order: -1; /* Move button to top */
-    margin-bottom: 1rem;
+    margin: 0;
   }
   
   .welcome-overlay-title {
@@ -1801,16 +1802,30 @@ main {
 .product-show-main-image {
   position: relative;
   aspect-ratio: 4/5;
+  min-height: clamp(260px, 52vw, 560px);
+  max-height: 78vh;
   overflow: hidden;
   background: #f3f4f6;
   border-radius: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .product-show-image {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   transition: all 0.5s ease;
+}
+
+.product-show-image-media {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
 }
 
 .product-show-thumbnails {
@@ -1942,7 +1957,8 @@ main {
 .product-show-detail-row {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
+  gap: 0.75rem;
   padding: 0.5rem 0;
   border-bottom: 1px solid #e5e7eb;
 }
@@ -1957,12 +1973,19 @@ main {
   font-family: var(--font-primary), 'Proza Libre', sans-serif;
   color: #374151;
   letter-spacing: 0.05em;
+  flex: 0 0 auto;
 }
 
 .product-show-detail-value {
   font-size: 0.875rem;
   font-family: var(--font-primary), 'Proza Libre', sans-serif;
   color: #111827;
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: right;
+  line-height: 1.45;
+  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .product-show-description {
@@ -1977,6 +2000,9 @@ main {
   line-height: 1.6;
   color: #374151;
   font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  margin: 0;
+  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .product-show-purchase {
@@ -2035,6 +2061,68 @@ main {
 }
 
 /* Responsive Product Show */
+@media (max-width: 767px) {
+  .product-show-container {
+    gap: 1.75rem;
+    padding: 0 0.875rem;
+  }
+
+  .product-show-title {
+    font-size: clamp(2rem, 10vw, 2.55rem);
+    line-height: 1.18;
+    letter-spacing: 0.035em;
+    margin-bottom: 0.5rem;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+
+  .product-show-info {
+    gap: 1.25rem;
+  }
+
+  .product-show-main-image {
+    aspect-ratio: auto;
+    min-height: clamp(220px, 68vw, 420px);
+    max-height: 64vh;
+  }
+
+  .product-show-print-options,
+  .product-show-details,
+  .product-show-description,
+  .product-show-purchase {
+    padding: 1rem;
+  }
+
+  .product-show-option-buttons {
+    gap: 0.5rem;
+  }
+
+  .product-show-option-button {
+    padding: 0.625rem 0.75rem;
+    font-size: 0.8125rem;
+    letter-spacing: 0.03em;
+  }
+
+  .product-show-detail-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+  }
+
+  .product-show-detail-value {
+    text-align: left;
+  }
+
+  .product-show-description p {
+    font-size: 0.975rem;
+    line-height: 1.55;
+  }
+
+  .product-show-price-value {
+    font-size: 1.3rem;
+  }
+}
+
 @media (min-width: 768px) {
   .product-show-container {
     grid-template-columns: 1fr 1fr;
@@ -2658,19 +2746,27 @@ main {
   }
   
   .artist-hero-brushstroke::before {
-    top: -12%;
-    left: -38%;
-    width: 132%;
-    height: 128%;
+    top: 52%;
+    left: -28%;
+    width: min(142vw, 820px);
+    height: min(110vw, 600px);
+    transform: translateY(-50%);
     background-size: cover;
+    background-repeat: no-repeat;
+    background-position: left center;
+    opacity: 0.84;
   }
   
   .artist-hero-brushstroke::after {
-    top: -6%;
-    left: -34%;
-    width: 132%;
-    height: 124%;
+    top: 52%;
+    left: -24%;
+    width: min(140vw, 800px);
+    height: min(106vw, 580px);
+    transform: translateY(-50%);
     background-size: cover;
+    background-repeat: no-repeat;
+    background-position: left center;
+    opacity: 0.48;
   }
   
   .artist-hero-content {
@@ -2684,7 +2780,7 @@ main {
   
   .artist-hero-text {
     text-align: left;
-    max-width: 82%;
+    max-width: min(86vw, 420px);
     padding-right: 0;
   }
   
@@ -3428,19 +3524,27 @@ main {
   }
   
   .studio-tour-hero-brushstroke::before {
-    top: -10%;
-    left: -36%;
-    width: 130%;
-    height: 126%;
+    top: 52%;
+    left: -28%;
+    width: min(142vw, 820px);
+    height: min(112vw, 620px);
+    transform: translateY(-50%);
     background-size: cover;
+    background-repeat: no-repeat;
+    background-position: left center;
+    opacity: 0.84;
   }
   
   .studio-tour-hero-brushstroke::after {
-    top: -6%;
-    left: -33%;
-    width: 130%;
-    height: 122%;
+    top: 52%;
+    left: -24%;
+    width: min(140vw, 800px);
+    height: min(108vw, 590px);
+    transform: translateY(-50%);
     background-size: cover;
+    background-repeat: no-repeat;
+    background-position: left center;
+    opacity: 0.48;
   }
   
   .studio-tour-hero-content {
@@ -3454,7 +3558,7 @@ main {
   
   .studio-tour-hero-text {
     text-align: left;
-    max-width: 82%;
+    max-width: min(86vw, 420px);
     padding-right: 0;
   }
   
@@ -3482,7 +3586,7 @@ main {
   }
 
   .studio-tour-hero-text-v2 {
-    max-width: 86%;
+    max-width: min(86vw, 420px);
   }
 
   .studio-tour-hero-title-v2 {
@@ -4141,19 +4245,27 @@ main {
   }
 
   .contact-hero-brushstroke::before {
-    top: -12%;
-    left: -38%;
-    width: 132%;
-    height: 128%;
+    top: 52%;
+    left: -28%;
+    width: min(142vw, 820px);
+    height: min(112vw, 620px);
+    transform: translateY(-50%);
     background-size: cover;
+    background-repeat: no-repeat;
+    background-position: left center;
+    opacity: 0.84;
   }
 
   .contact-hero-brushstroke::after {
-    top: -6%;
-    left: -34%;
-    width: 132%;
-    height: 124%;
+    top: 52%;
+    left: -24%;
+    width: min(140vw, 800px);
+    height: min(108vw, 590px);
+    transform: translateY(-50%);
     background-size: cover;
+    background-repeat: no-repeat;
+    background-position: left center;
+    opacity: 0.48;
   }
 
   .contact-hero-content {
@@ -4165,7 +4277,7 @@ main {
 
   .contact-hero-text {
     text-align: left;
-    max-width: 82%;
+    max-width: min(86vw, 420px);
     padding-right: 0;
   }
 
@@ -4193,7 +4305,7 @@ main {
   }
 
   .contact-hero-text-v2 {
-    max-width: 86%;
+    max-width: min(86vw, 420px);
   }
 
   .contact-hero-title-v2 {
@@ -6723,75 +6835,6 @@ main {
 @keyframes blink {
   0%, 50% { opacity: 1; }
   51%, 100% { opacity: 0; }
-}
-
-/* Contact Page Mobile Responsive */
-@media (max-width: 767px) {
-  .contact-hero {
-    width: 100vw;
-    margin-left: calc(-50vw + 50%);
-    margin-right: calc(-50vw + 50%);
-    min-height: 100vh;
-    flex-direction: column;
-  }
-
-  .contact-hero-image {
-    position: relative;
-    top: auto;
-    right: auto;
-    width: 100%;
-    height: 50vh;
-    order: 2;
-  }
-
-  .contact-hero-brushstroke {
-    order: 1;
-    width: 100%;
-    height: 50vh;
-    min-height: 50vh;
-  }
-  
-  .contact-hero-brushstroke::before {
-    top: -20%;
-    left: -20%;
-    width: 120%;
-    height: 120%;
-    background-size: cover;
-  }
-  
-  .contact-hero-brushstroke::after {
-    top: -10%;
-    left: -15%;
-    width: 120%;
-    height: 120%;
-    background-size: cover;
-  }
-  
-  .contact-hero-content {
-    text-align: center;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    padding: 2rem 1rem;
-  }
-  
-  .contact-hero-text {
-    text-align: center;
-    max-width: 100%;
-    padding-right: 0;
-  }
-  
-  .contact-hero-title {
-    font-size: 2.5rem;
-  }
-  
-  .contact-hero-subtitle {
-    font-size: 1.125rem;
-  }
-  
-  .contact-hero-description {
-    font-size: 1rem;
-  }
 }
 
 /* Shopping Cart Styles */
