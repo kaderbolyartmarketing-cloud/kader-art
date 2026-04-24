@@ -3594,6 +3594,7 @@ main {
   .studio-tour-hero-description {
     font-size: clamp(0.92rem, 3.8vw, 1.06rem);
     line-height: 1.42;
+    max-width: 10rem
   }
 
   .studio-tour-hero-content-v2 {
