@@ -1,5 +1,6 @@
 // Square Checkout Integration
 // This file handles the integration with Square's Quick Pay Checkout API
+import { sanitizeSquareClientString } from './web-payments-env'
 
 export interface SquareQuickPayRequest {
   idempotency_key: string;
@@ -134,6 +135,7 @@ export async function createQuickPayLink(
 // Environment variables for Square configuration
 export const SQUARE_CONFIG = {
   accessToken: process.env.SQUARE_ACCESS_TOKEN || '',
-  locationId: process.env.NEXT_PUBLIC_SQUARE_LOCATION_ID || '',
+  // Use one canonical location variable across client + server.
+  locationId: sanitizeSquareClientString(process.env.NEXT_PUBLIC_SQUARE_LOCATION_ID),
   environment: (process.env.SQUARE_ENVIRONMENT || process.env.NODE_ENV === 'production' ? 'production' : 'sandbox') as 'sandbox' | 'production'
 };
