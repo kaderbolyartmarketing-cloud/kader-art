@@ -151,8 +151,17 @@ export default function StudioTourClient({ content }: StudioTourClientProps) {
 
       {/* Hero Section */}
       <section className={`studio-tour-hero ${isV2 ? 'studio-tour-hero-v2' : ''}`}>
-        <div className="studio-tour-hero-image">
+        <div className="studio-tour-hero-image studio-tour-hero-image-desktop hidden lg:block">
           <Image src={heroImage} alt="Studio tour preview" width={1920} height={1080} className="w-full h-full object-cover" />
+        </div>
+        <div className="studio-tour-hero-image studio-tour-hero-image-mobile block lg:hidden">
+          <Image
+            src="/images/studio-new-mobile.png"
+            alt="Studio tour preview (mobile)"
+            width={1200}
+            height={630}
+            className="w-full h-full object-cover"
+          />
         </div>
 
         {!isV2 && (

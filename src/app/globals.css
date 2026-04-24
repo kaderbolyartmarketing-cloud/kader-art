@@ -3074,11 +3074,22 @@ main {
   z-index: 1;
 }
 
-/* Studio Tour Hero V2 - Move background image to the left */
-.studio-tour-hero-v2 .studio-tour-hero-image {
+.studio-tour-hero-image-mobile {
+  display: none;
+}
+
+/* Studio Tour Hero V2 - Move desktop background image only */
+.studio-tour-hero-v2 .studio-tour-hero-image-desktop {
   left: -10%;
   right: 0;
   width: 110%;
+}
+
+/* Keep mobile combined hero image centered and full width */
+.studio-tour-hero-v2 .studio-tour-hero-image-mobile {
+  left: 0;
+  right: 0;
+  width: 100%;
 }
 
 .studio-tour-hero-image img {
@@ -3086,6 +3097,10 @@ main {
   height: 100%;
   object-fit: cover;
   object-position: center top;
+}
+
+.studio-tour-hero-image-mobile img {
+  object-position: center center;
 }
 
 .studio-tour-hero-brushstroke {
@@ -3126,6 +3141,12 @@ main {
   background-position: left center;
   z-index: 2;
   pointer-events: none;
+}
+
+/* Use this modifier to disable the brush overlay image entirely. */
+.studio-tour-hero-no-brush .studio-tour-hero-brushstroke::before,
+.studio-tour-hero-no-brush .studio-tour-hero-brushstroke::after {
+  content: none !important;
 }
 
 .studio-tour-hero-content {
@@ -3516,6 +3537,18 @@ main {
     z-index: 1;
   }
 
+  .studio-tour-hero-image-desktop {
+    display: none !important;
+  }
+
+  .studio-tour-hero-image-mobile {
+    display: block !important;
+  }
+
+  .studio-tour-hero-image-mobile img {
+    object-position: center center;
+  }
+
   .studio-tour-hero-brushstroke {
     position: relative;
     width: 100%;
@@ -3524,27 +3557,11 @@ main {
   }
   
   .studio-tour-hero-brushstroke::before {
-    top: 52%;
-    left: -28%;
-    width: min(142vw, 820px);
-    height: min(112vw, 620px);
-    transform: translateY(-50%);
-    background-size: cover;
-    background-repeat: no-repeat;
-    background-position: left center;
-    opacity: 0.84;
+    content: none;
   }
   
   .studio-tour-hero-brushstroke::after {
-    top: 52%;
-    left: -24%;
-    width: min(140vw, 800px);
-    height: min(108vw, 590px);
-    transform: translateY(-50%);
-    background-size: cover;
-    background-repeat: no-repeat;
-    background-position: left center;
-    opacity: 0.48;
+    content: none;
   }
   
   .studio-tour-hero-content {
