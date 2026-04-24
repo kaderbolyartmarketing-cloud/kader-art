@@ -5,7 +5,6 @@ import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Header from '../../components/header';
 import Footer from '../../components/footer';
-import TypewriterText from '../../components/typewriter-text';
 import { useHeroVersion, getHeroImage } from '../../lib/hero-utils';
 
 interface StudioTourClientProps {
@@ -165,9 +164,9 @@ export default function StudioTourClient({ content }: StudioTourClientProps) {
                 transition={{ duration: 1, delay: 0.2 }}
                 className="studio-tour-hero-text"
               >
-                <TypewriterText text={studioInfo.title} speed={100} delay={500} className="studio-tour-hero-title" tag="h1" />
-                <TypewriterText text={studioInfo.subtitle} speed={50} delay={1500} className="studio-tour-hero-subtitle" tag="p" />
-                <TypewriterText text={studioInfo.description} speed={20} delay={3000} className="studio-tour-hero-description" tag="p" />
+                <h1 className="studio-tour-hero-title">{studioInfo.title}</h1>
+                <p className="studio-tour-hero-subtitle">{studioInfo.subtitle}</p>
+                <p className="studio-tour-hero-description">{studioInfo.description}</p>
               </motion.div>
             </div>
           </div>
@@ -181,9 +180,9 @@ export default function StudioTourClient({ content }: StudioTourClientProps) {
               transition={{ duration: 1, delay: 0.2 }}
               className="studio-tour-hero-text-v2"
             >
-              <TypewriterText text={studioInfo.title} speed={100} delay={500} className="studio-tour-hero-title-v2" tag="h1" />
-              <TypewriterText text={studioInfo.subtitle} speed={50} delay={1500} className="studio-tour-hero-subtitle-v2" tag="p" />
-              <TypewriterText text={studioInfo.description} speed={20} delay={3000} className="studio-tour-hero-description-v2" tag="p" />
+              <h1 className="studio-tour-hero-title-v2">{studioInfo.title}</h1>
+              <p className="studio-tour-hero-subtitle-v2">{studioInfo.subtitle}</p>
+              <p className="studio-tour-hero-description-v2">{studioInfo.description}</p>
             </motion.div>
           </div>
         )}

@@ -5,7 +5,6 @@ import Image from 'next/image';
 import { useState, useEffect } from 'react';
 import Header from '../../components/header';
 import Footer from '../../components/footer';
-import TypewriterText from '../../components/typewriter-text';
 import { useHeroVersion, getHeroImage } from '../../lib/hero-utils';
 import { storySections, exhibitions as defaultExhibitions } from './artist-data';
 
@@ -106,20 +105,8 @@ export default function ArtistClient({ content }: ArtistClientProps) {
                 transition={{ duration: 1, delay: 0.2 }}
                 className="artist-hero-text"
               >
-                <TypewriterText 
-                  text={artistBioTitle} 
-                  speed={100}
-                  delay={500}
-                  className="artist-hero-title"
-                  tag="h1"
-                />
-                <TypewriterText 
-                  text={artistBioSubtitle}
-                  speed={30}
-                  delay={2000}
-                  className="artist-hero-subtitle"
-                  tag="p"
-                />
+                <h1 className="artist-hero-title">{artistBioTitle}</h1>
+                <p className="artist-hero-subtitle">{artistBioSubtitle}</p>
               </motion.div>
             </div>
           </div>
@@ -134,20 +121,8 @@ export default function ArtistClient({ content }: ArtistClientProps) {
               transition={{ duration: 1, delay: 0.2 }}
               className="artist-hero-text-v2"
             >
-              <TypewriterText 
-                text={artistBioTitle} 
-                speed={100}
-                delay={500}
-                className="artist-hero-title-v2"
-                tag="h1"
-              />
-              <TypewriterText 
-                text={artistBioSubtitle}
-                speed={30}
-                delay={2000}
-                className="artist-hero-subtitle-v2"
-                tag="p"
-              />
+              <h1 className="artist-hero-title-v2">{artistBioTitle}</h1>
+              <p className="artist-hero-subtitle-v2">{artistBioSubtitle}</p>
             </motion.div>
           </div>
         )}

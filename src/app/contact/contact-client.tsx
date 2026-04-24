@@ -5,7 +5,6 @@ import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Header from '../../components/header';
 import Footer from '../../components/footer';
-import TypewriterText from '../../components/typewriter-text';
 import { useHeroVersion, getHeroImage } from '../../lib/hero-utils';
 import { contactInfo, inquiryTypes, faqItems } from './contact-data';
 import { trackFormConversion } from '../../lib/analytics/client-conversions';
@@ -153,27 +152,9 @@ export default function ContactClient({ content }: ContactClientProps) {
                 transition={{ duration: 1, delay: 0.2 }}
                 className="contact-hero-text"
               >
-                <TypewriterText 
-                  text={contactTitle}
-                  speed={100}
-                  delay={500}
-                  className="contact-hero-title"
-                  tag="h1"
-                />
-                <TypewriterText 
-                  text={contactSubtitle}
-                  speed={50}
-                  delay={1500}
-                  className="contact-hero-subtitle"
-                  tag="p"
-                />
-                <TypewriterText 
-                  text={contactDescription}
-                  speed={20}
-                  delay={3000}
-                  className="contact-hero-description"
-                  tag="p"
-                />
+                <h1 className="contact-hero-title">{contactTitle}</h1>
+                <p className="contact-hero-subtitle">{contactSubtitle}</p>
+                <p className="contact-hero-description">{contactDescription}</p>
               </motion.div>
             </div>
           </div>
@@ -188,27 +169,9 @@ export default function ContactClient({ content }: ContactClientProps) {
               transition={{ duration: 1, delay: 0.2 }}
               className="contact-hero-text-v2"
             >
-              <TypewriterText 
-                text={contactTitle}
-                speed={100}
-                delay={500}
-                className="contact-hero-title-v2"
-                tag="h1"
-              />
-              <TypewriterText 
-                text={contactSubtitle}
-                speed={50}
-                delay={1500}
-                className="contact-hero-subtitle-v2"
-                tag="p"
-              />
-              <TypewriterText 
-                text={contactDescription}
-                speed={20}
-                delay={3000}
-                className="contact-hero-description-v2"
-                tag="p"
-              />
+              <h1 className="contact-hero-title-v2">{contactTitle}</h1>
+              <p className="contact-hero-subtitle-v2">{contactSubtitle}</p>
+              <p className="contact-hero-description-v2">{contactDescription}</p>
             </motion.div>
           </div>
         )}
