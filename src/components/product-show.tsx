@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
 import Header from './header';
@@ -59,6 +59,42 @@ export default function ProductShow({
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
   const [currentPrice, setCurrentPrice] = useState(product.price);
   const { addItem, setIsOpen } = useCart();
+  const parseDisplayPriceToCents = (priceLabel: string): number => {
+    const match = priceLabel.match(/[\d,]+(?:\.\d{1,2})?/);
+    if (!match) return 0;
+    const value = Number(match[0].replace(/,/g, ''));
+    if (!Number.isFinite(value)) return 0;
+    return Math.round(value * 100);
+  };
+
+  const formatCentsToDisplayPrice = (amountCents: number): string => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(amountCents / 100);
+  };
+
+  const basePriceCents = useMemo(() => parseDisplayPriceToCents(product.price), [product.price]);
+
+  const currentPriceCents = useMemo(() => {
+    // Calculate once from base cents to avoid compounding/rounding drift.
+    let multiplier = 1;
+    if (selectedPrintOption === 'canvas') multiplier *= 1.2;
+    if (selectedFrameType === 'fullFrame') multiplier *= 1.3;
+    else if (selectedFrameType === 'scrollFrame') multiplier *= 1.1;
+
+    if (selectedSize?.includes('Large')) multiplier *= 1.4;
+    else if (selectedSize?.includes('Medium')) multiplier *= 1.2;
+
+    return Math.round(basePriceCents * multiplier);
+  }, [basePriceCents, selectedPrintOption, selectedFrameType, selectedSize]);
+
+  useEffect(() => {
+    setCurrentPrice(formatCentsToDisplayPrice(currentPriceCents));
+  }, [currentPriceCents]);
+
 
   const allImages = [product.mainImage, ...product.hoverImages];
   
@@ -127,29 +163,15 @@ export default function ProductShow({
     setSelectedPrintOption(option);
     setSelectedFrameType(null);
     setSelectedSize(null);
-    // Update price based on selection
-    const basePrice = parseInt(product.price.replace('$', '').replace(',', ''));
-    const newPrice = option === 'canvas' ? basePrice * 1.2 : basePrice;
-    setCurrentPrice(`$${newPrice}`);
   };
 
   const handleFrameTypeSelect = (frameType: 'fullFrame' | 'scrollFrame' | 'noFrame') => {
     setSelectedFrameType(frameType);
     setSelectedSize(null);
-    // Update price based on frame type
-    const basePrice = parseInt(currentPrice.replace('$', '').replace(',', ''));
-    let newPrice = basePrice;
-    if (frameType === 'fullFrame') newPrice *= 1.3;
-    else if (frameType === 'scrollFrame') newPrice *= 1.1;
-    setCurrentPrice(`$${Math.round(newPrice)}`);
   };
 
   const handleSizeSelect = (size: string) => {
     setSelectedSize(size);
-    // Final price adjustment based on size
-    const basePrice = parseInt(currentPrice.replace('$', '').replace(',', ''));
-    const sizeMultiplier = size.includes('Large') ? 1.4 : size.includes('Medium') ? 1.2 : 1;
-    setCurrentPrice(`$${Math.round(basePrice * sizeMultiplier)}`);
   };
 
   const getAvailableSizes = () => {
@@ -435,7 +457,7 @@ export default function ProductShow({
                 <button 
                   className="product-show-purchase-button"
                   onClick={() => {
-                    const priceValue = parseFloat(currentPrice.replace('$', '').replace(/,/g, ''));
+                    const priceValue = currentPriceCents / 100;
                     
                     // Add item to cart (tracking happens in CartContext)
                     addItem({

@@ -199,15 +199,46 @@ export async function POST(request: NextRequest) {
     if (!paymentResponse.ok) {
       const errorText = await paymentResponse.text();
       let errorMessage = `Payment failed: ${paymentResponse.status}`;
-      
+      let squareCode = '';
+      let squareCategory = '';
+
       try {
-        const errorJson = JSON.parse(errorText);
-        errorMessage = errorJson.errors?.[0]?.detail || errorMessage;
+        const errorJson = JSON.parse(errorText) as {
+          errors?: Array<{ detail?: string; code?: string; category?: string }>
+        };
+        const firstError = errorJson.errors?.[0];
+        errorMessage = firstError?.detail || errorMessage;
+        squareCode = firstError?.code || '';
+        squareCategory = firstError?.category || '';
       } catch {
         errorMessage = errorText || errorMessage;
       }
-      
-      throw new Error(errorMessage);
+
+      console.error('Square payment API failure:', {
+        status: paymentResponse.status,
+        squareCode,
+        squareCategory,
+        errorMessage,
+      });
+
+      if (squareCode === 'PAN_FAILURE') {
+        return NextResponse.json(
+          {
+            error:
+              'Your card was declined by the issuer (PAN_FAILURE). Please try another card or contact your bank.',
+          },
+          { status: 402 }
+        );
+      }
+
+      return NextResponse.json(
+        {
+          error:
+            'Payment could not be authorized. Please verify your card details and try again.',
+          details: process.env.NODE_ENV === 'development' ? errorMessage : undefined,
+        },
+        { status: 402 }
+      );
     }
 
     const paymentData = await paymentResponse.json();
