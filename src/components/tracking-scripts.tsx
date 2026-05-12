@@ -3,6 +3,14 @@
 import { useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 import Script from 'next/script'
+import { buildFacebookEventId } from '@/lib/tracking/facebook-event-id'
+
+declare global {
+  interface Window {
+    dataLayer?: Record<string, unknown>[]
+    fbq?: (...args: unknown[]) => void
+  }
+}
 
 interface TrackingScriptsProps {
   gtmContainerId?: string
@@ -11,43 +19,29 @@ interface TrackingScriptsProps {
 
 export default function TrackingScripts({ gtmContainerId, facebookPixelId }: TrackingScriptsProps) {
   const pathname = usePathname()
-  
-  // Don't load on admin pages
+
   const isAdminPage = pathname?.startsWith('/admin')
-  
+
   useEffect(() => {
-    // Track page views when route changes (GTM dataLayer)
     if (!isAdminPage && gtmContainerId && typeof window !== 'undefined') {
-      // @ts-expect-error - GTM dataLayer is added dynamically
       window.dataLayer = window.dataLayer || []
-      // @ts-expect-error - GTM dataLayer is added dynamically
       window.dataLayer.push({
         event: 'pageview',
         page: pathname,
       })
     }
 
-    // Track Facebook Pixel page view
-    if (!isAdminPage && facebookPixelId && typeof window !== 'undefined') {
-      // @ts-expect-error - fbq is added by Facebook Pixel script
-      if (typeof window.fbq === 'function') {
-        // @ts-expect-error - fbq is added by Facebook Pixel script
-        window.fbq('track', 'PageView')
-      }
-    }
-  }, [pathname, gtmContainerId, facebookPixelId, isAdminPage])
+    // Facebook PageView is emitted from public/analytics.js with a shared event_id for CAPI dedupe.
+  }, [pathname, gtmContainerId, isAdminPage])
 
-  // Don't render anything on admin pages
   if (isAdminPage) {
     return null
   }
 
   return (
     <>
-      {/* Google Tag Manager */}
       {gtmContainerId && (
         <>
-          {/* GTM Script */}
           <Script
             id="gtm-script"
             strategy="afterInteractive"
@@ -61,8 +55,7 @@ export default function TrackingScripts({ gtmContainerId, facebookPixelId }: Tra
               `,
             }}
           />
-          
-          {/* GTM noscript iframe */}
+
           <noscript>
             <iframe
               src={`https://www.googletagmanager.com/ns.html?id=${gtmContainerId}`}
@@ -74,7 +67,6 @@ export default function TrackingScripts({ gtmContainerId, facebookPixelId }: Tra
         </>
       )}
 
-      {/* Facebook Pixel */}
       {facebookPixelId && (
         <Script
           id="facebook-pixel"
@@ -90,7 +82,6 @@ export default function TrackingScripts({ gtmContainerId, facebookPixelId }: Tra
               s.parentNode.insertBefore(t,s)}(window, document,'script',
               'https://connect.facebook.net/en_US/fbevents.js');
               fbq('init', '${facebookPixelId}');
-              fbq('track', 'PageView');
             `,
           }}
         />
@@ -99,53 +90,85 @@ export default function TrackingScripts({ gtmContainerId, facebookPixelId }: Tra
   )
 }
 
-// Helper function to track custom events
-export function trackEvent(eventName: string, data?: Record<string, unknown>) {
+export function trackEvent(
+  eventName: string,
+  data?: Record<string, unknown>,
+  eventId?: string
+) {
   if (typeof window === 'undefined') return
 
-  // GTM dataLayer
-  // @ts-expect-error - GTM dataLayer is added dynamically
   if (window.dataLayer) {
-    // @ts-expect-error - GTM dataLayer is added dynamically
     window.dataLayer.push({
       event: eventName,
       ...data,
     })
   }
 
-  // Facebook Pixel
-  // @ts-expect-error - fbq is added by Facebook Pixel script
   if (typeof window.fbq === 'function') {
-    // @ts-expect-error - fbq is added by Facebook Pixel script
-    window.fbq('track', eventName, data)
+    if (eventId) {
+      window.fbq('track', eventName, data || {}, { eventID: eventId })
+    } else {
+      window.fbq('track', eventName, data || {})
+    }
   }
 }
 
-// Helper for tracking purchases
 export function trackPurchase(orderId: string, value: number, currency: string = 'USD') {
-  trackEvent('Purchase', {
-    transaction_id: orderId,
-    value,
-    currency,
-  })
+  const eventId = buildFacebookEventId('Purchase', orderId)
+  if (typeof window === 'undefined') return
+
+  if (window.dataLayer) {
+    window.dataLayer.push({
+      event: 'purchase',
+      ecommerce: {
+        transaction_id: orderId,
+        value,
+        currency,
+      },
+    })
+  }
+
+  if (typeof window.fbq === 'function') {
+    window.fbq(
+      'track',
+      'Purchase',
+      {
+        value,
+        currency,
+      },
+      { eventID: eventId }
+    )
+  }
 }
 
-// Helper for tracking add to cart
-export function trackAddToCart(productId: string, productName: string, price: number) {
-  trackEvent('AddToCart', {
-    content_ids: [productId],
-    content_name: productName,
-    value: price,
-    currency: 'USD',
-  })
+export function trackAddToCart(
+  productId: string,
+  productName: string,
+  price: number,
+  eventId?: string
+) {
+  const id = eventId ?? buildFacebookEventId('AddToCart')
+  trackEvent(
+    'AddToCart',
+    {
+      content_ids: [productId],
+      content_name: productName,
+      value: price,
+      currency: 'USD',
+    },
+    id
+  )
 }
 
-// Helper for tracking checkout initiated
-export function trackInitiateCheckout(value: number, items: number) {
-  trackEvent('InitiateCheckout', {
-    value,
-    num_items: items,
-    currency: 'USD',
-  })
+export function trackInitiateCheckout(value: number, items: number, eventId?: string) {
+  const id = eventId ?? buildFacebookEventId('InitiateCheckout')
+  trackEvent(
+    'InitiateCheckout',
+    {
+      value,
+      num_items: items,
+      currency: 'USD',
+    },
+    id
+  )
 }
-

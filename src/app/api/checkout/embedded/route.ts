@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { SQUARE_CONFIG } from '../../../../lib/square/checkout';
-import { createClient } from '../../../../lib/supabase/server';
+import { createServiceClient } from '../../../../lib/supabase/service';
 import { submitProdigiFulfillment } from '../../../../lib/prodigi/fulfillment';
 import type { DeliverySnapshot } from '../../../../lib/prodigi/mapper';
+import {
+  sendCustomerOrderConfirmationEmail,
+  sendSalesConfirmationEmail,
+} from '../../../../lib/resend/email';
 import {
   getShippingCentsForCountry,
   normalizeCountryCode,
@@ -16,7 +20,7 @@ import {
 
 export async function POST(request: NextRequest) {
   try {
-    const supabase = await createClient();
+    const supabase = createServiceClient();
     const {
       sourceId,
       cartItems,
@@ -256,7 +260,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    await supabase
+    const { error: updatePaidError } = await supabase
       .from('orders')
       .update({
         status: 'paid',
@@ -264,6 +268,11 @@ export async function POST(request: NextRequest) {
         paid_at: new Date().toISOString(),
       })
       .eq('square_order_id', orderId);
+
+    if (updatePaidError) {
+      console.error('Failed to mark order as paid:', updatePaidError);
+      throw new Error(`Failed to mark order as paid: ${updatePaidError.message}`);
+    }
 
     submitProdigiFulfillment({
       squareOrderId: orderId,
@@ -275,6 +284,87 @@ export async function POST(request: NextRequest) {
       customerPhone: normalizedPhone,
       deliveryDetails: enrichedDelivery,
     }).catch((err) => console.error('[Prodigi] fulfillment background error:', err));
+
+    const normalizedCustomerEmail =
+      typeof customerEmail === 'string' && customerEmail.trim() ? customerEmail.trim() : undefined;
+    const normalizedCustomerName =
+      typeof customerName === 'string' && customerName.trim() ? customerName.trim() : undefined;
+    const orderValue = expectedTotalCents / 100;
+    const orderCurrency = 'USD';
+    const emailItems = (cartItems as Array<{
+      name?: string;
+      quantity?: number;
+      price?: number;
+      size?: string;
+      material?: string;
+      printMaterial?: string;
+    }>).map((item) => ({
+      name: item.name || 'Item',
+      quantity: typeof item.quantity === 'number' && Number.isFinite(item.quantity) ? item.quantity : 1,
+      price: typeof item.price === 'number' && Number.isFinite(item.price) ? item.price : 0,
+      size: item.size,
+      material: item.printMaterial || item.material,
+    }));
+
+    // Send admin + customer emails as part of successful embedded checkout flow.
+    // Webhook remains a secondary path, but checkout success no longer depends on it.
+    try {
+      const { data: adminUsers } = await supabase
+        .from('admin_users')
+        .select('email, display_name, notification_email, receive_sales_emails')
+        .eq('receive_sales_emails', true);
+
+      if (adminUsers && adminUsers.length > 0) {
+        await Promise.allSettled(
+          adminUsers.map((admin) =>
+            sendSalesConfirmationEmail(
+              {
+                orderId,
+                orderValue,
+                orderCurrency,
+                customerEmail: normalizedCustomerEmail,
+                customerName: normalizedCustomerName,
+                items: emailItems,
+                paymentId: payment.id,
+                paymentDate: new Date().toISOString(),
+              },
+              admin.notification_email || admin.email,
+              admin.display_name || undefined
+            )
+          )
+        );
+      }
+
+      if (process.env.DEFAULT_SALES_EMAIL) {
+        await sendSalesConfirmationEmail(
+          {
+            orderId,
+            orderValue,
+            orderCurrency,
+            customerEmail: normalizedCustomerEmail,
+            customerName: normalizedCustomerName,
+            items: emailItems,
+            paymentId: payment.id,
+            paymentDate: new Date().toISOString(),
+          },
+          process.env.DEFAULT_SALES_EMAIL
+        );
+      }
+
+      if (normalizedCustomerEmail) {
+        await sendCustomerOrderConfirmationEmail({
+          orderId,
+          orderValue,
+          orderCurrency,
+          customerEmail: normalizedCustomerEmail,
+          customerName: normalizedCustomerName,
+          items: emailItems,
+          paymentDate: new Date().toISOString(),
+        });
+      }
+    } catch (emailError) {
+      console.error('Post-payment email send failed:', emailError);
+    }
 
     return NextResponse.json({
       success: true,

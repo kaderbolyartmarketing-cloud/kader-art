@@ -3,6 +3,9 @@ import { createClient } from '../../../../lib/supabase/server';
 import { sendSalesConfirmationEmail } from '../../../../lib/resend/email';
 import { submitProdigiFulfillment } from '../../../../lib/prodigi/fulfillment';
 import crypto from 'crypto';
+import { createServiceClient } from '../../../../lib/supabase/service';
+import { sendFacebookCapiEvent } from '../../../../lib/facebook-capi/client';
+import { buildFacebookEventId } from '../../../../lib/tracking/facebook-event-id';
 
 /**
  * Square Webhook Handler
@@ -40,6 +43,73 @@ function verifySquareSignature(
   } catch (error) {
     console.error('Error verifying Square signature:', error);
     return false;
+  }
+}
+
+async function relayFacebookCapiPurchase(params: {
+  orderId: string;
+  orderValue: number;
+  orderCurrency: string;
+  customerEmail?: string | null;
+  lineItems: Array<{ uid?: string; catalog_object_id?: string }>;
+}) {
+  try {
+    const supabase = createServiceClient();
+    const { data: fbSettings } = await supabase
+      .from('site_settings')
+      .select('setting_key, setting_value')
+      .in('setting_key', [
+        'facebook_pixel_id',
+        'facebook_capi_access_token',
+        'facebook_capi_test_event_code',
+      ]);
+
+    const pixelId = fbSettings?.find((r) => r.setting_key === 'facebook_pixel_id')
+      ?.setting_value?.trim();
+    const accessToken = fbSettings?.find(
+      (r) => r.setting_key === 'facebook_capi_access_token'
+    )?.setting_value?.trim();
+    const testCode = fbSettings?.find(
+      (r) => r.setting_key === 'facebook_capi_test_event_code'
+    )?.setting_value?.trim();
+
+    if (!pixelId || !accessToken) return;
+
+    const eventId = buildFacebookEventId('Purchase', params.orderId);
+
+    const content_ids = params.lineItems
+      .map((item) => item.catalog_object_id || item.uid)
+      .filter(Boolean) as string[];
+
+    const result = await sendFacebookCapiEvent(
+      {
+        pixelId,
+        accessToken,
+        testEventCode: testCode || undefined,
+      },
+      {
+        eventName: 'Purchase',
+        eventId,
+        actionSource: 'website',
+        eventSourceUrl: process.env.NEXT_PUBLIC_SITE_URL
+          ? `${process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, '')}/checkout/success`
+          : undefined,
+        customData: {
+          value: params.orderValue,
+          currency: params.orderCurrency,
+          ...(content_ids.length ? { content_ids } : {}),
+        },
+        userData: {
+          email: params.customerEmail || null,
+        },
+      }
+    );
+
+    if (!result.success) {
+      console.error('[Facebook CAPI] Purchase failed:', result.error);
+    }
+  } catch (e) {
+    console.error('[Facebook CAPI] Purchase relay error:', e);
   }
 }
 
@@ -193,6 +263,14 @@ export async function POST(request: NextRequest) {
             quantity: 1,
             price: orderValue,
           }];
+
+          void relayFacebookCapiPurchase({
+            orderId,
+            orderValue,
+            orderCurrency,
+            customerEmail,
+            lineItems,
+          });
 
           // Get customer identity if available
           const customerName = undefined; // Square doesn't provide name in payment object

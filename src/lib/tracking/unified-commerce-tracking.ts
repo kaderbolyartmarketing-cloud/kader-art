@@ -4,6 +4,7 @@ import {
   trackAddToCart as pixelAddToCart,
   trackInitiateCheckout,
 } from '@/components/tracking-scripts'
+import { buildFacebookEventId } from '@/lib/tracking/facebook-event-id'
 
 /**
  * Fires first-party analytics (Supabase via /api/analytics/track) and marketing
@@ -18,10 +19,14 @@ export function unifiedTrackAddToCart(payload: {
   [key: string]: unknown
 }): void {
   if (typeof window === 'undefined') return
-  window.KaderBolyAnalytics?.trackAddToCart(payload)
+  const eventId = buildFacebookEventId('AddToCart')
+  window.KaderBolyAnalytics?.trackAddToCart({
+    ...payload,
+    event_id: eventId,
+  })
   const qty = payload.product_quantity ?? 1
   const lineValue = Number(payload.product_price) * qty
-  pixelAddToCart(String(payload.product_id), String(payload.product_name), lineValue)
+  pixelAddToCart(String(payload.product_id), String(payload.product_name), lineValue, eventId)
 }
 
 /** Same as unifiedTrackAddToCart — cart drawer / checkout flows. */
@@ -30,6 +35,10 @@ export function unifiedTrackCheckout(
   itemCount: number
 ): void {
   if (typeof window === 'undefined') return
-  window.KaderBolyAnalytics?.trackCheckout(payload)
-  trackInitiateCheckout(payload.cart_value, itemCount)
+  const eventId = buildFacebookEventId('InitiateCheckout')
+  window.KaderBolyAnalytics?.trackCheckout({
+    ...payload,
+    event_id: eventId,
+  })
+  trackInitiateCheckout(payload.cart_value, itemCount, eventId)
 }

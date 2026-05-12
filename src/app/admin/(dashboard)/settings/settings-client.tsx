@@ -24,6 +24,8 @@ interface SettingsClientProps {
   isSuperAdmin: boolean;
   gtmContainerId: string;
   facebookPixelId: string;
+  facebookCapiAccessToken: string;
+  facebookCapiTestEventCode: string;
   error?: string;
 }
 
@@ -33,6 +35,8 @@ export default function SettingsClient({
   isSuperAdmin,
   gtmContainerId: initialGtmId,
   facebookPixelId: initialFbPixelId,
+  facebookCapiAccessToken: initialFbCapiToken,
+  facebookCapiTestEventCode: initialFbCapiTest,
   error: initialError 
 }: SettingsClientProps) {
   const [adminUsers, setAdminUsers] = useState<AdminUser[]>(initialAdminUsers);
@@ -54,6 +58,8 @@ export default function SettingsClient({
   // Tracking pixels state
   const [gtmContainerId, setGtmContainerId] = useState(initialGtmId);
   const [facebookPixelId, setFacebookPixelId] = useState(initialFbPixelId);
+  const [facebookCapiAccessToken, setFacebookCapiAccessToken] = useState(initialFbCapiToken);
+  const [facebookCapiTestEventCode, setFacebookCapiTestEventCode] = useState(initialFbCapiTest);
   const [isSavingPixels, setIsSavingPixels] = useState(false);
 
   const handleAddUser = async (e: React.FormEvent) => {
@@ -244,6 +250,34 @@ export default function SettingsClient({
 
       if (fbError) throw fbError;
 
+      const { error: capiTokenError } = await supabase
+        .from('site_settings')
+        .upsert({
+          setting_key: 'facebook_capi_access_token',
+          setting_value: facebookCapiAccessToken,
+          setting_type: 'string',
+          description: 'Facebook Conversions API access token',
+          updated_by: currentUserEmail
+        }, {
+          onConflict: 'setting_key'
+        });
+
+      if (capiTokenError) throw capiTokenError;
+
+      const { error: capiTestError } = await supabase
+        .from('site_settings')
+        .upsert({
+          setting_key: 'facebook_capi_test_event_code',
+          setting_value: facebookCapiTestEventCode,
+          setting_type: 'string',
+          description: 'Optional Facebook CAPI test event code',
+          updated_by: currentUserEmail
+        }, {
+          onConflict: 'setting_key'
+        });
+
+      if (capiTestError) throw capiTestError;
+
       setSuccess('Tracking pixels updated successfully! Changes will take effect after page reload.');
       
       setTimeout(() => setSuccess(null), 5000);
@@ -376,6 +410,43 @@ export default function SettingsClient({
                 </p>
               </div>
 
+              <div>
+                <label htmlFor="facebook_capi_access_token" className="admin-form-label" style={{ marginBottom: '8px', display: 'block' }}>
+                  Facebook Conversions API access token
+                </label>
+                <input
+                  type="password"
+                  id="facebook_capi_access_token"
+                  value={facebookCapiAccessToken}
+                  onChange={(e) => setFacebookCapiAccessToken(e.target.value)}
+                  autoComplete="off"
+                  className="admin-form-input text-black"
+                  placeholder="Server-side token from Events Manager"
+                  style={{ maxWidth: '480px' }}
+                />
+                <p className="admin-form-help" style={{ marginTop: '8px', fontSize: '12px', color: '#6b7280' }}>
+                  Used only on the server for Meta Conversions API. Pair with the Pixel ID above. Leave blank to disable CAPI.
+                </p>
+              </div>
+
+              <div>
+                <label htmlFor="facebook_capi_test_event_code" className="admin-form-label" style={{ marginBottom: '8px', display: 'block' }}>
+                  Facebook CAPI test event code (optional)
+                </label>
+                <input
+                  type="text"
+                  id="facebook_capi_test_event_code"
+                  value={facebookCapiTestEventCode}
+                  onChange={(e) => setFacebookCapiTestEventCode(e.target.value)}
+                  className="admin-form-input text-black"
+                  placeholder="TEST12345"
+                  style={{ maxWidth: '320px' }}
+                />
+                <p className="admin-form-help" style={{ marginTop: '8px', fontSize: '12px', color: '#6b7280' }}>
+                  From Meta Events Manager → Test Events. Remove for production traffic only showing in live streams.
+                </p>
+              </div>
+
               {/* Info box */}
               <div style={{ 
                 background: '#eff6ff', 
@@ -385,14 +456,14 @@ export default function SettingsClient({
                 fontSize: '13px',
                 color: '#1e40af'
               }}>
-                <strong>📍 Where tracking is enabled:</strong>
+                <strong>Where tracking is enabled:</strong>
                 <ul style={{ marginTop: '8px', marginLeft: '20px', lineHeight: '1.6' }}>
                   <li>All public storefront pages (home, artist, artwork, contact, etc.)</li>
                   <li>Checkout and payment pages</li>
                   <li>Product detail pages</li>
                 </ul>
                 <p style={{ marginTop: '8px' }}>
-                  <strong>🚫 Where tracking is disabled:</strong> Admin dashboard pages (/admin/*)
+                  <strong>Where tracking is disabled:</strong> Admin dashboard pages (/admin/*)
                 </p>
               </div>
 

@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '../../../../lib/supabase/server'
+import { createServiceClient } from '../../../../lib/supabase/service'
+import {
+  sendFacebookCapiEvent,
+  mapAnalyticsEventTypeToFacebookEventName,
+} from '../../../../lib/facebook-capi/client'
+import { buildFacebookEventId } from '../../../../lib/tracking/facebook-event-id'
 
 /**
  * Analytics Tracking API
@@ -60,6 +66,7 @@ export async function POST(request: NextRequest) {
       order_id,
       order_value,
       order_currency,
+      event_id: clientFacebookEventId,
       // Custom event properties
       ...event_properties
     } = body
@@ -232,6 +239,127 @@ export async function POST(request: NextRequest) {
         { error: 'Failed to create event' },
         { status: 500 }
       )
+    }
+
+    const fbEventName = mapAnalyticsEventTypeToFacebookEventName(event_type)
+    if (fbEventName) {
+      const capiEventId =
+        typeof clientFacebookEventId === 'string' && clientFacebookEventId.trim()
+          ? clientFacebookEventId.trim()
+          : buildFacebookEventId(fbEventName)
+
+      void (async () => {
+        try {
+          const service = createServiceClient()
+          const { data: fbSettings } = await service
+            .from('site_settings')
+            .select('setting_key, setting_value')
+            .in('setting_key', [
+              'facebook_pixel_id',
+              'facebook_capi_access_token',
+              'facebook_capi_test_event_code',
+            ])
+
+          const pixelId = fbSettings?.find((r) => r.setting_key === 'facebook_pixel_id')
+            ?.setting_value
+          const accessToken = fbSettings?.find(
+            (r) => r.setting_key === 'facebook_capi_access_token'
+          )?.setting_value
+          const testCode = fbSettings?.find(
+            (r) => r.setting_key === 'facebook_capi_test_event_code'
+          )?.setting_value
+
+          if (!pixelId?.trim() || !accessToken?.trim()) return
+
+          const host =
+            request.headers.get('x-forwarded-host') || request.headers.get('host') || ''
+          const proto = request.headers.get('x-forwarded-proto') || 'https'
+          const pathOnly =
+            typeof page_path === 'string' ? page_path.split('?')[0] : '/'
+          const eventSourceUrl = host ? `${proto}://${host}${pathOnly}` : undefined
+
+          const clientIp =
+            ipAddress && ipAddress !== 'unknown'
+              ? ipAddress.split(',')[0].trim()
+              : undefined
+
+          let customData: Record<string, unknown> | undefined
+          if (event_type === 'product_view') {
+            customData = {
+              currency: 'USD',
+              ...(product_id ? { content_ids: [String(product_id)] } : {}),
+              ...(product_name ? { content_name: String(product_name) } : {}),
+              ...(product_price != null && product_price !== ''
+                ? { value: Number(product_price) }
+                : {}),
+            }
+          } else if (event_type === 'add_to_cart') {
+            customData = {
+              currency: 'USD',
+              ...(cart_value != null && cart_value !== ''
+                ? { value: Number(cart_value) }
+                : {}),
+              ...(product_id ? { content_ids: [String(product_id)] } : {}),
+            }
+          } else if (event_type === 'checkout') {
+            let itemsParsed: unknown = cart_items
+            if (typeof cart_items === 'string') {
+              try {
+                itemsParsed = JSON.parse(cart_items)
+              } catch {
+                itemsParsed = []
+              }
+            }
+            const arr = Array.isArray(itemsParsed) ? itemsParsed : []
+            customData = {
+              currency: 'USD',
+              ...(cart_value != null && cart_value !== ''
+                ? { value: Number(cart_value) }
+                : {}),
+              num_items: arr.length,
+            }
+          } else if (event_type === 'purchase') {
+            customData = {
+              currency: order_currency || 'USD',
+              ...(order_value != null && order_value !== ''
+                ? { value: Number(order_value) }
+                : {}),
+              ...(order_id ? { content_ids: [String(order_id)] } : {}),
+            }
+          }
+
+          const emailForHash =
+            typeof body.checkout_email === 'string' && body.checkout_email.trim()
+              ? body.checkout_email.trim()
+              : undefined
+
+          const result = await sendFacebookCapiEvent(
+            {
+              pixelId: pixelId.trim(),
+              accessToken: accessToken.trim(),
+              testEventCode: testCode?.trim() || undefined,
+            },
+            {
+              eventName: fbEventName,
+              eventId: capiEventId,
+              eventSourceUrl,
+              actionSource: 'website',
+              userData: {
+                email: emailForHash || null,
+                clientIpAddress: clientIp || null,
+                clientUserAgent: typeof user_agent === 'string' ? user_agent : null,
+              },
+              ...(customData ? { customData } : {}),
+            }
+          )
+
+          if (!result.success) {
+            console.error('[Facebook CAPI] Relay failed:', result.error)
+          }
+        } catch (capiErr) {
+          console.error('[Facebook CAPI] Relay error:', capiErr)
+        }
+      })()
     }
 
     // Step 4: If cart_abandonment event with checkout_email, insert into abandoned_checkouts

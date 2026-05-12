@@ -26,6 +26,22 @@ export interface SalesConfirmationEmailData {
   paymentDate: string;
 }
 
+export interface CustomerOrderConfirmationEmailData {
+  orderId: string;
+  orderValue: number;
+  orderCurrency: string;
+  customerEmail: string;
+  customerName?: string;
+  items: Array<{
+    name: string;
+    quantity: number;
+    price: number;
+    size?: string;
+    material?: string;
+  }>;
+  paymentDate: string;
+}
+
 /**
  * Send sales confirmation email to admin users
  */
@@ -196,6 +212,116 @@ export async function sendSalesConfirmationEmail(
     return { success: true };
   } catch (error) {
     console.error('Error sending sales confirmation email:', error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Unknown error',
+    };
+  }
+}
+
+/**
+ * Send order confirmation email to the customer.
+ */
+export async function sendCustomerOrderConfirmationEmail(
+  orderData: CustomerOrderConfirmationEmailData
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    if (!process.env.RESEND_API_KEY) {
+      console.error('RESEND_API_KEY not configured');
+      return { success: false, error: 'Email service not configured' };
+    }
+
+    const fromEmail = process.env.RESEND_FROM_EMAIL || 'noreply@kaderbolyart.com';
+    const fromName = process.env.RESEND_FROM_NAME || 'Kader Boly Art';
+
+    const formattedValue = new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: orderData.orderCurrency || 'USD',
+    }).format(orderData.orderValue);
+
+    const itemsList = orderData.items
+      .map(
+        (item) => `
+      <tr>
+        <td style="padding: 12px; border-bottom: 1px solid #e5e7eb;">
+          ${item.name}${item.size ? ` (${item.size})` : ''}${item.material ? ` - ${item.material}` : ''}
+        </td>
+        <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: center;">${item.quantity}</td>
+        <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: right;">
+          ${new Intl.NumberFormat('en-US', {
+            style: 'currency',
+            currency: orderData.orderCurrency || 'USD',
+          }).format(item.price * item.quantity)}
+        </td>
+      </tr>
+    `
+      )
+      .join('');
+
+    const emailHtml = `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Order Confirmation</title>
+</head>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+  <div style="background: #111827; padding: 28px; text-align: center; border-radius: 8px 8px 0 0;">
+    <h1 style="color: white; margin: 0; font-size: 24px;">Order Confirmed</h1>
+  </div>
+  <div style="background: #ffffff; padding: 28px; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 8px 8px;">
+    <p style="font-size: 16px;">Hi ${orderData.customerName || 'there'},</p>
+    <p style="font-size: 16px;">Thank you for your purchase. Your order has been confirmed and payment was successful.</p>
+    <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; margin: 20px 0;">
+      <p style="margin: 0 0 8px 0;"><strong>Order ID:</strong> ${orderData.orderId}</p>
+      <p style="margin: 0 0 8px 0;"><strong>Total:</strong> ${formattedValue}</p>
+      <p style="margin: 0;"><strong>Date:</strong> ${new Date(orderData.paymentDate).toLocaleString('en-US', {
+        dateStyle: 'long',
+        timeStyle: 'short',
+      })}</p>
+    </div>
+    <table style="width: 100%; border-collapse: collapse; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;">
+      <thead>
+        <tr style="background: #f9fafb;">
+          <th style="padding: 12px; text-align: left; border-bottom: 2px solid #e5e7eb;">Item</th>
+          <th style="padding: 12px; text-align: center; border-bottom: 2px solid #e5e7eb;">Qty</th>
+          <th style="padding: 12px; text-align: right; border-bottom: 2px solid #e5e7eb;">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${itemsList}
+      </tbody>
+    </table>
+    <p style="font-size: 14px; color: #6b7280; margin-top: 20px;">
+      If you have any questions, reply to this email and we will help you.
+    </p>
+  </div>
+</body>
+</html>
+    `;
+
+    const resend = getResendClient();
+    if (!resend) {
+      return { success: false, error: 'Email service not configured' };
+    }
+
+    const { data, error } = await resend.emails.send({
+      from: `${fromName} <${fromEmail}>`,
+      to: orderData.customerEmail,
+      subject: `Your Order Confirmation - ${orderData.orderId}`,
+      html: emailHtml,
+    });
+
+    if (error) {
+      console.error('Resend customer email error:', error);
+      return { success: false, error: error.message };
+    }
+
+    console.log('Customer confirmation email sent:', data);
+    return { success: true };
+  } catch (error) {
+    console.error('Error sending customer confirmation email:', error);
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Unknown error',

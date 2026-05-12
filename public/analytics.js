@@ -177,6 +177,70 @@
     return pathname === '/admin' || pathname.startsWith('/admin/');
   }
 
+  /**
+   * Meta Pixel event_id + mirror — keep aligned with src/lib/tracking/facebook-event-id.ts
+   */
+  function buildFacebookEventId(eventName, seed) {
+    var normalizedEvent = (eventName || 'event').toLowerCase().replace(/[^a-z0-9_]/g, '_');
+    var normalizedSeed = (seed || '').trim();
+    if (normalizedSeed) {
+      return 'fb_' + normalizedEvent + '_' + normalizedSeed;
+    }
+    return 'fb_' + normalizedEvent + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+  }
+
+  function mapAnalyticsEventTypeToFacebookEventName(eventType) {
+    switch (eventType) {
+      case 'pageview':
+        return 'PageView';
+      case 'product_view':
+        return 'ViewContent';
+      case 'add_to_cart':
+        return 'AddToCart';
+      case 'checkout':
+        return 'InitiateCheckout';
+      case 'purchase':
+        return 'Purchase';
+      default:
+        return null;
+    }
+  }
+
+  function mirrorFacebookPixel(eventType, eventData, eventId) {
+    var fbName = mapAnalyticsEventTypeToFacebookEventName(eventType);
+    if (!fbName || !eventId || typeof window.fbq !== 'function') return;
+
+    var custom = {};
+    if (fbName === 'PageView') {
+      custom = {};
+    } else if (fbName === 'ViewContent') {
+      if (eventData.product_id) custom.content_ids = [String(eventData.product_id)];
+      if (eventData.product_name) custom.content_name = String(eventData.product_name);
+      if (eventData.product_price != null && eventData.product_price !== '')
+        custom.value = Number(eventData.product_price);
+      custom.currency = 'USD';
+    } else if (fbName === 'AddToCart') {
+      if (eventData.product_id) custom.content_ids = [String(eventData.product_id)];
+      if (eventData.product_name) custom.content_name = String(eventData.product_name);
+      var qty =
+        eventData.product_quantity != null ? Number(eventData.product_quantity) : 1;
+      var unit = eventData.product_price != null ? Number(eventData.product_price) : 0;
+      custom.value = unit * (isNaN(qty) ? 1 : qty);
+      custom.currency = 'USD';
+    } else if (fbName === 'InitiateCheckout') {
+      if (eventData.cart_value != null) custom.value = Number(eventData.cart_value);
+      var cartItems = eventData.cart_items;
+      if (Array.isArray(cartItems)) custom.num_items = cartItems.length;
+      custom.currency = 'USD';
+    } else if (fbName === 'Purchase') {
+      if (eventData.order_value != null) custom.value = Number(eventData.order_value);
+      custom.currency =
+        (eventData.order_currency && String(eventData.order_currency)) || 'USD';
+    }
+
+    window.fbq('track', fbName, custom, { eventID: eventId });
+  }
+
   // Push event to Google Tag Manager data layer
   function pushToGTM(eventName, eventData = {}) {
     if (typeof window !== 'undefined' && window.dataLayer) {
@@ -327,6 +391,15 @@
     const referrerInfo = getReferrerInfo();
     const utmParams = getUTMParams();
 
+    var fbMappedName = mapAnalyticsEventTypeToFacebookEventName(eventType);
+    var metaEventId =
+      typeof eventData.event_id === 'string' && eventData.event_id
+        ? eventData.event_id
+        : null;
+    if (!metaEventId && fbMappedName) {
+      metaEventId = buildFacebookEventId(fbMappedName);
+    }
+
     const payload = {
       event_type: eventType,
       visitor_id: getVisitorId(),
@@ -347,6 +420,10 @@
       ...eventData,
     };
 
+    if (metaEventId) {
+      payload.event_id = metaEventId;
+    }
+
     // Push to GTM data layer (if available)
     pushToGTM(eventType, eventData);
 
@@ -361,6 +438,10 @@
     }).catch(err => {
       console.error('[Analytics] Tracking error:', err);
     });
+
+    if (fbMappedName && metaEventId) {
+      mirrorFacebookPixel(eventType, eventData, metaEventId);
+    }
 
     if (eventType === 'pageview') {
       engagementPath = window.location.pathname;

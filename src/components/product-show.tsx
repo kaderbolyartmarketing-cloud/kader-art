@@ -57,7 +57,6 @@ export default function ProductShow({
   const [selectedPrintOption, setSelectedPrintOption] = useState<'canvas' | 'paper' | null>(null);
   const [selectedFrameType, setSelectedFrameType] = useState<'fullFrame' | 'scrollFrame' | 'noFrame' | null>(null);
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
-  const [currentPrice, setCurrentPrice] = useState(product.price);
   const { addItem, setIsOpen } = useCart();
   const parseDisplayPriceToCents = (priceLabel: string): number => {
     const match = priceLabel.match(/[\d,]+(?:\.\d{1,2})?/);
@@ -91,9 +90,10 @@ export default function ProductShow({
     return Math.round(basePriceCents * multiplier);
   }, [basePriceCents, selectedPrintOption, selectedFrameType, selectedSize]);
 
-  useEffect(() => {
-    setCurrentPrice(formatCentsToDisplayPrice(currentPriceCents));
-  }, [currentPriceCents]);
+  const currentPriceDisplay = useMemo(
+    () => formatCentsToDisplayPrice(currentPriceCents),
+    [currentPriceCents]
+  );
 
 
   const allImages = [product.mainImage, ...product.hoverImages];
@@ -140,7 +140,18 @@ export default function ProductShow({
     const frameThickness = Math.round(baseFrameThickness * sizeMultiplier);
     
     if (selectedFrameType === 'fullFrame') {
-      return { borderWidth: frameThickness, borderColor: '#1f2937', backgroundColor: isCanvas ? '#fafafa' : '#ffffff' };
+      // Keep full-frame border visually thin across sizes.
+      // Slightly scales by artwork width, but clamps to a narrow range.
+      const widthInches = sizeDims?.widthInches ?? 24;
+      const fullFrameThickness = Math.min(
+        3,
+        Math.max(2, Math.round(1.8 + widthInches / 80))
+      );
+      return {
+        borderWidth: fullFrameThickness,
+        borderColor: '#111827',
+        backgroundColor: isCanvas ? '#fafafa' : '#ffffff',
+      };
     }
     if (selectedFrameType === 'scrollFrame') {
       return { 
@@ -263,21 +274,14 @@ export default function ProductShow({
                       top: '18%',
                       width: `${artworkWidthPct}%`,
                       backgroundColor: frameStyle.backgroundColor,
-                      // Use individual border properties to avoid conflicts
-                      borderTopWidth: frameStyle.borderTopWidth ? `${frameStyle.borderTopWidth}px` : undefined,
-                      borderBottomWidth: frameStyle.borderBottomWidth ? `${frameStyle.borderBottomWidth}px` : undefined,
-                      borderLeftWidth: frameStyle.borderLeftWidth ? `${frameStyle.borderLeftWidth}px` : undefined,
-                      borderRightWidth: frameStyle.borderRightWidth ? `${frameStyle.borderRightWidth}px` : undefined,
+                      // Use only longhand border properties (no shorthand) to avoid
+                      // React warnings when switching frame modes.
+                      borderTopWidth: `${frameStyle.borderTopWidth ?? frameStyle.borderWidth}px`,
+                      borderBottomWidth: `${frameStyle.borderBottomWidth ?? frameStyle.borderWidth}px`,
+                      borderLeftWidth: `${frameStyle.borderLeftWidth ?? frameStyle.borderWidth}px`,
+                      borderRightWidth: `${frameStyle.borderRightWidth ?? frameStyle.borderWidth}px`,
                       borderColor: frameStyle.borderColor,
                       borderStyle: 'solid',
-                      // Fallback for full frame using shorthand
-                      ...(selectedFrameType === 'fullFrame' && {
-                        border: `${frameStyle.borderWidth}px solid ${frameStyle.borderColor}`,
-                        borderTopWidth: undefined,
-                        borderBottomWidth: undefined,
-                        borderLeftWidth: undefined,
-                        borderRightWidth: undefined,
-                      }),
                       boxShadow: selectedPrintOption === 'canvas' ? '0 8px 24px rgba(0,0,0,0.35)' : '0 10px 30px rgba(0,0,0,0.35)',
                     }}
                   >
@@ -452,7 +456,7 @@ export default function ProductShow({
               <div className="product-show-purchase">
                 <div className="product-show-price">
                   <span className="product-show-price-label">Price:</span>
-                  <span className="product-show-price-value">{currentPrice}</span>
+                  <span className="product-show-price-value">{currentPriceDisplay}</span>
                 </div>
                 <button 
                   className="product-show-purchase-button"

@@ -37,6 +37,8 @@ export default async function SettingsPage() {
         isSuperAdmin={false}
         gtmContainerId={''}
         facebookPixelId={''}
+        facebookCapiAccessToken={''}
+        facebookCapiTestEventCode={''}
         error="You are not authenticated. Please log in again."
       />
     );
@@ -54,10 +56,17 @@ export default async function SettingsPage() {
   const { data: siteSettings } = await supabase
     .from('site_settings')
     .select('setting_key, setting_value')
-    .in('setting_key', ['gtm_container_id', 'facebook_pixel_id']);
+    .in('setting_key', [
+      'gtm_container_id',
+      'facebook_pixel_id',
+      'facebook_capi_access_token',
+      'facebook_capi_test_event_code',
+    ]);
 
   const gtmId = siteSettings?.find(s => s.setting_key === 'gtm_container_id')?.setting_value || '';
   const fbPixelId = siteSettings?.find(s => s.setting_key === 'facebook_pixel_id')?.setting_value || '';
+  const fbCapiToken = siteSettings?.find(s => s.setting_key === 'facebook_capi_access_token')?.setting_value || '';
+  const fbCapiTest = siteSettings?.find(s => s.setting_key === 'facebook_capi_test_event_code')?.setting_value || '';
 
   if (error) {
     console.error('Error fetching admin users:', error);
@@ -69,6 +78,8 @@ export default async function SettingsPage() {
         isSuperAdmin={false}
         gtmContainerId={gtmId}
         facebookPixelId={fbPixelId}
+        facebookCapiAccessToken={fbCapiToken}
+        facebookCapiTestEventCode={fbCapiTest}
         error={`Failed to load admin users: ${error.message}. Your email (${user.email}) may not be in the admin_users table.`}
       />
     );
@@ -88,6 +99,8 @@ export default async function SettingsPage() {
         isSuperAdmin={false}
         gtmContainerId={gtmId}
         facebookPixelId={fbPixelId}
+        facebookCapiAccessToken={fbCapiToken}
+        facebookCapiTestEventCode={fbCapiTest}
         error={`Your email (${user.email}) is not in the admin_users table. Please ask a super admin to add you.`}
       />
     );
@@ -100,6 +113,8 @@ export default async function SettingsPage() {
       isSuperAdmin={isSuperAdmin}
       gtmContainerId={gtmId}
       facebookPixelId={fbPixelId}
+      facebookCapiAccessToken={fbCapiToken}
+      facebookCapiTestEventCode={fbCapiTest}
     />
   );
 }
