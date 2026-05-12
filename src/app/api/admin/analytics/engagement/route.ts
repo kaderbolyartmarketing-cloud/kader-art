@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '../../../../../lib/supabase/server';
 import { requireAdmin } from '../../../../../lib/auth/admin';
-import { getDateRange, calculateBounceRate } from '../../../../../lib/analytics/queries';
+import { resolveAnalyticsDateRange, calculateBounceRate } from '../../../../../lib/analytics/queries';
 import { parseEventProperties } from '../../../../../lib/analytics/parse-event-properties';
 
 /**
@@ -17,7 +17,11 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
     
     const period = searchParams.get('period') || 'Last 30 Days';
-    const dateRange = getDateRange(period);
+    const dateRange = resolveAnalyticsDateRange(
+      period,
+      searchParams.get('start'),
+      searchParams.get('end')
+    );
     
     // Query pageview events
     const { data: pageviews, error: pageviewsError } = await supabase

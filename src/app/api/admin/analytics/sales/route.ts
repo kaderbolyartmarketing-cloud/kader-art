@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '../../../../../lib/supabase/server';
 import { requireAdmin } from '../../../../../lib/auth/admin';
 import {
-  getDateRange,
+  resolveAnalyticsDateRange,
   getPreviousPeriodRange,
   calculateMoMChange,
   buildVisitsSeriesForChart,
@@ -38,7 +38,8 @@ function classifySource(domain: string): string {
  * `order_id` matches `square_order_id`; otherwise revenue is counted as Direct.
  *
  * Query parameters:
- * - period: "Last 7 days" | "Last 30 Days" | "Last 3 months" | "Last 6 months"
+ * - period: preset or "Custom"
+ * - start, end: optional YYYY-MM-DD; when both valid, overrides period
  * - granularity: "daily" | "weekly" | "monthly" (default: daily)
  */
 export async function GET(request: NextRequest) {
@@ -54,7 +55,11 @@ export async function GET(request: NextRequest) {
         ? granularityParam
         : 'daily';
 
-    const currentRange = getDateRange(period);
+    const currentRange = resolveAnalyticsDateRange(
+      period,
+      searchParams.get('start'),
+      searchParams.get('end')
+    );
     const previousRange = getPreviousPeriodRange(currentRange);
 
     const { data: ordersCurrentRaw, error: ordersCurrentError } = await supabase

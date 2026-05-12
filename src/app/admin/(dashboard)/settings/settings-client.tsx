@@ -2,7 +2,20 @@
 
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, Trash2, Shield, User, Mail, Calendar, X } from 'lucide-react';
+import {
+  Plus,
+  Trash2,
+  Shield,
+  User,
+  Mail,
+  Calendar,
+  X,
+  BarChart3,
+  Users,
+  Wallet,
+  RefreshCw,
+  type LucideIcon,
+} from 'lucide-react';
 import { createClient } from '../../../../lib/supabase/client';
 
 interface AdminUser {
@@ -27,6 +40,19 @@ interface SettingsClientProps {
   facebookCapiAccessToken: string;
   facebookCapiTestEventCode: string;
   error?: string;
+}
+
+type SettingsTabId = 'tracking' | 'email' | 'users' | 'square';
+
+interface SquareCatalogRow {
+  itemId: string;
+  itemName: string;
+  description?: string;
+  variationId: string;
+  variationName: string;
+  sku?: string;
+  priceDollars?: number;
+  currency?: string;
 }
 
 export default function SettingsClient({ 
@@ -61,6 +87,43 @@ export default function SettingsClient({
   const [facebookCapiAccessToken, setFacebookCapiAccessToken] = useState(initialFbCapiToken);
   const [facebookCapiTestEventCode, setFacebookCapiTestEventCode] = useState(initialFbCapiTest);
   const [isSavingPixels, setIsSavingPixels] = useState(false);
+
+  const [activeTab, setActiveTab] = useState<SettingsTabId>(() =>
+    isSuperAdmin ? 'tracking' : 'email'
+  );
+  const [testingOrderEmail, setTestingOrderEmail] = useState<'customer' | 'sales' | null>(null);
+
+  const [squareCatalogItems, setSquareCatalogItems] = useState<SquareCatalogRow[]>([]);
+  const [squareCatalogCursor, setSquareCatalogCursor] = useState<string | null>(null);
+  const [squareCatalogLoading, setSquareCatalogLoading] = useState(false);
+  const [squareCatalogError, setSquareCatalogError] = useState<string | null>(null);
+
+  const loadSquareCatalog = async (append: boolean) => {
+    setSquareCatalogLoading(true);
+    setSquareCatalogError(null);
+    try {
+      const params = new URLSearchParams();
+      params.set('limit', '50');
+      if (append && squareCatalogCursor) {
+        params.set('cursor', squareCatalogCursor);
+      }
+      const res = await fetch(`/api/admin/square/catalog?${params.toString()}`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setSquareCatalogError(typeof data.error === 'string' ? data.error : 'Could not load catalog');
+        return;
+      }
+      const items = (data.items || []) as SquareCatalogRow[];
+      setSquareCatalogItems((prev) => (append ? [...prev, ...items] : items));
+      setSquareCatalogCursor(
+        typeof data.next_cursor === 'string' && data.next_cursor ? data.next_cursor : null
+      );
+    } catch {
+      setSquareCatalogError('Could not load Square catalog');
+    } finally {
+      setSquareCatalogLoading(false);
+    }
+  };
 
   const handleAddUser = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -289,6 +352,48 @@ export default function SettingsClient({
     }
   };
 
+  const handleTestOrderEmail = async (template: 'customer' | 'sales') => {
+    setTestingOrderEmail(template);
+    setError(null);
+    setSuccess(null);
+    try {
+      const res = await fetch('/api/admin/settings/test-order-emails', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ template }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(typeof data.error === 'string' ? data.error : 'Failed to send test email');
+        return;
+      }
+      setSuccess(
+        template === 'customer'
+          ? 'Customer confirmation test email sent. Check your inbox.'
+          : 'Kader (sales) confirmation test email sent. Check your inbox.'
+      );
+      setTimeout(() => setSuccess(null), 6000);
+    } catch {
+      setError('Failed to send test email');
+    } finally {
+      setTestingOrderEmail(null);
+    }
+  };
+
+  const visibleTabs = (
+    [
+      { id: 'tracking' as const, label: 'Tracking & Analytics', icon: BarChart3, superOnly: true },
+      { id: 'email' as const, label: 'Email Integration', icon: Mail },
+      { id: 'users' as const, label: 'Admin Users', icon: Users },
+      { id: 'square' as const, label: 'Square Integration', icon: Wallet },
+    ] satisfies ReadonlyArray<{
+      id: SettingsTabId
+      label: string
+      icon: LucideIcon
+      superOnly?: boolean
+    }>
+  ).filter((t) => !t.superOnly || isSuperAdmin);
+
   const formatDate = (dateString: string | null) => {
     if (!dateString) return 'Never';
     return new Date(dateString).toLocaleDateString('en-US', {
@@ -307,20 +412,9 @@ export default function SettingsClient({
         <div className="admin-settings-title-section">
           <h1 className="admin-settings-title">Settings</h1>
           <p className="admin-settings-subtitle">
-            Manage admin users and system configuration
+            Configure integrations, email delivery, payments, and admin access
           </p>
         </div>
-        {isSuperAdmin && (
-          <div className="admin-settings-actions">
-            <button
-              onClick={() => setIsAddModalOpen(true)}
-              className="admin-button primary"
-            >
-              <Plus className="w-4 h-4" />
-              Add Admin User
-            </button>
-          </div>
-        )}
       </div>
 
       {/* Messages */}
@@ -344,8 +438,27 @@ export default function SettingsClient({
         </motion.div>
       )}
 
-      {/* Tracking Pixels */}
-      {isSuperAdmin && (
+      <div className="admin-settings-tablist" role="tablist" aria-label="Settings sections">
+        {visibleTabs.map((tab) => {
+          const Icon = tab.icon;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
+              className="admin-settings-tab"
+              onClick={() => setActiveTab(tab.id)}
+            >
+              <Icon className="w-4 h-4 shrink-0" aria-hidden />
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Tracking & Analytics */}
+      {activeTab === 'tracking' && isSuperAdmin && (
         <div className="admin-settings-section">
           <div className="admin-settings-section-header">
             <h2 className="admin-settings-section-title">Tracking & Analytics</h2>
@@ -482,41 +595,98 @@ export default function SettingsClient({
         </div>
       )}
 
-      {/* System Settings */}
-      {isSuperAdmin && (
+      {/* Email Integration */}
+      {activeTab === 'email' && (
         <div className="admin-settings-section">
           <div className="admin-settings-section-header">
-            <h2 className="admin-settings-section-title">Email Notifications</h2>
+            <h2 className="admin-settings-section-title">Email Integration</h2>
             <p className="admin-settings-section-description">
-              Configure default email notifications
+              Sales routing, Resend delivery, and sample order confirmation emails
             </p>
           </div>
-          
-          <div style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '20px' }}>
-            <div style={{ marginBottom: '16px' }}>
-              <label className="admin-form-label" style={{ marginBottom: '8px', display: 'block' }}>
-                Default Sales Email Address
-              </label>
-              <div style={{ background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '6px', padding: '12px', color: '#6b7280', fontSize: '14px' }}>
-                Configure via <code style={{ background: '#ffffff', padding: '2px 6px', borderRadius: '4px', color: '#111827' }}>DEFAULT_SALES_EMAIL</code> environment variable
-              </div>
-              <p className="admin-form-help" style={{ marginTop: '8px', fontSize: '12px', color: '#6b7280' }}>
-                This email will receive all sales confirmations in addition to opted-in admins.
-                Set this in your <code style={{ background: '#f3f4f6', padding: '2px 6px', borderRadius: '4px' }}>.env.local</code> file.
-              </p>
+
+          <div style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '20px', margin: '0 1.5rem 1.5rem' }}>
+            <label className="admin-form-label" style={{ marginBottom: '8px', display: 'block' }}>
+              Default sales email (Kader copy)
+            </label>
+            <div style={{ background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '6px', padding: '12px', color: '#6b7280', fontSize: '14px' }}>
+              Configure via{' '}
+              <code style={{ background: '#ffffff', padding: '2px 6px', borderRadius: '4px', color: '#111827' }}>
+                DEFAULT_SALES_EMAIL
+              </code>{' '}
+              in your deployment environment
             </div>
+            <p className="admin-form-help" style={{ marginTop: '8px', fontSize: '12px', color: '#6b7280' }}>
+              Receives the same admin sale notification as opted-in admins, in addition to per-user notification settings below.
+            </p>
+          </div>
+
+          <div style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '20px', margin: '0 1.5rem 1.5rem' }}>
+            <h3 style={{ fontSize: '1rem', fontWeight: 600, color: '#111827', marginBottom: '8px' }}>
+              Resend (transactional email)
+            </h3>
+            <p className="admin-form-help" style={{ marginBottom: '16px', fontSize: '13px', color: '#6b7280' }}>
+              Production sends require{' '}
+              <code style={{ background: '#f3f4f6', padding: '2px 6px', borderRadius: '4px' }}>RESEND_API_KEY</code>,{' '}
+              <code style={{ background: '#f3f4f6', padding: '2px 6px', borderRadius: '4px' }}>RESEND_FROM_EMAIL</code>, and{' '}
+              <code style={{ background: '#f3f4f6', padding: '2px 6px', borderRadius: '4px' }}>RESEND_FROM_NAME</code>{' '}
+              on the server. Send a test to your login address to preview both templates.
+            </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
+              <button
+                type="button"
+                onClick={() => handleTestOrderEmail('customer')}
+                disabled={testingOrderEmail !== null}
+                className="admin-button secondary"
+              >
+                {testingOrderEmail === 'customer' ? 'Sending…' : 'Send test customer confirmation'}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleTestOrderEmail('sales')}
+                disabled={testingOrderEmail !== null}
+                className="admin-button primary"
+              >
+                {testingOrderEmail === 'sales' ? 'Sending…' : 'Send test Kader (sales) confirmation'}
+              </button>
+            </div>
+            <p className="admin-form-help" style={{ marginTop: '12px', fontSize: '12px', color: '#6b7280' }}>
+              Delivered to <strong>{currentUserEmail || 'your account email'}</strong>. Uses sample line items and a test order id (subject lines include TEST).
+            </p>
           </div>
         </div>
       )}
 
-      {/* Admin Users Table */}
-      <div className="admin-settings-section">
-        <div className="admin-settings-section-header">
-          <h2 className="admin-settings-section-title">Admin Users</h2>
-          <p className="admin-settings-section-description">
-            Manage who has access to the admin dashboard and email notifications
-          </p>
-        </div>
+      {/* Admin Users */}
+      {activeTab === 'users' && (
+        <div className="admin-settings-section">
+          <div
+            className="admin-settings-section-header"
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'flex-start',
+              gap: '16px',
+              flexWrap: 'wrap',
+            }}
+          >
+            <div>
+              <h2 className="admin-settings-section-title">Admin Users</h2>
+              <p className="admin-settings-section-description">
+                Manage who has access to the admin dashboard and email notifications
+              </p>
+            </div>
+            {isSuperAdmin && (
+              <button
+                type="button"
+                onClick={() => setIsAddModalOpen(true)}
+                className="admin-button primary"
+              >
+                <Plus className="w-4 h-4" />
+                Add Admin User
+              </button>
+            )}
+          </div>
 
         <div className="admin-table-container">
           <table className="admin-users-table">
@@ -677,6 +847,135 @@ export default function SettingsClient({
           )}
         </div>
       </div>
+      )}
+
+      {/* Square Integration */}
+      {activeTab === 'square' && (
+        <div className="admin-settings-section">
+          <div className="admin-settings-section-header">
+            <h2 className="admin-settings-section-title">Square Integration</h2>
+            <p className="admin-settings-section-description">
+              Embedded checkout, webhooks, and read-only access to your Square Item Library (Catalog API)
+            </p>
+          </div>
+          <div style={{ padding: '0 1.5rem 1.5rem', fontSize: '14px', color: '#374151', lineHeight: 1.6 }}>
+            <ul style={{ margin: '0 0 16px 1.25rem', padding: 0 }}>
+              <li style={{ marginBottom: '8px' }}>
+                <strong>Web Payments (client):</strong>{' '}
+                <code style={{ background: '#f3f4f6', padding: '2px 6px', borderRadius: '4px' }}>NEXT_PUBLIC_SQUARE_APPLICATION_ID</code>,{' '}
+                <code style={{ background: '#f3f4f6', padding: '2px 6px', borderRadius: '4px' }}>NEXT_PUBLIC_SQUARE_LOCATION_ID</code>,{' '}
+                <code style={{ background: '#f3f4f6', padding: '2px 6px', borderRadius: '4px' }}>NEXT_PUBLIC_SQUARE_ENVIRONMENT</code>{' '}
+                (sandbox or production; must match the application ID).
+              </li>
+              <li style={{ marginBottom: '8px' }}>
+                <strong>Payments API (server):</strong>{' '}
+                <code style={{ background: '#f3f4f6', padding: '2px 6px', borderRadius: '4px' }}>SQUARE_ACCESS_TOKEN</code>{' '}
+                (never expose to the browser). Required for the Item Library below.
+              </li>
+              <li style={{ marginBottom: '8px' }}>
+                <strong>Webhooks:</strong>{' '}
+                <code style={{ background: '#f3f4f6', padding: '2px 6px', borderRadius: '4px' }}>SQUARE_WEBHOOK_SECRET</code>{' '}
+                for verifying signatures on your site&apos;s webhook URL (e.g.{' '}
+                <code style={{ background: '#f3f4f6', padding: '2px 6px', borderRadius: '4px' }}>/api/webhooks/square</code>
+                ).
+              </li>
+            </ul>
+            <p style={{ margin: '0 0 24px', color: '#6b7280', fontSize: '13px' }}>
+              Configure variables in Netlify (or your host) and redeploy so Next.js picks up public keys at build time where required.
+            </p>
+
+            <div
+              style={{
+                border: '1px solid #e5e7eb',
+                borderRadius: '8px',
+                padding: '16px',
+                background: '#fafafa',
+              }}
+            >
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
+                <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 600, color: '#111827', flex: '1 1 auto' }}>
+                  Item Library (Square Catalog)
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => loadSquareCatalog(false)}
+                  disabled={squareCatalogLoading}
+                  className="admin-button primary"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                >
+                  <RefreshCw className={`w-4 h-4 ${squareCatalogLoading ? 'animate-spin' : ''}`} aria-hidden />
+                  {squareCatalogItems.length === 0 ? 'Load items' : 'Refresh'}
+                </button>
+              </div>
+              <p style={{ margin: '0 0 12px', fontSize: '13px', color: '#6b7280' }}>
+                Read-only list from Square&apos;s Catalog API (same merchant as your access token). Your webshop builds orders from your own product catalog; this view helps verify Square POS/catalog items and SKUs.
+              </p>
+              {squareCatalogError && (
+                <p style={{ margin: '0 0 12px', fontSize: '13px', color: '#b91c1c' }}>{squareCatalogError}</p>
+              )}
+              {squareCatalogItems.length > 0 && (
+                <div className="admin-table-container" style={{ marginBottom: squareCatalogCursor ? '12px' : 0 }}>
+                  <table className="admin-users-table">
+                    <thead>
+                      <tr>
+                        <th>Item</th>
+                        <th>Variation</th>
+                        <th>SKU</th>
+                        <th>Price</th>
+                        <th>Catalog IDs</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {squareCatalogItems.map((row, idx) => (
+                        <tr key={`${row.itemId}-${row.variationId || 'v'}-${idx}`}>
+                          <td>
+                            <div style={{ fontWeight: 500, color: '#111827' }}>{row.itemName}</div>
+                            {row.description ? (
+                              <div style={{ fontSize: '12px', color: '#6b7280', marginTop: '4px', maxWidth: '280px' }}>
+                                {row.description.length > 120 ? `${row.description.slice(0, 120)}…` : row.description}
+                              </div>
+                            ) : null}
+                          </td>
+                          <td style={{ fontSize: '13px' }}>{row.variationName}</td>
+                          <td style={{ fontSize: '13px', fontFamily: 'ui-monospace, monospace' }}>{row.sku || '—'}</td>
+                          <td style={{ fontSize: '13px' }}>
+                            {typeof row.priceDollars === 'number'
+                              ? new Intl.NumberFormat('en-US', {
+                                  style: 'currency',
+                                  currency: row.currency || 'USD',
+                                }).format(row.priceDollars)
+                              : '—'}
+                          </td>
+                          <td style={{ fontSize: '11px', color: '#6b7280', fontFamily: 'ui-monospace, monospace', wordBreak: 'break-all' }}>
+                            item: {row.itemId}
+                            <br />
+                            var: {row.variationId || '—'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              {squareCatalogCursor && (
+                <button
+                  type="button"
+                  onClick={() => loadSquareCatalog(true)}
+                  disabled={squareCatalogLoading}
+                  className="admin-button secondary"
+                >
+                  Load more
+                </button>
+              )}
+              {!squareCatalogLoading && squareCatalogItems.length === 0 && !squareCatalogError && (
+                <p style={{ margin: 0, fontSize: '13px', color: '#9ca3af' }}>
+                  Click &quot;Load items&quot; to fetch catalog rows from Square.
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Add User Modal */}
       <AnimatePresence>

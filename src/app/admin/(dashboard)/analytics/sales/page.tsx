@@ -3,8 +3,16 @@
 
 import { useState, useEffect } from 'react'
 import Image from 'next/image'
-import { formatCurrency, generateXAxisLabels, generateLinePath } from '../../../../../lib/analytics/queries'
+import { formatCurrency, generateXAxisLabels, generateLinePath, toYmdLocal } from '../../../../../lib/analytics/queries'
+import {
+  buildAdminAnalyticsQueryString,
+  buildAdminAnalyticsPeriodQueryString,
+  type ChartTimeMode,
+} from '../../../../../lib/analytics/admin-analytics-query'
+import { AnalyticsChartTimeControls } from '../../../../../components/admin/analytics-chart-time-controls'
+import { AnalyticsTabSkeleton, AnalyticsRefreshWrap } from '../../../../../components/admin/analytics-tab-status'
 import { AnalyticsDataSourceNote } from '../../../../../components/admin/analytics-data-source-note'
+import { AnalyticsChartXScroll } from '../../../../../components/admin/analytics-chart-x-scroll'
 
 const tabs = [
   { id: 'sales', name: 'Sales' },
@@ -22,94 +30,175 @@ function formatAnalyticsRange(isoStart: string, isoEnd: string) {
 export default function SalesAnalytics() {
   const [activeTab, setActiveTab] = useState('sales')
   const [period, setPeriod] = useState('Last 30 Days')
-  const [granularity, setGranularity] = useState('daily')
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const [chartTimeMode, setChartTimeMode] = useState<ChartTimeMode>('daily')
+  const [customStart, setCustomStart] = useState('')
+  const [customEnd, setCustomEnd] = useState('')
+  const [customSeriesBucket, setCustomSeriesBucket] = useState<'daily' | 'weekly' | 'monthly'>('daily')
+  const [salesFetching, setSalesFetching] = useState(true)
+  const [salesError, setSalesError] = useState<string | null>(null)
+  const [productsFetching, setProductsFetching] = useState(false)
+  const [productsError, setProductsError] = useState<string | null>(null)
+  const [funnelFetching, setFunnelFetching] = useState(false)
+  const [funnelError, setFunnelError] = useState<string | null>(null)
+  const [abandonedFetching, setAbandonedFetching] = useState(false)
+  const [abandonedError, setAbandonedError] = useState<string | null>(null)
   
   const [salesData, setSalesData] = useState<any>(null)
   const [productsData, setProductsData] = useState<any>(null)
   const [funnelData, setFunnelData] = useState<any>(null)
   const [abandonedData, setAbandonedData] = useState<any>(null)
-  
-  // Fetch sales data
+
+  const apiGranularity =
+    chartTimeMode === 'custom' ? customSeriesBucket : chartTimeMode
+
   useEffect(() => {
-    const fetchSalesData = async () => {
-      if (activeTab !== 'sales') return
-      setLoading(true)
-      setError(null)
+    if (chartTimeMode !== 'custom') return
+    if (customStart && customEnd) return
+    const end = new Date()
+    const start = new Date()
+    start.setDate(end.getDate() - 14)
+    setCustomStart(toYmdLocal(start))
+    setCustomEnd(toYmdLocal(end))
+  }, [chartTimeMode, customStart, customEnd])
+  
+  useEffect(() => {
+    if (activeTab !== 'sales') return
+    let cancelled = false
+    setSalesFetching(true)
+    setSalesError(null)
+    const run = async () => {
       try {
-        const res = await fetch(`/api/admin/analytics/sales?period=${encodeURIComponent(period)}&granularity=${granularity}`)
+        const q = buildAdminAnalyticsQueryString({
+          period,
+          chartTimeMode,
+          customStart,
+          customEnd,
+          customSeriesBucket,
+        })
+        const res = await fetch(`/api/admin/analytics/sales?${q}`)
         if (!res.ok) throw new Error('Failed to fetch sales data')
         const data = await res.json()
-        setSalesData(data)
+        if (!cancelled) {
+          setSalesData(data)
+          setSalesError(null)
+        }
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load data')
+        if (!cancelled) {
+          setSalesError(err instanceof Error ? err.message : 'Failed to load data')
+        }
       } finally {
-        setLoading(false)
+        if (!cancelled) setSalesFetching(false)
       }
     }
-    fetchSalesData()
-  }, [activeTab, period, granularity])
+    void run()
+    return () => {
+      cancelled = true
+    }
+  }, [activeTab, period, chartTimeMode, customStart, customEnd, customSeriesBucket])
   
-  // Fetch products data
   useEffect(() => {
-    const fetchProductsData = async () => {
-      if (activeTab !== 'sales-by-product') return
-      setLoading(true)
-      setError(null)
+    if (activeTab !== 'sales-by-product') return
+    let cancelled = false
+    setProductsFetching(true)
+    setProductsError(null)
+    const run = async () => {
       try {
-        const res = await fetch(`/api/admin/analytics/sales/products?period=${encodeURIComponent(period)}`)
+        const q = buildAdminAnalyticsPeriodQueryString({
+          period,
+          chartTimeMode,
+          customStart,
+          customEnd,
+        })
+        const res = await fetch(`/api/admin/analytics/sales/products?${q}`)
         if (!res.ok) throw new Error('Failed to fetch products data')
         const data = await res.json()
-        setProductsData(data)
+        if (!cancelled) {
+          setProductsData(data)
+          setProductsError(null)
+        }
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load data')
+        if (!cancelled) {
+          setProductsError(err instanceof Error ? err.message : 'Failed to load data')
+        }
       } finally {
-        setLoading(false)
+        if (!cancelled) setProductsFetching(false)
       }
     }
-    fetchProductsData()
-  }, [activeTab, period])
+    void run()
+    return () => {
+      cancelled = true
+    }
+  }, [activeTab, period, chartTimeMode, customStart, customEnd])
   
-  // Fetch funnel data
   useEffect(() => {
-    const fetchFunnelData = async () => {
-      if (activeTab !== 'purchase-funnel') return
-      setLoading(true)
-      setError(null)
+    if (activeTab !== 'purchase-funnel') return
+    let cancelled = false
+    setFunnelFetching(true)
+    setFunnelError(null)
+    const run = async () => {
       try {
-        const res = await fetch(`/api/admin/analytics/sales/funnel?period=${encodeURIComponent(period)}&granularity=${granularity}`)
+        const q = buildAdminAnalyticsQueryString({
+          period,
+          chartTimeMode,
+          customStart,
+          customEnd,
+          customSeriesBucket,
+        })
+        const res = await fetch(`/api/admin/analytics/sales/funnel?${q}`)
         if (!res.ok) throw new Error('Failed to fetch funnel data')
         const data = await res.json()
-        setFunnelData(data)
+        if (!cancelled) {
+          setFunnelData(data)
+          setFunnelError(null)
+        }
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load data')
+        if (!cancelled) {
+          setFunnelError(err instanceof Error ? err.message : 'Failed to load data')
+        }
       } finally {
-        setLoading(false)
+        if (!cancelled) setFunnelFetching(false)
       }
     }
-    fetchFunnelData()
-  }, [activeTab, period, granularity])
+    void run()
+    return () => {
+      cancelled = true
+    }
+  }, [activeTab, period, chartTimeMode, customStart, customEnd, customSeriesBucket])
   
-  // Fetch abandoned cart data
   useEffect(() => {
-    const fetchAbandonedData = async () => {
-      if (activeTab !== 'abandoned-cart') return
-      setLoading(true)
-      setError(null)
+    if (activeTab !== 'abandoned-cart') return
+    let cancelled = false
+    setAbandonedFetching(true)
+    setAbandonedError(null)
+    const run = async () => {
       try {
-        const res = await fetch(`/api/admin/analytics/sales/abandoned?period=${encodeURIComponent(period)}&granularity=${granularity}`)
+        const q = buildAdminAnalyticsQueryString({
+          period,
+          chartTimeMode,
+          customStart,
+          customEnd,
+          customSeriesBucket,
+        })
+        const res = await fetch(`/api/admin/analytics/sales/abandoned?${q}`)
         if (!res.ok) throw new Error('Failed to fetch abandoned cart data')
         const data = await res.json()
-        setAbandonedData(data)
+        if (!cancelled) {
+          setAbandonedData(data)
+          setAbandonedError(null)
+        }
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load data')
+        if (!cancelled) {
+          setAbandonedError(err instanceof Error ? err.message : 'Failed to load data')
+        }
       } finally {
-        setLoading(false)
+        if (!cancelled) setAbandonedFetching(false)
       }
     }
-    fetchAbandonedData()
-  }, [activeTab, period, granularity])
+    void run()
+    return () => {
+      cancelled = true
+    }
+  }, [activeTab, period, chartTimeMode, customStart, customEnd, customSeriesBucket])
   
   const calculateBarHeight = (value: number, maxValue: number) => {
     if (maxValue === 0) return 0
@@ -163,9 +252,19 @@ export default function SalesAnalytics() {
       {/* Sales Tab Content */}
       {activeTab === 'sales' && (
         <>
-          {loading && <div className="p-8 text-center">Loading...</div>}
-          {error && <div className="p-8 text-center text-red-600">Error: {error}</div>}
-          {!loading && !error && salesData && (
+          {salesError && !salesData && (
+            <div className="p-8 text-center text-red-600">Error: {salesError}</div>
+          )}
+          {salesFetching && !salesData && !salesError && (
+            <AnalyticsTabSkeleton statCount={7} chartRows={2} />
+          )}
+          {salesData && (
+            <AnalyticsRefreshWrap refreshing={salesFetching}>
+              {salesError ? (
+                <p className="admin-analytics-stale-error" role="alert">
+                  Could not refresh data: {salesError}
+                </p>
+              ) : null}
             <>
               {/* Stats Cards */}
               <div className="admin-sales-stats-grid">
@@ -235,15 +334,17 @@ export default function SalesAnalytics() {
                       {new Date(salesData.dateRange.start).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - {new Date(salesData.dateRange.end).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} • {formatCurrency(salesData.stats.revenue.value)} Total <span className="admin-sales-chart-change">{salesData.stats.revenue.change.display} mo/mo</span>
                     </div>
                   </div>
-                  <select 
-                    className="admin-sales-chart-select"
-                    value={granularity}
-                    onChange={(e) => setGranularity(e.target.value)}
-                  >
-                    <option value="daily">Daily</option>
-                    <option value="weekly">Weekly</option>
-                    <option value="monthly">Monthly</option>
-                  </select>
+                  <AnalyticsChartTimeControls
+                    chartTimeMode={chartTimeMode}
+                    onChartTimeModeChange={setChartTimeMode}
+                    customStart={customStart}
+                    customEnd={customEnd}
+                    onCustomStartChange={setCustomStart}
+                    onCustomEndChange={setCustomEnd}
+                    customSeriesBucket={customSeriesBucket}
+                    onCustomSeriesBucketChange={setCustomSeriesBucket}
+                    selectClassName="admin-sales-chart-select"
+                  />
                 </div>
 
                 {(() => {
@@ -259,7 +360,7 @@ export default function SalesAnalytics() {
                   const xAxisLabels = generateXAxisLabels(
                     new Date(salesData.dateRange.start),
                     new Date(salesData.dateRange.end),
-                    granularity as 'daily' | 'weekly' | 'monthly'
+                    apiGranularity as 'daily' | 'weekly' | 'monthly'
                   )
                   
                   return (
@@ -269,7 +370,11 @@ export default function SalesAnalytics() {
                           <span key={i}>{formatCurrency(val)}</span>
                         ))}
                       </div>
-                      <div className="admin-sales-line-chart-content">
+                      <AnalyticsChartXScroll
+                        seriesLength={timeSeries.length}
+                        labelCount={xAxisLabels.length}
+                        innerClassName="admin-sales-line-chart-content"
+                      >
                         <svg viewBox="0 0 1200 300" className="admin-sales-line-svg">
                           {/* Grid lines */}
                           <line x1="0" y1="75" x2="1200" y2="75" stroke="#f3f4f6" strokeWidth="1"/>
@@ -310,7 +415,7 @@ export default function SalesAnalytics() {
                             <span key={i} dangerouslySetInnerHTML={{ __html: label.label.replace('\n', '<br/>') }} />
                           ))}
                         </div>
-                      </div>
+                      </AnalyticsChartXScroll>
                     </div>
                   )
                 })()}
@@ -455,6 +560,7 @@ export default function SalesAnalytics() {
                 </div>
               </div>
             </>
+            </AnalyticsRefreshWrap>
           )}
         </>
       )}
@@ -462,9 +568,19 @@ export default function SalesAnalytics() {
       {/* Sales by Product Tab Content */}
       {activeTab === 'sales-by-product' && (
         <>
-          {loading && <div className="p-8 text-center">Loading...</div>}
-          {error && <div className="p-8 text-center text-red-600">Error: {error}</div>}
-          {!loading && !error && productsData && (
+          {productsError && !productsData && (
+            <div className="p-8 text-center text-red-600">Error: {productsError}</div>
+          )}
+          {productsFetching && !productsData && !productsError && (
+            <AnalyticsTabSkeleton statCount={0} chartRows={2} />
+          )}
+          {productsData && (
+            <AnalyticsRefreshWrap refreshing={productsFetching}>
+              {productsError ? (
+                <p className="admin-analytics-stale-error" role="alert">
+                  Could not refresh data: {productsError}
+                </p>
+              ) : null}
             <>
               <div className="admin-sales-product-chart-section">
                 <div className="admin-sales-chart-header">
@@ -570,6 +686,7 @@ export default function SalesAnalytics() {
                 </div>
               </div>
             </>
+            </AnalyticsRefreshWrap>
           )}
         </>
       )}
@@ -577,9 +694,19 @@ export default function SalesAnalytics() {
       {/* Purchase Funnel Tab Content */}
       {activeTab === 'purchase-funnel' && (
         <>
-          {loading && <div className="p-8 text-center">Loading...</div>}
-          {error && <div className="p-8 text-center text-red-600">Error: {error}</div>}
-          {!loading && !error && funnelData && (
+          {funnelError && !funnelData && (
+            <div className="p-8 text-center text-red-600">Error: {funnelError}</div>
+          )}
+          {funnelFetching && !funnelData && !funnelError && (
+            <AnalyticsTabSkeleton statCount={0} chartRows={2} />
+          )}
+          {funnelData && (
+            <AnalyticsRefreshWrap refreshing={funnelFetching}>
+              {funnelError ? (
+                <p className="admin-analytics-stale-error" role="alert">
+                  Could not refresh data: {funnelError}
+                </p>
+              ) : null}
           <>
           <div className="admin-funnel-section">
             <div className="admin-funnel-header">
@@ -678,7 +805,7 @@ export default function SalesAnalytics() {
             const xLabels = generateXAxisLabels(
               new Date(funnelData.dateRange.start),
               new Date(funnelData.dateRange.end),
-              granularity as 'daily' | 'weekly' | 'monthly'
+              apiGranularity as 'daily' | 'weekly' | 'monthly'
             )
             return (
           <div className="admin-funnel-trends-section">
@@ -692,18 +819,20 @@ export default function SalesAnalytics() {
                   </svg>
                 </h3>
                 <div className="admin-funnel-trends-meta">
-                  {formatAnalyticsRange(funnelData.dateRange.start, funnelData.dateRange.end)} · {granularity} counts (shared scale)
+                  {formatAnalyticsRange(funnelData.dateRange.start, funnelData.dateRange.end)} · {apiGranularity} counts (shared scale)
                 </div>
               </div>
-              <select
-                className="admin-funnel-trends-select"
-                value={granularity}
-                onChange={(e) => setGranularity(e.target.value)}
-              >
-                <option value="daily">Daily</option>
-                <option value="weekly">Weekly</option>
-                <option value="monthly">Monthly</option>
-              </select>
+              <AnalyticsChartTimeControls
+                chartTimeMode={chartTimeMode}
+                onChartTimeModeChange={setChartTimeMode}
+                customStart={customStart}
+                customEnd={customEnd}
+                onCustomStartChange={setCustomStart}
+                onCustomEndChange={setCustomEnd}
+                customSeriesBucket={customSeriesBucket}
+                onCustomSeriesBucketChange={setCustomSeriesBucket}
+                selectClassName="admin-funnel-trends-select"
+              />
             </div>
 
             <div className="admin-funnel-trends-chart">
@@ -712,7 +841,11 @@ export default function SalesAnalytics() {
                   <span key={i}>{lab}</span>
                 ))}
               </div>
-              <div className="admin-funnel-trends-content">
+              <AnalyticsChartXScroll
+                seriesLength={ts.length}
+                labelCount={xLabels.length}
+                innerClassName="admin-funnel-trends-content"
+              >
                 <svg viewBox="0 0 1200 300" className="admin-funnel-trends-svg">
                   <line x1="0" y1="50" x2="1200" y2="50" stroke="#f3f4f6" strokeWidth="1"/>
                   <line x1="0" y1="100" x2="1200" y2="100" stroke="#f3f4f6" strokeWidth="1"/>
@@ -738,8 +871,8 @@ export default function SalesAnalytics() {
                     <span key={i} dangerouslySetInnerHTML={{ __html: lab.label.replace('\n', '<br/>') }} />
                   ))}
                 </div>
-                <div className="admin-funnel-trends-label">{granularity[0].toUpperCase() + granularity.slice(1)} event counts (max {maxY.toLocaleString('en-US')})</div>
-              </div>
+                <div className="admin-funnel-trends-label">{apiGranularity[0].toUpperCase() + apiGranularity.slice(1)} event counts (max {maxY.toLocaleString('en-US')})</div>
+              </AnalyticsChartXScroll>
             </div>
 
             <div className="admin-funnel-trends-legend">
@@ -764,6 +897,7 @@ export default function SalesAnalytics() {
             )
           })()}
           </>
+            </AnalyticsRefreshWrap>
           )}
         </>
       )}
@@ -771,9 +905,19 @@ export default function SalesAnalytics() {
       {/* Abandoned Cart Tab Content */}
       {activeTab === 'abandoned-cart' && (
         <>
-          {loading && <div className="p-8 text-center">Loading...</div>}
-          {error && <div className="p-8 text-center text-red-600">Error: {error}</div>}
-          {!loading && !error && abandonedData && (
+          {abandonedError && !abandonedData && (
+            <div className="p-8 text-center text-red-600">Error: {abandonedError}</div>
+          )}
+          {abandonedFetching && !abandonedData && !abandonedError && (
+            <AnalyticsTabSkeleton statCount={0} chartRows={2} />
+          )}
+          {abandonedData && (
+            <AnalyticsRefreshWrap refreshing={abandonedFetching}>
+              {abandonedError ? (
+                <p className="admin-analytics-stale-error" role="alert">
+                  Could not refresh data: {abandonedError}
+                </p>
+              ) : null}
           <>
           <div className="admin-abandoned-section">
             <div className="admin-abandoned-header">
@@ -891,14 +1035,21 @@ export default function SalesAnalytics() {
               <div>
                 <h3 className="admin-abandoned-trends-title">Abandonment Trends</h3>
                 <div className="admin-abandoned-trends-meta">
-                  {formatAnalyticsRange(abandonedData.dateRange.start, abandonedData.dateRange.end)} · daily counts (shared scale)
+                  {formatAnalyticsRange(abandonedData.dateRange.start, abandonedData.dateRange.end)} · daily series (shared scale)
                 </div>
               </div>
-              <select className="admin-abandoned-trends-select" disabled defaultValue="daily">
-                <option value="daily">Daily</option>
-                <option value="weekly">Weekly</option>
-                <option value="monthly">Monthly</option>
-              </select>
+              <AnalyticsChartTimeControls
+                chartTimeMode={chartTimeMode}
+                onChartTimeModeChange={setChartTimeMode}
+                customStart={customStart}
+                customEnd={customEnd}
+                onCustomStartChange={setCustomStart}
+                onCustomEndChange={setCustomEnd}
+                customSeriesBucket={customSeriesBucket}
+                onCustomSeriesBucketChange={setCustomSeriesBucket}
+                selectClassName="admin-abandoned-trends-select"
+                showSeriesBucket={false}
+              />
             </div>
 
             <div className="admin-abandoned-trends-chart">
@@ -907,7 +1058,11 @@ export default function SalesAnalytics() {
                   <span key={i}>{lab}</span>
                 ))}
               </div>
-              <div className="admin-abandoned-trends-content">
+              <AnalyticsChartXScroll
+                seriesLength={ts.length}
+                labelCount={xLabels.length}
+                innerClassName="admin-abandoned-trends-content"
+              >
                 <svg viewBox="0 0 1200 300" className="admin-abandoned-trends-svg">
                   <line x1="0" y1="50" x2="1200" y2="50" stroke="#f3f4f6" strokeWidth="1"/>
                   <line x1="0" y1="100" x2="1200" y2="100" stroke="#f3f4f6" strokeWidth="1"/>
@@ -927,7 +1082,7 @@ export default function SalesAnalytics() {
                   ))}
                 </div>
                 <div className="admin-abandoned-trends-label">Daily counts (max {maxY.toLocaleString('en-US')})</div>
-              </div>
+              </AnalyticsChartXScroll>
             </div>
 
             <div className="admin-abandoned-trends-legend">
@@ -956,6 +1111,7 @@ export default function SalesAnalytics() {
             )
           })()}
           </>
+            </AnalyticsRefreshWrap>
           )}
         </>
       )}

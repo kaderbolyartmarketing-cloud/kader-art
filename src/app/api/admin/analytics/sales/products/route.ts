@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createClient } from '../../../../../../lib/supabase/server';
 import { requireAdmin } from '../../../../../../lib/auth/admin';
-import { getDateRange, calculateConversionRate } from '../../../../../../lib/analytics/queries';
+import { resolveAnalyticsDateRange, calculateConversionRate } from '../../../../../../lib/analytics/queries';
 import type { PaidOrderRow } from '../../../../../../lib/analytics/order-metrics';
 
 /**
@@ -16,7 +16,11 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
 
     const period = searchParams.get('period') || 'Last 30 Days';
-    const dateRange = getDateRange(period);
+    const dateRange = resolveAnalyticsDateRange(
+      period,
+      searchParams.get('start'),
+      searchParams.get('end')
+    );
 
     const { data: paidOrdersRaw, error: ordersError } = await supabase
       .from('orders')

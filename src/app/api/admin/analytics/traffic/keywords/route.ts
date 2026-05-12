@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '../../../../../../lib/supabase/server';
 import { requireAdmin } from '../../../../../../lib/auth/admin';
-import { getDateRange, parseSearchKeywords } from '../../../../../../lib/analytics/queries';
+import { resolveAnalyticsDateRange, parseSearchKeywords } from '../../../../../../lib/analytics/queries';
 
 /**
  * Admin API: Get search keywords analytics
@@ -17,9 +17,11 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
     
     const period = searchParams.get('period') || 'Last 30 Days';
-    const granularity = searchParams.get('granularity') || 'daily';
-    
-    const dateRange = getDateRange(period);
+    const dateRange = resolveAnalyticsDateRange(
+      period,
+      searchParams.get('start'),
+      searchParams.get('end')
+    );
     
     // Query sessions with UTM and referrer data
     const { data: sessions, error: sessionsError } = await supabase

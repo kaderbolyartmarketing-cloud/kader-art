@@ -132,10 +132,20 @@ export async function createQuickPayLink(
   return response.json();
 }
 
+function resolveSquareEnvironment(): 'sandbox' | 'production' {
+  const explicit =
+    process.env.SQUARE_ENVIRONMENT?.trim().toLowerCase() ||
+    process.env.NEXT_PUBLIC_SQUARE_ENVIRONMENT?.trim().toLowerCase()
+  if (explicit === 'production' || explicit === 'sandbox') {
+    return explicit
+  }
+  return process.env.NODE_ENV === 'production' ? 'production' : 'sandbox'
+}
+
 // Environment variables for Square configuration
 export const SQUARE_CONFIG = {
   accessToken: process.env.SQUARE_ACCESS_TOKEN || '',
   // Use one canonical location variable across client + server.
   locationId: sanitizeSquareClientString(process.env.NEXT_PUBLIC_SQUARE_LOCATION_ID),
-  environment: (process.env.SQUARE_ENVIRONMENT || process.env.NODE_ENV === 'production' ? 'production' : 'sandbox') as 'sandbox' | 'production'
+  environment: resolveSquareEnvironment(),
 };

@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '../../../../../../lib/supabase/server';
 import { requireAdmin } from '../../../../../../lib/auth/admin';
-import { getDateRange } from '../../../../../../lib/analytics/queries';
+import { resolveAnalyticsDateRange } from '../../../../../../lib/analytics/queries';
 
 /**
  * Admin API: Get abandoned cart analytics
  * 
  * Query parameters:
- * - period: "Last 7 days" | "Last 30 Days" | "Last 3 months" | "Last 6 months"
- * - granularity: "daily" | "weekly" | "monthly" (default: daily)
+ * - period: preset or "Custom"
+ * - start, end: optional YYYY-MM-DD; when both valid, overrides period
  */
 export async function GET(request: NextRequest) {
   try {
@@ -17,9 +17,12 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
     
     const period = searchParams.get('period') || 'Last 30 Days';
-    const granularity = searchParams.get('granularity') || 'daily';
-    
-    const dateRange = getDateRange(period);
+
+    const dateRange = resolveAnalyticsDateRange(
+      period,
+      searchParams.get('start'),
+      searchParams.get('end')
+    );
     
     // Query abandoned checkouts
     const { data: abandonedCheckouts, error: abandonedError } = await supabase

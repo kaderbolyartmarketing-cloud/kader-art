@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '../../../../../../lib/supabase/server';
 import { requireAdmin } from '../../../../../../lib/auth/admin';
-import { getDateRange, buildVisitsSeriesForChart, localDateKey } from '../../../../../../lib/analytics/queries';
+import {
+  resolveAnalyticsDateRange,
+  buildVisitsSeriesForChart,
+  localDateKey,
+} from '../../../../../../lib/analytics/queries';
 import { classifyTrafficChannel, type TrafficChannel } from '../../../../../../lib/analytics/traffic-channel';
 import { fetchAnalyticsSessionsInRange } from '../../../../../../lib/analytics/fetch-analytics-sessions';
 
@@ -31,7 +35,8 @@ function sourceFromSession(session: SessionRow): TrafficChannel {
  * Admin API: Get traffic sources analytics
  *
  * Query parameters:
- * - period: "Last 7 days" | "Last 30 Days" | "Last 3 months" | "Last 6 months"
+ * - period: preset or "Custom" (fallback when start/end missing)
+ * - start, end: optional YYYY-MM-DD; when both valid, overrides period
  * - granularity: "daily" | "weekly" | "monthly" (default: daily)
  *
  * Time series are built from session rows (not analytics_aggregates).
@@ -46,7 +51,11 @@ export async function GET(request: NextRequest) {
     const g = searchParams.get('granularity') || 'daily';
     const granularity = g === 'weekly' || g === 'monthly' ? g : 'daily';
 
-    const dateRange = getDateRange(period);
+    const dateRange = resolveAnalyticsDateRange(
+      period,
+      searchParams.get('start'),
+      searchParams.get('end')
+    );
     const startIso = dateRange.startDate.toISOString();
     const endIso = dateRange.endDate.toISOString();
 

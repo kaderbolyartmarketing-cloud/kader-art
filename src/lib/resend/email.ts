@@ -56,7 +56,7 @@ export async function sendSalesConfirmationEmail(
       return { success: false, error: 'Email service not configured' };
     }
 
-    const fromEmail = process.env.RESEND_FROM_EMAIL || 'noreply@kaderbolyart.com';
+    const fromEmail = process.env.RESEND_FROM_EMAIL || 'noreply@updates.kaderboly.art';
     const fromName = process.env.RESEND_FROM_NAME || 'Kader Boly Art';
 
     // Format order value
@@ -231,7 +231,7 @@ export async function sendCustomerOrderConfirmationEmail(
       return { success: false, error: 'Email service not configured' };
     }
 
-    const fromEmail = process.env.RESEND_FROM_EMAIL || 'noreply@kaderbolyart.com';
+    const fromEmail = process.env.RESEND_FROM_EMAIL || 'noreply@updates.kaderboly.art';
     const fromName = process.env.RESEND_FROM_NAME || 'Kader Boly Art';
 
     const formattedValue = new Intl.NumberFormat('en-US', {

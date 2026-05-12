@@ -2,9 +2,23 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { useState, useEffect } from 'react'
-import { formatNumber, formatCurrency, generateXAxisLabels, generateLinePath } from '../../../../../lib/analytics/queries'
+import {
+  formatNumber,
+  formatCurrency,
+  generateXAxisLabels,
+  generateLinePath,
+  toYmdLocal,
+} from '../../../../../lib/analytics/queries'
+import {
+  buildAdminAnalyticsQueryString,
+  buildAdminAnalyticsPeriodQueryString,
+  type ChartTimeMode,
+} from '../../../../../lib/analytics/admin-analytics-query'
+import { AnalyticsChartTimeControls } from '../../../../../components/admin/analytics-chart-time-controls'
+import { AnalyticsTabSkeleton, AnalyticsRefreshWrap } from '../../../../../components/admin/analytics-tab-status'
 import { AnalyticsDataSourceNote } from '../../../../../components/admin/analytics-data-source-note'
 import { GeographyVisitsMap } from '../../../../../components/admin/geography-visits-map'
+import { AnalyticsChartXScroll } from '../../../../../components/admin/analytics-chart-x-scroll'
 
 type TabId = 'traffic' | 'traffic-sources' | 'search-keywords' | 'geography'
 type TrafficSourceFilter = 'all' | 'direct' | 'social' | 'search' | 'email' | 'referral'
@@ -19,96 +33,176 @@ const tabs: { id: TabId; name: string }[] = [
 export default function TrafficAnalytics() {
   const [activeTab, setActiveTab] = useState<TabId>('traffic')
   const [period, setPeriod] = useState('Last 30 Days')
-  const [granularity, setGranularity] = useState('daily')
+  const [chartTimeMode, setChartTimeMode] = useState<ChartTimeMode>('daily')
+  const [customStart, setCustomStart] = useState('')
+  const [customEnd, setCustomEnd] = useState('')
+  const [customSeriesBucket, setCustomSeriesBucket] = useState<'daily' | 'weekly' | 'monthly'>('daily')
   const [trafficSourceFilter, setTrafficSourceFilter] = useState<TrafficSourceFilter>('all')
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const [trafficFetching, setTrafficFetching] = useState(true)
+  const [trafficError, setTrafficError] = useState<string | null>(null)
+  const [sourcesFetching, setSourcesFetching] = useState(false)
+  const [sourcesError, setSourcesError] = useState<string | null>(null)
+  const [keywordsFetching, setKeywordsFetching] = useState(false)
+  const [keywordsError, setKeywordsError] = useState<string | null>(null)
+  const [geoFetching, setGeoFetching] = useState(false)
+  const [geoError, setGeoError] = useState<string | null>(null)
   
   // Traffic tab data
   const [trafficData, setTrafficData] = useState<any>(null)
   const [sourcesData, setSourcesData] = useState<any>(null)
   const [keywordsData, setKeywordsData] = useState<any>(null)
   const [geographyData, setGeographyData] = useState<any>(null)
-  
-  // Fetch traffic data
+
+  const apiGranularity =
+    chartTimeMode === 'custom' ? customSeriesBucket : chartTimeMode
+
   useEffect(() => {
-    const fetchTrafficData = async () => {
-      if (activeTab !== 'traffic') return
-      setLoading(true)
-      setError(null)
+    if (chartTimeMode !== 'custom') return
+    if (customStart && customEnd) return
+    const end = new Date()
+    const start = new Date()
+    start.setDate(end.getDate() - 14)
+    setCustomStart(toYmdLocal(start))
+    setCustomEnd(toYmdLocal(end))
+  }, [chartTimeMode, customStart, customEnd])
+  useEffect(() => {
+    if (activeTab !== 'traffic') return
+    let cancelled = false
+    setTrafficFetching(true)
+    setTrafficError(null)
+    const run = async () => {
       try {
-        const res = await fetch(`/api/admin/analytics/traffic?period=${encodeURIComponent(period)}&granularity=${granularity}`)
+        const q = buildAdminAnalyticsQueryString({
+          period,
+          chartTimeMode,
+          customStart,
+          customEnd,
+          customSeriesBucket,
+        })
+        const res = await fetch(`/api/admin/analytics/traffic?${q}`)
         if (!res.ok) throw new Error('Failed to fetch traffic data')
         const data = await res.json()
-        setTrafficData(data)
+        if (!cancelled) {
+          setTrafficData(data)
+          setTrafficError(null)
+        }
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load data')
+        if (!cancelled) {
+          setTrafficError(err instanceof Error ? err.message : 'Failed to load data')
+        }
       } finally {
-        setLoading(false)
+        if (!cancelled) setTrafficFetching(false)
       }
     }
-    fetchTrafficData()
-  }, [activeTab, period, granularity])
+    void run()
+    return () => {
+      cancelled = true
+    }
+  }, [activeTab, period, chartTimeMode, customStart, customEnd, customSeriesBucket])
   
-  // Fetch sources data
   useEffect(() => {
-    const fetchSourcesData = async () => {
-      if (activeTab !== 'traffic-sources') return
-      setLoading(true)
-      setError(null)
+    if (activeTab !== 'traffic-sources') return
+    let cancelled = false
+    setSourcesFetching(true)
+    setSourcesError(null)
+    const run = async () => {
       try {
-        const res = await fetch(`/api/admin/analytics/traffic/sources?period=${encodeURIComponent(period)}&granularity=${granularity}`)
+        const q = buildAdminAnalyticsQueryString({
+          period,
+          chartTimeMode,
+          customStart,
+          customEnd,
+          customSeriesBucket,
+        })
+        const res = await fetch(`/api/admin/analytics/traffic/sources?${q}`)
         if (!res.ok) throw new Error('Failed to fetch sources data')
         const data = await res.json()
-        setSourcesData(data)
+        if (!cancelled) {
+          setSourcesData(data)
+          setSourcesError(null)
+        }
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load data')
+        if (!cancelled) {
+          setSourcesError(err instanceof Error ? err.message : 'Failed to load data')
+        }
       } finally {
-        setLoading(false)
+        if (!cancelled) setSourcesFetching(false)
       }
     }
-    fetchSourcesData()
-  }, [activeTab, period, granularity])
+    void run()
+    return () => {
+      cancelled = true
+    }
+  }, [activeTab, period, chartTimeMode, customStart, customEnd, customSeriesBucket])
   
-  // Fetch keywords data
   useEffect(() => {
-    const fetchKeywordsData = async () => {
-      if (activeTab !== 'search-keywords') return
-      setLoading(true)
-      setError(null)
+    if (activeTab !== 'search-keywords') return
+    let cancelled = false
+    setKeywordsFetching(true)
+    setKeywordsError(null)
+    const run = async () => {
       try {
-        const res = await fetch(`/api/admin/analytics/traffic/keywords?period=${encodeURIComponent(period)}&granularity=${granularity}`)
+        const q = buildAdminAnalyticsQueryString({
+          period,
+          chartTimeMode,
+          customStart,
+          customEnd,
+          customSeriesBucket,
+        })
+        const res = await fetch(`/api/admin/analytics/traffic/keywords?${q}`)
         if (!res.ok) throw new Error('Failed to fetch keywords data')
         const data = await res.json()
-        setKeywordsData(data)
+        if (!cancelled) {
+          setKeywordsData(data)
+          setKeywordsError(null)
+        }
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load data')
+        if (!cancelled) {
+          setKeywordsError(err instanceof Error ? err.message : 'Failed to load data')
+        }
       } finally {
-        setLoading(false)
+        if (!cancelled) setKeywordsFetching(false)
       }
     }
-    fetchKeywordsData()
-  }, [activeTab, period, granularity])
+    void run()
+    return () => {
+      cancelled = true
+    }
+  }, [activeTab, period, chartTimeMode, customStart, customEnd, customSeriesBucket])
   
-  // Fetch geography data
   useEffect(() => {
-    const fetchGeographyData = async () => {
-      if (activeTab !== 'geography') return
-      setLoading(true)
-      setError(null)
+    if (activeTab !== 'geography') return
+    let cancelled = false
+    setGeoFetching(true)
+    setGeoError(null)
+    const run = async () => {
       try {
-        const res = await fetch(`/api/admin/analytics/traffic/geography?period=${encodeURIComponent(period)}`)
+        const q = buildAdminAnalyticsPeriodQueryString({
+          period,
+          chartTimeMode,
+          customStart,
+          customEnd,
+        })
+        const res = await fetch(`/api/admin/analytics/traffic/geography?${q}`)
         if (!res.ok) throw new Error('Failed to fetch geography data')
         const data = await res.json()
-        setGeographyData(data)
+        if (!cancelled) {
+          setGeographyData(data)
+          setGeoError(null)
+        }
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load data')
+        if (!cancelled) {
+          setGeoError(err instanceof Error ? err.message : 'Failed to load data')
+        }
       } finally {
-        setLoading(false)
+        if (!cancelled) setGeoFetching(false)
       }
     }
-    fetchGeographyData()
-  }, [activeTab, period])
+    void run()
+    return () => {
+      cancelled = true
+    }
+  }, [activeTab, period, chartTimeMode, customStart, customEnd])
   
   // Helper function to calculate bar height percentage
   const calculateBarHeight = (value: number, maxValue: number) => {
@@ -163,9 +257,19 @@ export default function TrafficAnalytics() {
       {/* Conditional Content Based on Active Tab */}
       {activeTab === 'traffic' && (
         <>
-          {loading && <div className="p-8 text-center">Loading...</div>}
-          {error && <div className="p-8 text-center text-red-600">Error: {error}</div>}
-          {!loading && !error && trafficData && (
+          {trafficError && !trafficData && (
+            <div className="p-8 text-center text-red-600">Error: {trafficError}</div>
+          )}
+          {trafficFetching && !trafficData && !trafficError && (
+            <AnalyticsTabSkeleton statCount={4} chartRows={2} />
+          )}
+          {trafficData && (
+            <AnalyticsRefreshWrap refreshing={trafficFetching}>
+              {trafficError ? (
+                <p className="admin-analytics-stale-error" role="alert">
+                  Could not refresh data: {trafficError}
+                </p>
+              ) : null}
             <>
               {/* Stats Cards */}
               <div className="admin-traffic-stats-grid">
@@ -211,15 +315,17 @@ export default function TrafficAnalytics() {
                       {new Date(trafficData.dateRange.start).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - {new Date(trafficData.dateRange.end).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} • {formatNumber(trafficData.stats.visits.value)} Total <span className="admin-traffic-chart-change">{trafficData.stats.visits.change.display} mo/mo</span>
                     </div>
                   </div>
-                  <select 
-                    className="admin-traffic-chart-select"
-                    value={granularity}
-                    onChange={(e) => setGranularity(e.target.value)}
-                  >
-                    <option value="daily">Daily</option>
-                    <option value="weekly">Weekly</option>
-                    <option value="monthly">Monthly</option>
-                  </select>
+                  <AnalyticsChartTimeControls
+                    chartTimeMode={chartTimeMode}
+                    onChartTimeModeChange={setChartTimeMode}
+                    customStart={customStart}
+                    customEnd={customEnd}
+                    onCustomStartChange={setCustomStart}
+                    onCustomEndChange={setCustomEnd}
+                    customSeriesBucket={customSeriesBucket}
+                    onCustomSeriesBucketChange={setCustomSeriesBucket}
+                    selectClassName="admin-traffic-chart-select"
+                  />
                 </div>
 
                 {(() => {
@@ -236,7 +342,7 @@ export default function TrafficAnalytics() {
                   const xAxisLabels = generateXAxisLabels(
                     new Date(trafficData.dateRange.start),
                     new Date(trafficData.dateRange.end),
-                    granularity as 'daily' | 'weekly' | 'monthly'
+                    apiGranularity as 'daily' | 'weekly' | 'monthly'
                   )
                   
                   return (
@@ -246,7 +352,11 @@ export default function TrafficAnalytics() {
                           <span key={i}>{formatNumber(val)}</span>
                         ))}
                       </div>
-                      <div className="admin-traffic-line-chart-content">
+                      <AnalyticsChartXScroll
+                        seriesLength={timeSeries.length}
+                        labelCount={xAxisLabels.length}
+                        innerClassName="admin-traffic-line-chart-content"
+                      >
                         <svg viewBox="0 0 1200 300" className="admin-traffic-line-svg">
                           {/* Grid lines */}
                           <line x1="0" y1="60" x2="1200" y2="60" stroke="#f3f4f6" strokeWidth="1"/>
@@ -289,7 +399,7 @@ export default function TrafficAnalytics() {
                           ))}
                         </div>
                         <div className="admin-traffic-line-chart-label">VISITS</div>
-                      </div>
+                      </AnalyticsChartXScroll>
                     </div>
                   )
                 })()}
@@ -489,6 +599,7 @@ export default function TrafficAnalytics() {
                 </div>
               </div>
             </>
+            </AnalyticsRefreshWrap>
           )}
         </>
       )}
@@ -496,9 +607,19 @@ export default function TrafficAnalytics() {
       {/* Traffic Sources Tab Content */}
       {activeTab === 'traffic-sources' && (
         <>
-          {loading && <div className="p-8 text-center">Loading...</div>}
-          {error && <div className="p-8 text-center text-red-600">Error: {error}</div>}
-          {!loading && !error && sourcesData && (
+          {sourcesError && !sourcesData && (
+            <div className="p-8 text-center text-red-600">Error: {sourcesError}</div>
+          )}
+          {sourcesFetching && !sourcesData && !sourcesError && (
+            <AnalyticsTabSkeleton statCount={6} chartRows={2} />
+          )}
+          {sourcesData && (
+            <AnalyticsRefreshWrap refreshing={sourcesFetching}>
+              {sourcesError ? (
+                <p className="admin-analytics-stale-error" role="alert">
+                  Could not refresh data: {sourcesError}
+                </p>
+              ) : null}
             <>
               {/* Stats Cards for Traffic Sources */}
               <div className="admin-traffic-sources-stats">
@@ -542,7 +663,7 @@ export default function TrafficAnalytics() {
                       {new Date(sourcesData.dateRange.start).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - {new Date(sourcesData.dateRange.end).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} • {formatNumber(sourcesData.stats.visits)} Total
                     </div>
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="admin-traffic-sources-chart-controls">
                     <select
                       className="admin-traffic-chart-select"
                       value={trafficSourceFilter}
@@ -555,15 +676,17 @@ export default function TrafficAnalytics() {
                       <option value="email">Email</option>
                       <option value="referral">Referral</option>
                     </select>
-                    <select
-                      className="admin-traffic-chart-select"
-                      value={granularity}
-                      onChange={(e) => setGranularity(e.target.value)}
-                    >
-                      <option value="daily">Daily</option>
-                      <option value="weekly">Weekly</option>
-                      <option value="monthly">Monthly</option>
-                    </select>
+                    <AnalyticsChartTimeControls
+                      chartTimeMode={chartTimeMode}
+                      onChartTimeModeChange={setChartTimeMode}
+                      customStart={customStart}
+                      customEnd={customEnd}
+                      onCustomStartChange={setCustomStart}
+                      onCustomEndChange={setCustomEnd}
+                      customSeriesBucket={customSeriesBucket}
+                      onCustomSeriesBucketChange={setCustomSeriesBucket}
+                      selectClassName="admin-traffic-chart-select"
+                    />
                   </div>
                 </div>
 
@@ -593,7 +716,11 @@ export default function TrafficAnalytics() {
                   const xAxisLabels = generateXAxisLabels(
                     new Date(sourcesData.dateRange.start),
                     new Date(sourcesData.dateRange.end),
-                    granularity as 'daily' | 'weekly' | 'monthly'
+                    apiGranularity as 'daily' | 'weekly' | 'monthly'
+                  )
+                  const sourcesSeriesLen = Math.max(
+                    xAxisLabels.length,
+                    ...visibleLineDefs.map((def) => (ts[def.key] || []).length)
                   )
                   return (
                     <>
@@ -603,7 +730,11 @@ export default function TrafficAnalytics() {
                             <span key={i}>{formatNumber(v)}</span>
                           ))}
                         </div>
-                        <div className="admin-traffic-line-chart-content">
+                        <AnalyticsChartXScroll
+                          seriesLength={sourcesSeriesLen}
+                          labelCount={xAxisLabels.length}
+                          innerClassName="admin-traffic-line-chart-content"
+                        >
                           <svg viewBox="0 0 1200 300" className="admin-traffic-line-svg">
                             <line x1="0" y1="60" x2="1200" y2="60" stroke="#f3f4f6" strokeWidth="1" />
                             <line x1="0" y1="120" x2="1200" y2="120" stroke="#f3f4f6" strokeWidth="1" />
@@ -624,7 +755,7 @@ export default function TrafficAnalytics() {
                             ))}
                           </div>
                           <div className="admin-traffic-line-chart-label">VISITS</div>
-                        </div>
+                        </AnalyticsChartXScroll>
                       </div>
 
                       <div className="admin-traffic-sources-legend">
@@ -708,6 +839,7 @@ export default function TrafficAnalytics() {
                 </div>
               </div>
             </>
+            </AnalyticsRefreshWrap>
           )}
         </>
       )}
@@ -715,9 +847,19 @@ export default function TrafficAnalytics() {
       {/* Search Keywords Tab Content */}
       {activeTab === 'search-keywords' && (
         <>
-          {loading && <div className="p-8 text-center">Loading...</div>}
-          {error && <div className="p-8 text-center text-red-600">Error: {error}</div>}
-          {!loading && !error && keywordsData && (
+          {keywordsError && !keywordsData && (
+            <div className="p-8 text-center text-red-600">Error: {keywordsError}</div>
+          )}
+          {keywordsFetching && !keywordsData && !keywordsError && (
+            <AnalyticsTabSkeleton statCount={4} chartRows={2} />
+          )}
+          {keywordsData && (
+            <AnalyticsRefreshWrap refreshing={keywordsFetching}>
+              {keywordsError ? (
+                <p className="admin-analytics-stale-error" role="alert">
+                  Could not refresh data: {keywordsError}
+                </p>
+              ) : null}
             <>
               {/* Stats Cards for Search Keywords (derived from sessions / estimates in API) */}
               <div className="admin-traffic-sources-stats">
@@ -783,6 +925,10 @@ export default function TrafficAnalytics() {
                     new Date(keywordsData.dateRange.end),
                     'daily'
                   )
+                  const kwSeriesLen = Math.max(
+                    xAxisLabels.length,
+                    ...seriesList.map((s: { points: unknown[] }) => s.points.length)
+                  )
                   return (
                     <>
                       <div className="admin-traffic-multiline-chart">
@@ -791,7 +937,11 @@ export default function TrafficAnalytics() {
                             <span key={i}>{formatNumber(v)}</span>
                           ))}
                         </div>
-                        <div className="admin-traffic-line-chart-content">
+                        <AnalyticsChartXScroll
+                          seriesLength={kwSeriesLen}
+                          labelCount={xAxisLabels.length}
+                          innerClassName="admin-traffic-line-chart-content"
+                        >
                           <svg viewBox="0 0 1200 300" className="admin-traffic-line-svg">
                             <line x1="0" y1="60" x2="1200" y2="60" stroke="#f3f4f6" strokeWidth="1" />
                             <line x1="0" y1="120" x2="1200" y2="120" stroke="#f3f4f6" strokeWidth="1" />
@@ -809,7 +959,7 @@ export default function TrafficAnalytics() {
                             ))}
                           </div>
                           <div className="admin-traffic-line-chart-label">CLICKS</div>
-                        </div>
+                        </AnalyticsChartXScroll>
                       </div>
                       <div className="admin-traffic-sources-legend">
                         {seriesList.map((s: { keyword: string; color: string }) => (
@@ -879,6 +1029,7 @@ export default function TrafficAnalytics() {
                 </div>
               </div>
             </>
+            </AnalyticsRefreshWrap>
           )}
         </>
       )}
@@ -886,9 +1037,19 @@ export default function TrafficAnalytics() {
       {/* Geography Tab Content */}
       {activeTab === 'geography' && (
         <>
-          {loading && <div className="p-8 text-center">Loading...</div>}
-          {error && <div className="p-8 text-center text-red-600">Error: {error}</div>}
-          {!loading && !error && geographyData && (
+          {geoError && !geographyData && (
+            <div className="p-8 text-center text-red-600">Error: {geoError}</div>
+          )}
+          {geoFetching && !geographyData && !geoError && (
+            <AnalyticsTabSkeleton statCount={0} chartRows={2} />
+          )}
+          {geographyData && (
+            <AnalyticsRefreshWrap refreshing={geoFetching}>
+              {geoError ? (
+                <p className="admin-analytics-stale-error" role="alert">
+                  Could not refresh data: {geoError}
+                </p>
+              ) : null}
             <>
               {/* Visits by Country Section */}
               <div className="admin-geography-section">
@@ -941,6 +1102,7 @@ export default function TrafficAnalytics() {
             </div>
           </div>
             </>
+            </AnalyticsRefreshWrap>
           )}
         </>
       )}

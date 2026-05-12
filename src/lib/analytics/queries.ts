@@ -9,6 +9,84 @@ export interface DateRange {
   endDate: Date;
 }
 
+/** Max inclusive span for admin custom range (start–end). */
+export const ANALYTICS_MAX_CUSTOM_RANGE_DAYS = 366;
+
+export function parseYmdLocal(ymd: string): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd.trim());
+  if (!m) return null;
+  const y = Number(m[1]);
+  const mo = Number(m[2]) - 1;
+  const d = Number(m[3]);
+  const dt = new Date(y, mo, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== mo || dt.getDate() !== d) return null;
+  return dt;
+}
+
+function tryParseCustomYmdRange(
+  startParam: string | null,
+  endParam: string | null
+): DateRange | null {
+  if (!startParam?.trim() || !endParam?.trim()) return null;
+  const start = parseYmdLocal(startParam);
+  const end = parseYmdLocal(endParam);
+  if (!start || !end) return null;
+  if (start.getTime() > end.getTime()) return null;
+  const spanDays =
+    Math.floor((end.getTime() - start.getTime()) / 86400000) + 1;
+  if (spanDays < 1 || spanDays > ANALYTICS_MAX_CUSTOM_RANGE_DAYS) return null;
+  const startDate = new Date(start);
+  startDate.setHours(0, 0, 0, 0);
+  const endDate = new Date(end);
+  endDate.setHours(23, 59, 59, 999);
+  return { startDate, endDate };
+}
+
+/**
+ * Resolve admin analytics range from preset `period` or optional `start`/`end` (YYYY-MM-DD, local calendar).
+ * When valid `start` + `end` are provided, they override `period`.
+ */
+export function resolveAnalyticsDateRange(
+  period: string,
+  startParam: string | null,
+  endParam: string | null
+): DateRange {
+  const custom = tryParseCustomYmdRange(startParam, endParam);
+  if (custom) return custom;
+  if (period === 'Custom') {
+    return getDateRange('Last 30 Days');
+  }
+  return getDateRange(period);
+}
+
+/** Format a local calendar date as YYYY-MM-DD for admin range inputs. */
+export function toYmdLocal(d: Date): string {
+  const y = d.getFullYear();
+  const mo = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${mo}-${day}`;
+}
+
+/** Client-side validation for custom admin range; `null` means OK. */
+export function validateAnalyticsCustomRange(start: string, end: string): string | null {
+  if (!start?.trim() || !end?.trim()) {
+    return 'Select start and end dates.';
+  }
+  const a = parseYmdLocal(start);
+  const b = parseYmdLocal(end);
+  if (!a || !b) {
+    return 'Enter valid calendar dates.';
+  }
+  if (a.getTime() > b.getTime()) {
+    return 'Start must be on or before end.';
+  }
+  const spanDays = Math.floor((b.getTime() - a.getTime()) / 86400000) + 1;
+  if (spanDays > ANALYTICS_MAX_CUSTOM_RANGE_DAYS) {
+    return `Maximum range is ${ANALYTICS_MAX_CUSTOM_RANGE_DAYS} days.`;
+  }
+  return null;
+}
+
 /**
  * Convert period string to date range
  */

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '../../../../../../lib/supabase/server';
 import { requireAdmin } from '../../../../../../lib/auth/admin';
-import { getDateRange } from '../../../../../../lib/analytics/queries';
+import { resolveAnalyticsDateRange } from '../../../../../../lib/analytics/queries';
 
 /**
  * Country code to name mapping
@@ -79,7 +79,8 @@ const COUNTRY_FLAGS: Record<string, string> = {
  * Admin API: Get geography analytics
  * 
  * Query parameters:
- * - period: "Last 7 days" | "Last 30 Days" | "Last 3 months" | "Last 6 months"
+ * - period: preset or "Custom"
+ * - start, end: optional YYYY-MM-DD; when both valid, overrides period
  */
 export async function GET(request: NextRequest) {
   try {
@@ -88,7 +89,11 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
     
     const period = searchParams.get('period') || 'Last 30 Days';
-    const dateRange = getDateRange(period);
+    const dateRange = resolveAnalyticsDateRange(
+      period,
+      searchParams.get('start'),
+      searchParams.get('end')
+    );
     
     // Query sessions with country codes
     const { data: sessions, error: sessionsError } = await supabase

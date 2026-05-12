@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '../../../../../lib/supabase/server';
 import { requireAdmin } from '../../../../../lib/auth/admin';
 import {
-  getDateRange,
+  resolveAnalyticsDateRange,
   getPreviousPeriodRange,
   calculateMoMChange,
   buildVisitsSeriesForChart,
@@ -68,7 +68,8 @@ function dailyVisitMap(sessions: SessionRow[]): Map<string, number> {
  * Admin API: Get traffic analytics
  *
  * Query parameters:
- * - period: "Last 7 days" | "Last 30 Days" | "Last 3 months" | "Last 6 months"
+ * - period: "Last 7 days" | "Last 30 Days" | "Last 3 months" | "Last 6 months" | "Custom"
+ * - start, end: optional YYYY-MM-DD (local); when both valid, overrides period (max 366 days)
  * - granularity: "daily" | "weekly" | "monthly" (default: daily)
  *
  * Metrics are computed from analytics_sessions and analytics_events so the UI
@@ -85,7 +86,11 @@ export async function GET(request: NextRequest) {
     const granularity =
       g === 'weekly' || g === 'monthly' ? g : 'daily';
 
-    const currentRange = getDateRange(period);
+    const currentRange = resolveAnalyticsDateRange(
+      period,
+      searchParams.get('start'),
+      searchParams.get('end')
+    );
     const previousRange = getPreviousPeriodRange(currentRange);
 
     const startCur = currentRange.startDate.toISOString();

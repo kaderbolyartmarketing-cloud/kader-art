@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '../../../../../../lib/supabase/server';
 import { requireAdmin } from '../../../../../../lib/auth/admin';
 import {
-  getDateRange,
+  resolveAnalyticsDateRange,
   buildVisitsSeriesForChart,
   localDateKey,
 } from '../../../../../../lib/analytics/queries';
@@ -11,7 +11,8 @@ import {
  * Admin API: Get purchase funnel analytics
  * 
  * Query parameters:
- * - period: "Last 7 days" | "Last 30 Days" | "Last 3 months" | "Last 6 months"
+ * - period: preset or "Custom"
+ * - start, end: optional YYYY-MM-DD; when both valid, overrides period
  * - granularity: "daily" | "weekly" | "monthly" (default: daily)
  */
 export async function GET(request: NextRequest) {
@@ -27,7 +28,11 @@ export async function GET(request: NextRequest) {
         ? granularityParam
         : 'daily';
 
-    const dateRange = getDateRange(period);
+    const dateRange = resolveAnalyticsDateRange(
+      period,
+      searchParams.get('start'),
+      searchParams.get('end')
+    );
 
     const { data: paidOrdersInRange, error: paidOrdersError } = await supabase
       .from('orders')
