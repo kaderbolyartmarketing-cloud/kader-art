@@ -5,6 +5,10 @@ import { normalizeCategoryOptions } from '@/lib/admin/product-category-options'
 import { fetchCategoryLookupRows } from '@/lib/supabase/category-lookup'
 import ProductForm, { type ProductFormState } from '@/app/admin/(dashboard)/products/new/product-form'
 import { getVariantInventory } from '@/lib/supabase/inventory-embed'
+import {
+  metadataToPrintPricePayload,
+  printPricePayloadToFormMaps,
+} from '@/lib/products/print-pricing'
 
 export const dynamic = 'force-dynamic'
 
@@ -101,6 +105,7 @@ function buildInitialForm(product: ProductRow): ProductFormState {
     lowStockThreshold: invRow?.low_stock_threshold != null ? String(invRow.low_stock_threshold) : '5',
     imageUrl: primaryImage?.file_path ?? '',
     imageAlt: primaryImage?.alt ?? '',
+    printPrices: printPricePayloadToFormMaps(metadataToPrintPricePayload(product.metadata)),
   }
 }
 

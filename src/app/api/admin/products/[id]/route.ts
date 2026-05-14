@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { createClient } from '../../../../../lib/supabase/server'
 import { requireAdmin } from '../../../../../lib/auth/admin'
+import {
+  assertPrintPricesCoverOptions,
+  printOptionsHasAnyFullScrollSize,
+} from '../../../../../lib/products/print-pricing'
 
 const printOptionsSchema = z.object({
   canvas: z.object({
@@ -13,6 +17,21 @@ const printOptionsSchema = z.object({
     fullFrame: z.array(z.string()).default([]),
     scrollFrame: z.array(z.string()).default([]),
     noFrame: z.array(z.string()).default([]),
+  }),
+})
+
+const printPriceMapSchema = z.record(z.string(), z.number().int().nonnegative())
+
+const printPricesPayloadSchema = z.object({
+  canvas: z.object({
+    fullFrame: printPriceMapSchema.default({}),
+    scrollFrame: printPriceMapSchema.default({}),
+    noFrame: printPriceMapSchema.default({}),
+  }),
+  paper: z.object({
+    fullFrame: printPriceMapSchema.default({}),
+    scrollFrame: printPriceMapSchema.default({}),
+    noFrame: printPriceMapSchema.default({}),
   }),
 })
 
@@ -49,6 +68,7 @@ const updateProductSchema = z.object({
   prodigiAttributes: z.record(z.string(), z.unknown()).optional().default({}),
   prodigiPrintArea: z.string().optional().default('default'),
   printOptions: printOptionsSchema.optional(),
+  printPrices: printPricesPayloadSchema.optional(),
 })
 
 function toCents(amount: number) {
@@ -65,6 +85,35 @@ export async function PATCH(
     const payload = await request.json()
     const parsed = updateProductSchema.parse(payload)
     const supabase = await createClient()
+
+    if (parsed.isPrint && parsed.printOptions) {
+      const fsOpts = {
+        canvas: {
+          fullFrame: parsed.printOptions.canvas.fullFrame,
+          scrollFrame: parsed.printOptions.canvas.scrollFrame,
+        },
+        paper: {
+          fullFrame: parsed.printOptions.paper.fullFrame,
+          scrollFrame: parsed.printOptions.paper.scrollFrame,
+        },
+      }
+      if (printOptionsHasAnyFullScrollSize(fsOpts)) {
+        if (!parsed.printPrices) {
+          return NextResponse.json(
+            { error: 'printPrices is required when any print size is enabled for canvas or paper.' },
+            { status: 400 }
+          )
+        }
+        try {
+          assertPrintPricesCoverOptions(fsOpts, parsed.printPrices)
+        } catch (e) {
+          return NextResponse.json(
+            { error: e instanceof Error ? e.message : 'Invalid printPrices' },
+            { status: 400 }
+          )
+        }
+      }
+    }
 
     const { data: existing, error: existingError } = await supabase
       .from('products')
@@ -85,13 +134,17 @@ export async function PATCH(
       ? {
           ...existingMetadata,
           ...(parsed.printOptions ? { printOptions: parsed.printOptions } : {}),
+          ...(parsed.printPrices ? { printPrices: parsed.printPrices } : {}),
         }
       : (() => {
           if (!Object.prototype.hasOwnProperty.call(existingMetadata, 'printOptions')) {
-            return existingMetadata
+            const rest = { ...existingMetadata } as Record<string, unknown>
+            delete rest.printPrices
+            return rest
           }
-          const rest = { ...existingMetadata }
+          const rest = { ...existingMetadata } as Record<string, unknown>
           delete rest.printOptions
+          delete rest.printPrices
           return rest
         })()
 

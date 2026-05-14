@@ -39,6 +39,7 @@ export default async function SettingsPage() {
         facebookPixelId={''}
         facebookCapiAccessToken={''}
         facebookCapiTestEventCode={''}
+        trackingCustomHtml={''}
         error="You are not authenticated. Please log in again."
       />
     );
@@ -61,12 +62,14 @@ export default async function SettingsPage() {
       'facebook_pixel_id',
       'facebook_capi_access_token',
       'facebook_capi_test_event_code',
+      'tracking_custom_html',
     ]);
 
   const gtmId = siteSettings?.find(s => s.setting_key === 'gtm_container_id')?.setting_value || '';
   const fbPixelId = siteSettings?.find(s => s.setting_key === 'facebook_pixel_id')?.setting_value || '';
   const fbCapiToken = siteSettings?.find(s => s.setting_key === 'facebook_capi_access_token')?.setting_value || '';
   const fbCapiTest = siteSettings?.find(s => s.setting_key === 'facebook_capi_test_event_code')?.setting_value || '';
+  const trackingCustomHtml = siteSettings?.find(s => s.setting_key === 'tracking_custom_html')?.setting_value || '';
 
   if (error) {
     console.error('Error fetching admin users:', error);
@@ -80,6 +83,7 @@ export default async function SettingsPage() {
         facebookPixelId={fbPixelId}
         facebookCapiAccessToken={fbCapiToken}
         facebookCapiTestEventCode={fbCapiTest}
+        trackingCustomHtml={trackingCustomHtml}
         error={`Failed to load admin users: ${error.message}. Your email (${user.email}) may not be in the admin_users table.`}
       />
     );
@@ -101,6 +105,7 @@ export default async function SettingsPage() {
         facebookPixelId={fbPixelId}
         facebookCapiAccessToken={fbCapiToken}
         facebookCapiTestEventCode={fbCapiTest}
+        trackingCustomHtml={trackingCustomHtml}
         error={`Your email (${user.email}) is not in the admin_users table. Please ask a super admin to add you.`}
       />
     );
@@ -115,6 +120,7 @@ export default async function SettingsPage() {
       facebookPixelId={fbPixelId}
       facebookCapiAccessToken={fbCapiToken}
       facebookCapiTestEventCode={fbCapiTest}
+      trackingCustomHtml={trackingCustomHtml}
     />
   );
 }

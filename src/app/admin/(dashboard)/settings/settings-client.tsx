@@ -39,6 +39,8 @@ interface SettingsClientProps {
   facebookPixelId: string;
   facebookCapiAccessToken: string;
   facebookCapiTestEventCode: string;
+  /** Raw HTML/snippets (trusted); injected on public pages with GTM / FB pixel. */
+  trackingCustomHtml: string;
   error?: string;
 }
 
@@ -63,6 +65,7 @@ export default function SettingsClient({
   facebookPixelId: initialFbPixelId,
   facebookCapiAccessToken: initialFbCapiToken,
   facebookCapiTestEventCode: initialFbCapiTest,
+  trackingCustomHtml: initialTrackingCustomHtml,
   error: initialError 
 }: SettingsClientProps) {
   const [adminUsers, setAdminUsers] = useState<AdminUser[]>(initialAdminUsers);
@@ -86,6 +89,7 @@ export default function SettingsClient({
   const [facebookPixelId, setFacebookPixelId] = useState(initialFbPixelId);
   const [facebookCapiAccessToken, setFacebookCapiAccessToken] = useState(initialFbCapiToken);
   const [facebookCapiTestEventCode, setFacebookCapiTestEventCode] = useState(initialFbCapiTest);
+  const [trackingCustomHtml, setTrackingCustomHtml] = useState(initialTrackingCustomHtml);
   const [isSavingPixels, setIsSavingPixels] = useState(false);
 
   const [activeTab, setActiveTab] = useState<SettingsTabId>(() =>
@@ -341,6 +345,21 @@ export default function SettingsClient({
 
       if (capiTestError) throw capiTestError;
 
+      const { error: customHtmlError } = await supabase
+        .from('site_settings')
+        .upsert(
+          {
+            setting_key: 'tracking_custom_html',
+            setting_value: trackingCustomHtml,
+            setting_type: 'string',
+            description: 'Custom HTML / third-party snippets with GTM and Facebook Pixel',
+            updated_by: currentUserEmail,
+          },
+          { onConflict: 'setting_key' }
+        );
+
+      if (customHtmlError) throw customHtmlError;
+
       setSuccess('Tracking pixels updated successfully! Changes will take effect after page reload.');
       
       setTimeout(() => setSuccess(null), 5000);
@@ -560,6 +579,26 @@ export default function SettingsClient({
                 </p>
               </div>
 
+              <div>
+                <label htmlFor="tracking_custom_html" className="admin-form-label" style={{ marginBottom: '8px', display: 'block' }}>
+                  Custom HTML (optional)
+                </label>
+                <textarea
+                  id="tracking_custom_html"
+                  value={trackingCustomHtml}
+                  onChange={(e) => setTrackingCustomHtml(e.target.value)}
+                  className="admin-form-input text-black"
+                  placeholder={'<!-- e.g. TikTok Pixel, LinkedIn Insight, extra script tags -->\n<script>...</script>'}
+                  rows={10}
+                  spellCheck={false}
+                  style={{ maxWidth: '100%', width: '100%', fontFamily: 'ui-monospace, monospace', fontSize: '13px' }}
+                />
+                <p className="admin-form-help" style={{ marginTop: '8px', fontSize: '12px', color: '#6b7280' }}>
+                  Injected at the end of the public storefront body together with GTM and Facebook (after those scripts load).{' '}
+                  <strong>Super-admin only</strong> — treat as trusted code. Leave empty to disable.
+                </p>
+              </div>
+
               {/* Info box */}
               <div style={{ 
                 background: '#eff6ff', 
@@ -709,7 +748,7 @@ export default function SettingsClient({
                   exit={{ opacity: 0 }}
                   className={user.email === currentUserEmail ? 'current-user' : ''}
                 >
-                  <td>
+                  <td data-label="User">
                     <div className="admin-user-cell">
                       <div className="admin-user-avatar">
                         <User className="w-5 h-5" />
@@ -726,13 +765,13 @@ export default function SettingsClient({
                       </div>
                     </div>
                   </td>
-                  <td>
+                  <td data-label="Role">
                     <span className={`admin-role-badge ${user.role}`}>
                       <Shield className="w-3 h-3" />
                       {user.role === 'super_admin' ? 'Super Admin' : 'Admin'}
                     </span>
                   </td>
-                  <td>
+                  <td data-label="Notifications">
                     {isEditingEmail === user.id ? (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: '200px' }}>
                         <input
@@ -803,20 +842,20 @@ export default function SettingsClient({
                       </div>
                     )}
                   </td>
-                  <td>
+                  <td data-label="Last login">
                     <div className="admin-date-cell">
                       <Calendar className="w-4 h-4" />
                       {formatDate(user.last_login)}
                     </div>
                   </td>
-                  <td>
+                  <td data-label="Created">
                     <div className="admin-date-cell">
                       <Calendar className="w-4 h-4" />
                       {formatDate(user.created_at)}
                     </div>
                   </td>
                   {isSuperAdmin && (
-                    <td>
+                    <td data-label="Actions">
                       {user.email !== currentUserEmail ? (
                         <button
                           onClick={() => handleDeleteUser(user.id, user.email)}
@@ -928,17 +967,24 @@ export default function SettingsClient({
                     <tbody>
                       {squareCatalogItems.map((row, idx) => (
                         <tr key={`${row.itemId}-${row.variationId || 'v'}-${idx}`}>
-                          <td>
+                          <td data-label="Item">
                             <div style={{ fontWeight: 500, color: '#111827' }}>{row.itemName}</div>
                             {row.description ? (
-                              <div style={{ fontSize: '12px', color: '#6b7280', marginTop: '4px', maxWidth: '280px' }}>
+                              <div style={{ fontSize: '12px', color: '#6b7280', marginTop: '4px', maxWidth: '100%' }}>
                                 {row.description.length > 120 ? `${row.description.slice(0, 120)}…` : row.description}
                               </div>
                             ) : null}
                           </td>
-                          <td style={{ fontSize: '13px' }}>{row.variationName}</td>
-                          <td style={{ fontSize: '13px', fontFamily: 'ui-monospace, monospace' }}>{row.sku || '—'}</td>
-                          <td style={{ fontSize: '13px' }}>
+                          <td data-label="Variation" style={{ fontSize: '13px' }}>
+                            {row.variationName}
+                          </td>
+                          <td
+                            data-label="SKU"
+                            style={{ fontSize: '13px', fontFamily: 'ui-monospace, monospace' }}
+                          >
+                            {row.sku || '—'}
+                          </td>
+                          <td data-label="Price" style={{ fontSize: '13px' }}>
                             {typeof row.priceDollars === 'number'
                               ? new Intl.NumberFormat('en-US', {
                                   style: 'currency',
@@ -946,7 +992,15 @@ export default function SettingsClient({
                                 }).format(row.priceDollars)
                               : '—'}
                           </td>
-                          <td style={{ fontSize: '11px', color: '#6b7280', fontFamily: 'ui-monospace, monospace', wordBreak: 'break-all' }}>
+                          <td
+                            data-label="Catalog IDs"
+                            style={{
+                              fontSize: '11px',
+                              color: '#6b7280',
+                              fontFamily: 'ui-monospace, monospace',
+                              wordBreak: 'break-all',
+                            }}
+                          >
                             item: {row.itemId}
                             <br />
                             var: {row.variationId || '—'}

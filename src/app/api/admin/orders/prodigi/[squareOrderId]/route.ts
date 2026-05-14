@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '../../../../../../lib/supabase/server'
-import { requireAdmin } from '../../../../../../lib/auth/admin'
+import { createClient } from '@/lib/supabase/server'
+import { requireAdmin } from '@/lib/auth/admin'
 
+/**
+ * GET /api/admin/orders/prodigi/:squareOrderId
+ * Prodigi fulfillment snapshot for a Square order (admin only).
+ */
 export async function GET(
   _request: NextRequest,
   context: { params: Promise<{ squareOrderId: string }> }

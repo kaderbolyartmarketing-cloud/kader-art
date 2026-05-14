@@ -22,7 +22,8 @@ import {
   BarChart2,
   TrendingUp,
   Users,
-  DollarSign
+  DollarSign,
+  ShoppingBag,
 } from 'lucide-react'
 
 interface SubNavItem {
@@ -57,6 +58,7 @@ function initialsFromName(name: string): string {
 const navigationItems: NavItem[] = [
   { name: 'Dashboard', href: '/admin', icon: LayoutDashboard, active: true },
   { name: 'Products', href: '/admin/products', icon: Package, badge: '12+' },
+  { name: 'Orders', href: '/admin/orders', icon: ShoppingBag },
   { name: 'Import', href: '/admin/import', icon: Upload },
   { name: 'Content', href: '/admin/content', icon: Edit3 },
   { name: 'Categories', href: '/admin/categories', icon: Tag },
@@ -102,6 +104,7 @@ export default function AdminDashboardLayout({
     () => [
       { name: 'Dashboard', href: '/admin', keywords: ['overview', 'home'] },
       { name: 'Products', href: '/admin/products', keywords: ['artworks', 'inventory'] },
+      { name: 'Orders', href: '/admin/orders', keywords: ['fulfillment', 'shipping', 'paid', 'customers'] },
       { name: 'Import', href: '/admin/import', keywords: ['csv', 'upload'] },
       { name: 'Content', href: '/admin/content', keywords: ['copy', 'pages', 'seo'] },
       { name: 'Categories', href: '/admin/categories', keywords: ['taxonomy', 'collections'] },

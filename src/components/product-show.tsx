@@ -6,6 +6,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import Header from './header';
 import Footer from './footer';
 import { useCart } from '../lib/contexts/CartContext';
+import { lookupPrintPriceCents } from '@/lib/products/print-pricing';
+import type { PrintPricePayload } from '@/lib/products/print-pricing';
 
 export interface Product {
   id: string | number;
@@ -30,6 +32,10 @@ export interface Product {
       noFrame: string[];
     };
   };
+  /** Per configuration (cents), from `products.metadata.printPrices`. */
+  printPrices?: PrintPricePayload;
+  /** Primary variant cents from DB; avoids lossy rounding on `price` string. */
+  variantPriceCents?: number;
   /** When loaded from Supabase catalog */
   dbProductId?: string;
   dbVariantId?: string;
@@ -75,10 +81,29 @@ export default function ProductShow({
     }).format(amountCents / 100);
   };
 
-  const basePriceCents = useMemo(() => parseDisplayPriceToCents(product.price), [product.price]);
+  const basePriceCents = useMemo(
+    () => product.variantPriceCents ?? parseDisplayPriceToCents(product.price),
+    [product.variantPriceCents, product.price]
+  );
 
   const currentPriceCents = useMemo(() => {
-    // Calculate once from base cents to avoid compounding/rounding drift.
+    if (
+      product.isPrint &&
+      product.printPrices &&
+      selectedPrintOption &&
+      selectedFrameType &&
+      selectedSize
+    ) {
+      const cents = lookupPrintPriceCents(
+        product.printPrices,
+        selectedPrintOption,
+        selectedFrameType,
+        selectedSize
+      );
+      if (typeof cents === 'number') return cents;
+    }
+
+    // Legacy: no metadata.printPrices (or missing key) — approximate modifiers on base variant.
     let multiplier = 1;
     if (selectedPrintOption === 'canvas') multiplier *= 1.2;
     if (selectedFrameType === 'fullFrame') multiplier *= 1.3;
@@ -88,7 +113,14 @@ export default function ProductShow({
     else if (selectedSize?.includes('Medium')) multiplier *= 1.2;
 
     return Math.round(basePriceCents * multiplier);
-  }, [basePriceCents, selectedPrintOption, selectedFrameType, selectedSize]);
+  }, [
+    basePriceCents,
+    product.isPrint,
+    product.printPrices,
+    selectedPrintOption,
+    selectedFrameType,
+    selectedSize,
+  ]);
 
   const currentPriceDisplay = useMemo(
     () => formatCentsToDisplayPrice(currentPriceCents),

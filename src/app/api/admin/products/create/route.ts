@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { createClient } from '../../../../../lib/supabase/server'
 import { requireAdmin } from '../../../../../lib/auth/admin'
+import {
+  assertPrintPricesCoverOptions,
+  printOptionsHasAnyFullScrollSize,
+} from '../../../../../lib/products/print-pricing'
 
 const printOptionsSchema = z.object({
   canvas: z.object({
@@ -13,6 +17,21 @@ const printOptionsSchema = z.object({
     fullFrame: z.array(z.string()).default([]),
     scrollFrame: z.array(z.string()).default([]),
     noFrame: z.array(z.string()).default([]),
+  }),
+})
+
+const printPriceMapSchema = z.record(z.string(), z.number().int().nonnegative())
+
+const printPricesPayloadSchema = z.object({
+  canvas: z.object({
+    fullFrame: printPriceMapSchema.default({}),
+    scrollFrame: printPriceMapSchema.default({}),
+    noFrame: printPriceMapSchema.default({}),
+  }),
+  paper: z.object({
+    fullFrame: printPriceMapSchema.default({}),
+    scrollFrame: printPriceMapSchema.default({}),
+    noFrame: printPriceMapSchema.default({}),
   }),
 })
 
@@ -49,6 +68,7 @@ const createProductSchema = z.object({
   prodigiAttributes: z.record(z.string(), z.unknown()).optional().default({}),
   prodigiPrintArea: z.string().optional().default('default'),
   printOptions: printOptionsSchema.optional(),
+  printPrices: printPricesPayloadSchema.optional(),
 })
 
 function toCents(amount: number) {
@@ -63,6 +83,35 @@ export async function POST(request: NextRequest) {
     const payload = await request.json()
     const parsed = createProductSchema.parse(payload)
     const supabase = await createClient()
+
+    if (parsed.isPrint && parsed.printOptions) {
+      const fsOpts = {
+        canvas: {
+          fullFrame: parsed.printOptions.canvas.fullFrame,
+          scrollFrame: parsed.printOptions.canvas.scrollFrame,
+        },
+        paper: {
+          fullFrame: parsed.printOptions.paper.fullFrame,
+          scrollFrame: parsed.printOptions.paper.scrollFrame,
+        },
+      }
+      if (printOptionsHasAnyFullScrollSize(fsOpts)) {
+        if (!parsed.printPrices) {
+          return NextResponse.json(
+            { error: 'printPrices is required when any print size is enabled for canvas or paper.' },
+            { status: 400 }
+          )
+        }
+        try {
+          assertPrintPricesCoverOptions(fsOpts, parsed.printPrices)
+        } catch (e) {
+          return NextResponse.json(
+            { error: e instanceof Error ? e.message : 'Invalid printPrices' },
+            { status: 400 }
+          )
+        }
+      }
+    }
 
     const compareAtCents = typeof parsed.compareAtPrice === 'number'
       ? toCents(parsed.compareAtPrice)
@@ -80,7 +129,13 @@ export async function POST(request: NextRequest) {
         medium: parsed.medium || '',
         year: parsed.year || '',
         is_print: parsed.isPrint,
-        metadata: parsed.isPrint && parsed.printOptions ? { printOptions: parsed.printOptions } : null,
+        metadata:
+          parsed.isPrint && parsed.printOptions
+            ? {
+                printOptions: parsed.printOptions,
+                ...(parsed.printPrices ? { printPrices: parsed.printPrices } : {}),
+              }
+            : null,
       })
       .select('id')
       .single()

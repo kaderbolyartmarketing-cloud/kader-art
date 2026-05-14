@@ -329,3 +329,93 @@ export async function sendCustomerOrderConfirmationEmail(
   }
 }
 
+export interface OrderFulfillmentStatusEmailData {
+  orderNumber: string
+  customerEmail: string
+  customerName?: string | null
+  /** Display label e.g. "Shipped" */
+  statusLabel: string
+  itemsSummary: string
+  orderTotal: number
+  currency: string
+}
+
+function escapeHtmlForEmail(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}
+
+/**
+ * Notify customer when an admin updates order fulfillment status.
+ */
+export async function sendOrderFulfillmentStatusUpdateEmail(
+  data: OrderFulfillmentStatusEmailData
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    if (!process.env.RESEND_API_KEY) {
+      console.error('RESEND_API_KEY not configured')
+      return { success: false, error: 'Email service not configured' }
+    }
+
+    const fromEmail = process.env.RESEND_FROM_EMAIL || 'noreply@updates.kaderboly.art'
+    const fromName = process.env.RESEND_FROM_NAME || 'Kader Boly Art'
+
+    const formattedTotal = new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: data.currency || 'USD',
+    }).format(data.orderTotal)
+
+    const emailHtml = `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Order update</title>
+</head>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+  <div style="background: #111827; padding: 28px; text-align: center; border-radius: 8px 8px 0 0;">
+    <h1 style="color: white; margin: 0; font-size: 22px;">Order status update</h1>
+  </div>
+  <div style="background: #ffffff; padding: 28px; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 8px 8px;">
+    <p style="font-size: 16px;">Hi ${escapeHtmlForEmail(data.customerName?.trim() || 'there')},</p>
+    <p style="font-size: 16px;">Your order <strong>${escapeHtmlForEmail(data.orderNumber)}</strong> is now: <strong>${escapeHtmlForEmail(data.statusLabel)}</strong>.</p>
+    <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; margin: 20px 0;">
+      <p style="margin: 0 0 8px 0;"><strong>Items:</strong> ${escapeHtmlForEmail(data.itemsSummary)}</p>
+      <p style="margin: 0;"><strong>Order total:</strong> ${formattedTotal}</p>
+    </div>
+    <p style="font-size: 14px; color: #6b7280;">If you have questions, reply to this email.</p>
+  </div>
+</body>
+</html>
+    `
+
+    const resend = getResendClient()
+    if (!resend) {
+      return { success: false, error: 'Email service not configured' }
+    }
+
+    const { error } = await resend.emails.send({
+      from: `${fromName} <${fromEmail}>`,
+      to: data.customerEmail,
+      subject: `Your order ${data.orderNumber} — ${data.statusLabel}`,
+      html: emailHtml,
+    })
+
+    if (error) {
+      console.error('Resend fulfillment status email error:', error)
+      return { success: false, error: error.message }
+    }
+
+    return { success: true }
+  } catch (error) {
+    console.error('Error sending fulfillment status email:', error)
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Unknown error',
+    }
+  }
+}

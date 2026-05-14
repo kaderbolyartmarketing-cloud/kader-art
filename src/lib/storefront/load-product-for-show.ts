@@ -10,6 +10,7 @@ import {
   parseLinkedCategories,
   type LinkedCategory,
 } from './product-path'
+import { metadataToPrintPricePayload } from '@/lib/products/print-pricing'
 
 export { ARTWORK_CATEGORY_LABELS } from './load-product-labels'
 
@@ -17,12 +18,12 @@ function stripHtml(html: string): string {
   return html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
 }
 
-function formatPrice(amountCents: number): string {
+function formatPriceDetail(amountCents: number): string {
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: 'USD',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   }).format(amountCents / 100)
 }
 
@@ -189,11 +190,12 @@ export async function loadProductForShow(
 
   const primary = variants[0]
   const amountCents = primary?.prices?.[0]?.amount_cents ?? 0
-  const priceStr = formatPrice(amountCents)
+  const priceStr = formatPriceDetail(amountCents)
 
   const description = stripHtml((row.description as string) || '')
 
   const printOptions = row.is_print ? metadataToPrintOptions(row.metadata) : undefined
+  const printPrices = row.is_print ? metadataToPrintPricePayload(row.metadata) : undefined
 
   const productForShow: Product = {
     id: row.id as string,
@@ -207,6 +209,8 @@ export async function loadProductForShow(
     description: description || ' ',
     isPrint: Boolean(row.is_print),
     printOptions,
+    printPrices,
+    variantPriceCents: amountCents,
     dbProductId: row.id as string,
     dbVariantId: primary?.id,
     variantSku: primary?.sku,

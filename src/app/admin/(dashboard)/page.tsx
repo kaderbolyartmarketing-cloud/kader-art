@@ -251,7 +251,7 @@ export default async function AdminDashboard() {
       {/* Main Content Grid */}
       <div className="admin-dashboard-grid">
         {/* Top Products */}
-        <div className="admin-dashboard-card admin-table-card">
+        <div className="admin-dashboard-card admin-table-card admin-top-products-table">
           <div className="admin-card-header">
             <h3 className="admin-card-title">Top Products</h3>
             <Link href="/admin/products" className="admin-view-all-link">
@@ -338,7 +338,7 @@ export default async function AdminDashboard() {
         </div>
 
         {/* Recent Activity */}
-        <div className="admin-dashboard-card admin-orders-card">
+        <div className="admin-dashboard-card admin-orders-card admin-recent-activity-table">
           <div className="admin-card-header">
             <h3 className="admin-card-title">Recent Activity</h3>
             <Link href="/admin/analytics/traffic" className="admin-view-all-link">

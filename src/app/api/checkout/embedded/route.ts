@@ -151,6 +151,7 @@ export async function POST(request: NextRequest) {
       .insert({
         square_order_id: orderId,
         status: 'payment_pending',
+        fulfillment_status: 'new_order',
         customer_email:
           typeof customerEmail === 'string' && customerEmail.trim() ? customerEmail.trim() : null,
         customer_name:
@@ -266,6 +267,7 @@ export async function POST(request: NextRequest) {
         status: 'paid',
         square_payment_id: payment.id,
         paid_at: new Date().toISOString(),
+        fulfillment_status: 'new_order',
       })
       .eq('square_order_id', orderId);
 

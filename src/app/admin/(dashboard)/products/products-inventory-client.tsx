@@ -305,7 +305,7 @@ export default function ProductsInventoryClient({
                 const barPct = stockBarPercent(product)
                 return (
                   <tr key={product.id} className="admin-products-v2-row">
-                    <td>
+                    <td data-label="Product">
                       <div className="admin-products-v2-product-cell">
                         <div className="admin-products-v2-thumb">
                           {product.imageUrl ? (
@@ -328,11 +328,13 @@ export default function ProductsInventoryClient({
                         </div>
                       </div>
                     </td>
-                    <td>
+                    <td data-label="SKU">
                       <code className="admin-products-v2-mono">{product.sku || '—'}</code>
                     </td>
-                    <td className="admin-products-v2-nowrap">{formatDate(product.created_at)}</td>
-                    <td>
+                    <td className="admin-products-v2-nowrap" data-label="Added">
+                      {formatDate(product.created_at)}
+                    </td>
+                    <td data-label="Stock">
                       <div className="admin-products-v2-stock">
                         {st === 'out' && (
                           <span className="admin-products-v2-badge admin-products-v2-badge--out">Out of stock</span>
@@ -353,7 +355,7 @@ export default function ProductsInventoryClient({
                         </span>
                       </div>
                     </td>
-                    <td>
+                    <td data-label="Status">
                       <span
                         className={`admin-products-v2-status-pill ${
                           product.status === 'published' ? 'admin-products-v2-status-pill--live' : ''
@@ -362,8 +364,10 @@ export default function ProductsInventoryClient({
                         {product.status === 'published' ? 'Published' : 'Draft'}
                       </span>
                     </td>
-                    <td className="admin-products-v2-price">{formatMoney(product.priceCents)}</td>
-                    <td>
+                    <td className="admin-products-v2-price" data-label="Price">
+                      {formatMoney(product.priceCents)}
+                    </td>
+                    <td data-label="Actions">
                       <div className="admin-products-v2-actions">
                         <Link
                           href={product.viewHref}

@@ -15,9 +15,53 @@ declare global {
 interface TrackingScriptsProps {
   gtmContainerId?: string
   facebookPixelId?: string
+  /** Trusted HTML from site_settings; appended after GTM/FB on public pages only. */
+  customTrackingHtml?: string
 }
 
-export default function TrackingScripts({ gtmContainerId, facebookPixelId }: TrackingScriptsProps) {
+function mountCustomTrackingHtml(html: string): () => void {
+  const host = document.createElement('div')
+  host.setAttribute('data-kader-custom-tracking', '1')
+  const tpl = document.createElement('template')
+  tpl.innerHTML = html.trim()
+
+  const appendClonedElement = (el: Element) => {
+    if (el.tagName === 'SCRIPT') {
+      const old = el as HTMLScriptElement
+      const script = document.createElement('script')
+      for (const attr of Array.from(old.attributes)) {
+        script.setAttribute(attr.name, attr.value)
+      }
+      script.textContent = old.textContent
+      host.appendChild(script)
+    } else {
+      host.appendChild(el.cloneNode(true))
+    }
+  }
+
+  tpl.content.childNodes.forEach((node) => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      if (node.textContent?.trim()) {
+        host.appendChild(node.cloneNode(true))
+      }
+      return
+    }
+    if (node.nodeType === Node.ELEMENT_NODE) {
+      appendClonedElement(node as Element)
+    }
+  })
+
+  document.body.appendChild(host)
+  return () => {
+    host.remove()
+  }
+}
+
+export default function TrackingScripts({
+  gtmContainerId,
+  facebookPixelId,
+  customTrackingHtml,
+}: TrackingScriptsProps) {
   const pathname = usePathname()
 
   const isAdminPage = pathname?.startsWith('/admin')
@@ -33,6 +77,11 @@ export default function TrackingScripts({ gtmContainerId, facebookPixelId }: Tra
 
     // Facebook PageView is emitted from public/analytics.js with a shared event_id for CAPI dedupe.
   }, [pathname, gtmContainerId, isAdminPage])
+
+  useEffect(() => {
+    if (isAdminPage || !customTrackingHtml?.trim()) return
+    return mountCustomTrackingHtml(customTrackingHtml)
+  }, [customTrackingHtml, isAdminPage])
 
   if (isAdminPage) {
     return null

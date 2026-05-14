@@ -5,6 +5,12 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import type { CategoryOption } from '@/lib/admin/product-category-options'
 import { resolveStorefrontProductPath, type LinkedCategory } from '@/lib/storefront/product-path'
+import {
+  buildPrintPricePayloadFromForm,
+  emptyPrintPriceFormMaps,
+  validatePrintPriceFormMaps,
+  type PrintPriceFormMaps,
+} from '@/lib/products/print-pricing'
 
 export type { CategoryOption } from '@/lib/admin/product-category-options'
 
@@ -40,6 +46,8 @@ export interface ProductFormState {
       noFrame: string[]
     }
   }
+  /** USD string per size for Full Frame / Scroll Frame only; No Frame prices are derived on save. */
+  printPrices: PrintPriceFormMaps
 }
 
 const initialState: ProductFormState = {
@@ -66,6 +74,7 @@ const initialState: ProductFormState = {
     canvas: { fullFrame: [], scrollFrame: [], noFrame: [] },
     paper: { fullFrame: [], scrollFrame: [], noFrame: [] },
   },
+  printPrices: emptyPrintPriceFormMaps(),
 }
 
 const PRINT_SIZE_CHOICES = [
@@ -118,6 +127,8 @@ export default function ProductForm({
   const [form, setForm] = useState<ProductFormState>(() => ({
     ...initialState,
     ...initialForm,
+    printOptions: initialForm?.printOptions ?? initialState.printOptions,
+    printPrices: initialForm?.printPrices ?? emptyPrintPriceFormMaps(),
   }))
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>(initialCategoryIds ?? [])
   const [slugTouched, setSlugTouched] = useState(isEdit)
@@ -181,20 +192,68 @@ export default function ProductForm({
   ) => {
     setForm((prev) => {
       const current = prev.printOptions[material][frameType]
-      const next = current.includes(size)
-        ? current.filter((s) => s !== size)
-        : [...current, size]
+      const adding = !current.includes(size)
+      const nextList = adding ? [...current, size] : current.filter((s) => s !== size)
+      const defaultUsd = prev.price.trim()
+
+      let nextPrintPrices = prev.printPrices
+      if (adding) {
+        const prevMap = prev.printPrices[material][frameType]
+        nextPrintPrices = {
+          ...prev.printPrices,
+          [material]: {
+            ...prev.printPrices[material],
+            [frameType]: {
+              ...prevMap,
+              [size]: prevMap[size] || defaultUsd,
+            },
+          },
+        }
+      } else {
+        const { ...restMap } = prev.printPrices[material][frameType]
+        delete restMap[size]
+        nextPrintPrices = {
+          ...prev.printPrices,
+          [material]: {
+            ...prev.printPrices[material],
+            [frameType]: restMap,
+          },
+        }
+      }
+
       return {
         ...prev,
         printOptions: {
           ...prev.printOptions,
           [material]: {
             ...prev.printOptions[material],
-            [frameType]: uniqueSizes(next),
+            [frameType]: uniqueSizes(nextList),
           },
         },
+        printPrices: nextPrintPrices,
       }
     })
+  }
+
+  const setPrintPriceUsd = (
+    material: 'canvas' | 'paper',
+    frameType: 'fullFrame' | 'scrollFrame',
+    size: string,
+    value: string
+  ) => {
+    setForm((prev) => ({
+      ...prev,
+      printPrices: {
+        ...prev.printPrices,
+        [material]: {
+          ...prev.printPrices[material],
+          [frameType]: {
+            ...prev.printPrices[material][frameType],
+            [size]: value,
+          },
+        },
+      },
+    }))
   }
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -217,6 +276,51 @@ export default function ProductForm({
       const url = isEdit ? `/api/admin/products/${productId}` : '/api/admin/products/create'
       const method = isEdit ? 'PATCH' : 'POST'
 
+      const printOptionsPayload = form.isPrint
+        ? {
+            canvas: {
+              fullFrame: uniqueSizes(form.printOptions.canvas.fullFrame),
+              scrollFrame: uniqueSizes(form.printOptions.canvas.scrollFrame),
+              noFrame: uniqueSizes([
+                ...form.printOptions.canvas.fullFrame,
+                ...form.printOptions.canvas.scrollFrame,
+              ]),
+            },
+            paper: {
+              fullFrame: uniqueSizes(form.printOptions.paper.fullFrame),
+              scrollFrame: uniqueSizes(form.printOptions.paper.scrollFrame),
+              noFrame: uniqueSizes([
+                ...form.printOptions.paper.fullFrame,
+                ...form.printOptions.paper.scrollFrame,
+              ]),
+            },
+          }
+        : undefined
+
+      if (form.isPrint && printOptionsPayload) {
+        const checkOpts = {
+          canvas: {
+            fullFrame: printOptionsPayload.canvas.fullFrame,
+            scrollFrame: printOptionsPayload.canvas.scrollFrame,
+          },
+          paper: {
+            fullFrame: printOptionsPayload.paper.fullFrame,
+            scrollFrame: printOptionsPayload.paper.scrollFrame,
+          },
+        }
+        const vr = validatePrintPriceFormMaps(checkOpts, form.printPrices)
+        if (!vr.ok) {
+          setError(vr.message)
+          setIsSubmitting(false)
+          return
+        }
+      }
+
+      const printPricesPayload =
+        form.isPrint && printOptionsPayload
+          ? buildPrintPricePayloadFromForm(printOptionsPayload, form.printPrices)
+          : undefined
+
       const response = await fetch(url, {
         method,
         headers: {
@@ -224,27 +328,8 @@ export default function ProductForm({
         },
         body: JSON.stringify({
           ...form,
-          printOptions: form.isPrint
-            ? {
-                canvas: {
-                  fullFrame: uniqueSizes(form.printOptions.canvas.fullFrame),
-                  scrollFrame: uniqueSizes(form.printOptions.canvas.scrollFrame),
-                  // Requirement: unframed uses same sizes as framed options
-                  noFrame: uniqueSizes([
-                    ...form.printOptions.canvas.fullFrame,
-                    ...form.printOptions.canvas.scrollFrame,
-                  ]),
-                },
-                paper: {
-                  fullFrame: uniqueSizes(form.printOptions.paper.fullFrame),
-                  scrollFrame: uniqueSizes(form.printOptions.paper.scrollFrame),
-                  noFrame: uniqueSizes([
-                    ...form.printOptions.paper.fullFrame,
-                    ...form.printOptions.paper.scrollFrame,
-                  ]),
-                },
-              }
-            : undefined,
+          printOptions: printOptionsPayload,
+          printPrices: printPricesPayload,
           categoryIds: selectedCategoryIds,
         }),
       })
@@ -604,8 +689,9 @@ export default function ProductForm({
               <div className="form-group">
                 <label className="form-label">Print Sizes by Material & Frame</label>
                 <p className="form-help" style={{ marginBottom: 12 }}>
-                  Select available sizes per material/frame. <strong>No Frame</strong> auto-uses the combined size set
-                  from Full Frame and Scroll Frame.
+                  Select available sizes per material/frame and set a <strong>price (USD)</strong> for each enabled
+                  size. <strong>No Frame</strong> uses the same size list (combined from Full Frame and Scroll Frame);
+                  storefront pricing uses the Full Frame price when both exist, otherwise the Scroll Frame price.
                 </p>
                 <div className="admin-new-product-print-size-grid">
                   {(['canvas', 'paper'] as const).map((material) => (
@@ -618,17 +704,44 @@ export default function ProductForm({
                           <p className="form-help" style={{ marginBottom: 6 }}>
                             {frameType === 'fullFrame' ? 'Full Frame' : 'Scroll Frame'}
                           </p>
-                          <div className="admin-new-product-size-checkboxes">
-                            {PRINT_SIZE_CHOICES.map((size) => (
-                              <label key={`${material}-${frameType}-${size}`} className="admin-new-product-checkbox">
-                                <input
-                                  type="checkbox"
-                                  checked={form.printOptions[material][frameType].includes(size)}
-                                  onChange={() => togglePrintSize(material, frameType, size)}
-                                />
-                                <span>{size}</span>
-                              </label>
-                            ))}
+                          <div className="admin-new-product-size-checkbox-list">
+                            {PRINT_SIZE_CHOICES.map((size) => {
+                              const checked = form.printOptions[material][frameType].includes(size)
+                              return (
+                                <div
+                                  key={`${material}-${frameType}-${size}`}
+                                  className="admin-new-product-size-row"
+                                >
+                                  <label className="admin-new-product-checkbox">
+                                    <input
+                                      type="checkbox"
+                                      checked={checked}
+                                      onChange={() => togglePrintSize(material, frameType, size)}
+                                    />
+                                    <span>{size}</span>
+                                  </label>
+                                  {checked ? (
+                                    <div className="admin-new-product-print-price-field">
+                                      <label className="admin-new-product-print-price-label" htmlFor={`pp-${material}-${frameType}-${size}`}>
+                                        Price
+                                      </label>
+                                      <input
+                                        id={`pp-${material}-${frameType}-${size}`}
+                                        type="number"
+                                        min="0"
+                                        step="0.01"
+                                        className="form-input admin-new-product-print-price-input"
+                                        value={form.printPrices[material][frameType][size] ?? ''}
+                                        onChange={(e) =>
+                                          setPrintPriceUsd(material, frameType, size, e.target.value)
+                                        }
+                                        placeholder="0.00"
+                                      />
+                                    </div>
+                                  ) : null}
+                                </div>
+                              )
+                            })}
                           </div>
                         </div>
                       ))}
