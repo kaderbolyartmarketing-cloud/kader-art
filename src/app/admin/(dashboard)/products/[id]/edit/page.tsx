@@ -9,6 +9,7 @@ import {
   metadataToPrintPricePayload,
   printPricePayloadToFormMaps,
 } from '@/lib/products/print-pricing'
+import { fetchPrintSizeCatalog } from '@/lib/supabase/print-size-catalog'
 
 export const dynamic = 'force-dynamic'
 
@@ -115,6 +116,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
   const supabase = await createClient()
 
   const lookupRows = await fetchCategoryLookupRows(supabase)
+  const printSizes = await fetchPrintSizeCatalog(supabase)
 
   const { data: product, error } = await supabase
     .from('products')
@@ -165,6 +167,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
       initialForm={initialForm}
       initialCategoryIds={initialCategoryIds}
       variantCount={variantCount}
+      initialPrintSizes={printSizes}
     />
   )
 }

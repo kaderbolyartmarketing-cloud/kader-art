@@ -11,6 +11,15 @@ import {
   validatePrintPriceFormMaps,
   type PrintPriceFormMaps,
 } from '@/lib/products/print-pricing'
+import {
+  applyPrintSizeLabelChange,
+  collectPrintSizeLabelsFromForm,
+  mergePrintSizeCatalog,
+  normalizePrintSizeCatalogForSave,
+  printSizeLabels,
+  type PrintSizeDefinition,
+} from '@/lib/products/print-sizes'
+import PrintSizeCatalogEditor from '@/app/admin/(dashboard)/products/new/print-size-catalog-editor'
 
 export type { CategoryOption } from '@/lib/admin/product-category-options'
 
@@ -77,14 +86,6 @@ const initialState: ProductFormState = {
   printPrices: emptyPrintPriceFormMaps(),
 }
 
-const PRINT_SIZE_CHOICES = [
-  'XS (24" x 36")',
-  'Small (36" x 48")',
-  'Medium (48" x 60")',
-  'Large (40" x 60")',
-  'XL (43" x 79")',
-] as const
-
 function uniqueSizes(values: string[]) {
   return Array.from(
     new Set(
@@ -111,6 +112,7 @@ export interface ProductFormProps {
   initialForm?: ProductFormState
   initialCategoryIds?: string[]
   variantCount?: number
+  initialPrintSizes?: PrintSizeDefinition[]
 }
 
 export default function ProductForm({
@@ -120,6 +122,7 @@ export default function ProductForm({
   initialForm,
   initialCategoryIds,
   variantCount = 1,
+  initialPrintSizes = [],
 }: ProductFormProps) {
   const router = useRouter()
   const isEdit = mode === 'edit'
@@ -135,6 +138,65 @@ export default function ProductForm({
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isUploadingImage, setIsUploadingImage] = useState(false)
   const [error, setError] = useState('')
+  const [printSizeCatalog, setPrintSizeCatalog] = useState<PrintSizeDefinition[]>(initialPrintSizes)
+  const [catalogSaving, setCatalogSaving] = useState(false)
+  const [catalogNotice, setCatalogNotice] = useState<{ type: 'ok' | 'warn'; text: string } | null>(
+    null
+  )
+
+  const printSizeChoices = useMemo(() => {
+    const merged = mergePrintSizeCatalog(
+      printSizeCatalog,
+      collectPrintSizeLabelsFromForm(form.printOptions)
+    )
+    return printSizeLabels(merged)
+  }, [printSizeCatalog, form.printOptions])
+
+  const handlePrintSizeCatalogChange = (
+    sizes: PrintSizeDefinition[],
+    rename?: { from: string; to: string }
+  ) => {
+    setPrintSizeCatalog(sizes)
+    if (rename?.from) {
+      setForm((prev) => {
+        const { printOptions, printPrices } = applyPrintSizeLabelChange(
+          prev.printOptions,
+          prev.printPrices,
+          rename
+        )
+        return { ...prev, printOptions, printPrices }
+      })
+    }
+  }
+
+  const savePrintSizeCatalog = async () => {
+    setCatalogSaving(true)
+    setCatalogNotice(null)
+    try {
+      const payload = normalizePrintSizeCatalogForSave(printSizeCatalog)
+      const res = await fetch('/api/admin/print-sizes', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sizes: payload }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setCatalogNotice({
+          type: 'warn',
+          text: typeof data.error === 'string' ? data.error : 'Could not save size catalog',
+        })
+        return
+      }
+      if (Array.isArray(data.sizes)) {
+        setPrintSizeCatalog(data.sizes as PrintSizeDefinition[])
+      }
+      setCatalogNotice({ type: 'ok', text: 'Print size catalog saved.' })
+    } catch {
+      setCatalogNotice({ type: 'warn', text: 'Network error while saving catalog.' })
+    } finally {
+      setCatalogSaving(false)
+    }
+  }
 
   const groupedCategories = useMemo(() => {
     const roots = categories
@@ -687,7 +749,18 @@ export default function ProductForm({
 
             {form.isPrint ? (
               <div className="form-group">
-                <label className="form-label">Print Sizes by Material & Frame</label>
+                <PrintSizeCatalogEditor
+                  sizes={printSizeCatalog}
+                  onChange={handlePrintSizeCatalogChange}
+                  onSave={savePrintSizeCatalog}
+                  saving={catalogSaving}
+                  notice={catalogNotice}
+                  disabled={isSubmitting}
+                />
+
+                <label className="form-label" style={{ marginTop: 20 }}>
+                  Print sizes by material &amp; frame
+                </label>
                 <p className="form-help" style={{ marginBottom: 12 }}>
                   Select available sizes per material/frame and set a <strong>price (USD)</strong> for each enabled
                   size. <strong>No Frame</strong> uses the same size list (combined from Full Frame and Scroll Frame);
@@ -705,7 +778,10 @@ export default function ProductForm({
                             {frameType === 'fullFrame' ? 'Full Frame' : 'Scroll Frame'}
                           </p>
                           <div className="admin-new-product-size-checkbox-list">
-                            {PRINT_SIZE_CHOICES.map((size) => {
+                            {printSizeChoices.length === 0 ? (
+                              <p className="form-help">Add print sizes in the catalog above, then save the catalog.</p>
+                            ) : null}
+                            {printSizeChoices.map((size) => {
                               const checked = form.printOptions[material][frameType].includes(size)
                               return (
                                 <div
