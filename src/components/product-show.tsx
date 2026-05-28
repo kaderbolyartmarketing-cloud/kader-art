@@ -8,6 +8,13 @@ import Footer from './footer';
 import { useCart } from '../lib/contexts/CartContext';
 import { lookupPrintPriceCents } from '@/lib/products/print-pricing';
 import type { PrintPricePayload } from '@/lib/products/print-pricing';
+import {
+  getAvailableFrameTypes,
+  getAvailablePrintMaterials,
+  getFrameTypeLabel,
+  type PrintFrameKey,
+  type PrintMaterialKey,
+} from '@/lib/products/print-options-availability';
 
 export interface Product {
   id: string | number;
@@ -60,8 +67,8 @@ export default function ProductShow({
   breadcrumbPath
 }: ProductShowProps) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  const [selectedPrintOption, setSelectedPrintOption] = useState<'canvas' | 'paper' | null>(null);
-  const [selectedFrameType, setSelectedFrameType] = useState<'fullFrame' | 'scrollFrame' | 'noFrame' | null>(null);
+  const [selectedPrintOption, setSelectedPrintOption] = useState<PrintMaterialKey | null>(null);
+  const [selectedFrameType, setSelectedFrameType] = useState<PrintFrameKey | null>(null);
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
   const { addItem, setIsOpen } = useCart();
   const parseDisplayPriceToCents = (priceLabel: string): number => {
@@ -129,6 +136,36 @@ export default function ProductShow({
 
 
   const allImages = [product.mainImage, ...product.hoverImages];
+
+  const availableMaterials = useMemo(
+    () => getAvailablePrintMaterials(product.printOptions),
+    [product.printOptions]
+  );
+
+  const availableFrameTypes = useMemo(() => {
+    if (!selectedPrintOption) return [];
+    return getAvailableFrameTypes(product.printOptions, selectedPrintOption);
+  }, [product.printOptions, selectedPrintOption]);
+
+  // Clear invalid selections when catalog data changes; do not auto-select material or frame.
+  useEffect(() => {
+    if (!product.isPrint) return;
+
+    if (selectedPrintOption && !availableMaterials.includes(selectedPrintOption)) {
+      setSelectedPrintOption(null);
+      setSelectedFrameType(null);
+      setSelectedSize(null);
+      return;
+    }
+
+    if (!selectedPrintOption) return;
+
+    const frames = getAvailableFrameTypes(product.printOptions, selectedPrintOption);
+    if (selectedFrameType && !frames.includes(selectedFrameType)) {
+      setSelectedFrameType(null);
+      setSelectedSize(null);
+    }
+  }, [product.isPrint, product.printOptions, availableMaterials, selectedPrintOption, selectedFrameType]);
   
   // --- Wall Mockup Helpers (for prints) ---
   const parseDimensionsFromSize = (sizeLabel: string | null): { widthInches: number; heightInches: number } | null => {
@@ -202,13 +239,13 @@ export default function ProductShow({
 
   const frameStyle = getFrameStyle();
   
-  const handlePrintOptionSelect = (option: 'canvas' | 'paper') => {
+  const handlePrintOptionSelect = (option: PrintMaterialKey) => {
     setSelectedPrintOption(option);
     setSelectedFrameType(null);
     setSelectedSize(null);
   };
 
-  const handleFrameTypeSelect = (frameType: 'fullFrame' | 'scrollFrame' | 'noFrame') => {
+  const handleFrameTypeSelect = (frameType: PrintFrameKey) => {
     setSelectedFrameType(frameType);
     setSelectedSize(null);
   };
@@ -371,34 +408,40 @@ export default function ProductShow({
               <h1 className="product-show-title">{product.name}</h1>
               
               {/* Print Configuration Options */}
-              {product.isPrint && (
+              {product.isPrint && availableMaterials.length > 0 && (
                 <div className="product-show-print-options">
                   <h3 className="product-show-section-title">Print Options</h3>
                   
-                  {/* Material Selection */}
+                  {/* Material — always shown when configured; Paper hidden if this product has no paper sizes */}
                   <div className="product-show-option-group">
                     <h4 className="product-show-option-title">Material</h4>
                     <div className="product-show-option-buttons">
-                      <button
-                        onClick={() => handlePrintOptionSelect('canvas')}
-                        className={`product-show-option-button ${selectedPrintOption === 'canvas' ? 'selected' : ''}`}
-                      >
-                        <span className="product-show-option-icon">🖼️</span>
-                        Canvas
-                      </button>
-                      <button
-                        onClick={() => handlePrintOptionSelect('paper')}
-                        className={`product-show-option-button ${selectedPrintOption === 'paper' ? 'selected' : ''}`}
-                      >
-                        <span className="product-show-option-icon">📄</span>
-                        Paper
-                      </button>
+                      {availableMaterials.includes('canvas') && (
+                        <button
+                          type="button"
+                          onClick={() => handlePrintOptionSelect('canvas')}
+                          className={`product-show-option-button ${selectedPrintOption === 'canvas' ? 'selected' : ''}`}
+                        >
+                          <span className="product-show-option-icon">🖼️</span>
+                          Canvas
+                        </button>
+                      )}
+                      {availableMaterials.includes('paper') && (
+                        <button
+                          type="button"
+                          onClick={() => handlePrintOptionSelect('paper')}
+                          className={`product-show-option-button ${selectedPrintOption === 'paper' ? 'selected' : ''}`}
+                        >
+                          <span className="product-show-option-icon">📄</span>
+                          Paper
+                        </button>
+                      )}
                     </div>
                   </div>
 
-                  {/* Frame Type Selection */}
+                  {/* Frame Type Selection — only frame types with sizes for this material */}
                   <AnimatePresence>
-                    {selectedPrintOption && (
+                    {selectedPrintOption && availableFrameTypes.length > 0 && (
                       <motion.div
                         initial={{ opacity: 0, height: 0 }}
                         animate={{ opacity: 1, height: 'auto' }}
@@ -408,27 +451,19 @@ export default function ProductShow({
                       >
                         <h4 className="product-show-option-title">Frame Type</h4>
                         <div className="product-show-option-buttons">
-                          <button
-                            onClick={() => handleFrameTypeSelect('fullFrame')}
-                            className={`product-show-option-button ${selectedFrameType === 'fullFrame' ? 'selected' : ''}`}
-                          >
-                            <span className="product-show-option-icon">🖼️</span>
-                            Full Frame
-                          </button>
-                          <button
-                            onClick={() => handleFrameTypeSelect('scrollFrame')}
-                            className={`product-show-option-button ${selectedFrameType === 'scrollFrame' ? 'selected' : ''}`}
-                          >
-                            <span className="product-show-option-icon">📜</span>
-                            Scroll Frame
-                          </button>
-                          <button
-                            onClick={() => handleFrameTypeSelect('noFrame')}
-                            className={`product-show-option-button ${selectedFrameType === 'noFrame' ? 'selected' : ''}`}
-                          >
-                            <span className="product-show-option-icon">🖼️</span>
-                            No Frame
-                          </button>
+                          {availableFrameTypes.map((frameType) => (
+                            <button
+                              key={frameType}
+                              type="button"
+                              onClick={() => handleFrameTypeSelect(frameType)}
+                              className={`product-show-option-button ${selectedFrameType === frameType ? 'selected' : ''}`}
+                            >
+                              <span className="product-show-option-icon">
+                                {frameType === 'scrollFrame' ? '📜' : '🖼️'}
+                              </span>
+                              {getFrameTypeLabel(frameType)}
+                            </button>
+                          ))}
                         </div>
                       </motion.div>
                     )}
