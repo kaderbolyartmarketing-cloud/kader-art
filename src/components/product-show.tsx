@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import Header from './header';
 import Footer from './footer';
 import { useCart } from '../lib/contexts/CartContext';
-import { lookupPrintPriceCents } from '@/lib/products/print-pricing';
+import { lookupPrintPriceCents, printPriceRangeCents, formatPrintPriceRangeLabel } from '@/lib/products/print-pricing';
 import type { PrintPricePayload } from '@/lib/products/print-pricing';
 import {
   getAvailableFrameTypes,
@@ -129,10 +129,28 @@ export default function ProductShow({
     selectedSize,
   ]);
 
-  const currentPriceDisplay = useMemo(
-    () => formatCentsToDisplayPrice(currentPriceCents),
-    [currentPriceCents]
+  const printPriceRange = useMemo(
+    () => (product.isPrint ? printPriceRangeCents(product.printPrices) : null),
+    [product.isPrint, product.printPrices]
   );
+
+  const currentPriceDisplay = useMemo(() => {
+    if (
+      product.isPrint &&
+      printPriceRange &&
+      (!selectedPrintOption || !selectedFrameType || !selectedSize)
+    ) {
+      return formatPrintPriceRangeLabel(printPriceRange);
+    }
+    return formatCentsToDisplayPrice(currentPriceCents);
+  }, [
+    product.isPrint,
+    printPriceRange,
+    selectedPrintOption,
+    selectedFrameType,
+    selectedSize,
+    currentPriceCents,
+  ]);
 
 
   const allImages = [product.mainImage, ...product.hoverImages];
@@ -459,9 +477,13 @@ export default function ProductShow({
                               className={`product-show-option-button ${selectedFrameType === frameType ? 'selected' : ''}`}
                             >
                               <span className="product-show-option-icon">
-                                {frameType === 'scrollFrame' ? '📜' : '🖼️'}
+                                {frameType === 'scrollFrame'
+                                  ? '📜'
+                                  : frameType === 'noFrame' && selectedPrintOption === 'paper'
+                                    ? '📄'
+                                    : '🖼️'}
                               </span>
-                              {getFrameTypeLabel(frameType)}
+                              {getFrameTypeLabel(frameType, selectedPrintOption ?? undefined)}
                             </button>
                           ))}
                         </div>

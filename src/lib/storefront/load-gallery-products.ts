@@ -1,17 +1,43 @@
 import { createClient } from '@/lib/supabase/server'
 import type { GalleryProduct } from '@/lib/storefront/gallery-product'
+import {
+  metadataToPrintPricePayload,
+  mergePrintPriceRanges,
+  printPriceRangeCents,
+  resolveGalleryPriceLabel,
+  formatPrintPriceRangeLabel,
+  type PrintPricePayload,
+} from '@/lib/products/print-pricing'
 
 function stripHtml(html: string): string {
   return html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
 }
 
-function formatPrice(amountCents: number): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(amountCents / 100)
+type ProductPricingRow = {
+  is_print: boolean | null
+  metadata: unknown
+  variants: { created_at: string; prices: { amount_cents: number }[] | null }[] | null
+}
+
+function variantCentsFromRow(row: ProductPricingRow): number {
+  const variants = [...(row.variants || [])].sort(
+    (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+  )
+  return variants[0]?.prices?.[0]?.amount_cents ?? 0
+}
+
+function priceRangeFromProductRow(row: ProductPricingRow): { min: number; max: number } | null {
+  const isPrint = Boolean(row.is_print)
+  const variantCents = variantCentsFromRow(row)
+  if (isPrint) {
+    const printPrices = metadataToPrintPricePayload(row.metadata)
+    const printRange = printPriceRangeCents(printPrices)
+    if (printRange) return printRange
+  }
+  if (variantCents > 0) {
+    return { min: variantCents, max: variantCents }
+  }
+  return null
 }
 
 export async function resolveRootCategoryIdForSlug(
@@ -64,6 +90,57 @@ export async function resolveChildCategoryId(
   return data?.[0]?.id ?? null
 }
 
+async function loadPublishedProductPricingRowsForCategory(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  categoryId: string
+): Promise<ProductPricingRow[]> {
+  const { data: links, error: linkError } = await supabase
+    .from('product_categories')
+    .select('product_id')
+    .eq('category_id', categoryId)
+
+  if (linkError) {
+    console.error('load-gallery-products: product_categories', linkError)
+    return []
+  }
+
+  const productIds = [...new Set((links ?? []).map((l) => l.product_id).filter(Boolean))] as string[]
+  if (productIds.length === 0) return []
+
+  const { data: rows, error } = await supabase
+    .from('products')
+    .select(
+      `
+      id,
+      is_print,
+      metadata,
+      variants (
+        created_at,
+        prices ( amount_cents )
+      )
+    `
+    )
+    .in('id', productIds)
+    .eq('status', 'published')
+
+  if (error) {
+    console.error('load-gallery-products: pricing rows', error)
+    return []
+  }
+
+  return (rows ?? []) as ProductPricingRow[]
+}
+
+/** Formatted min–max label for all published products in a category (e.g. prints sub-collection). */
+export async function loadCategoryPriceRangeLabel(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  categoryId: string
+): Promise<string | null> {
+  const rows = await loadPublishedProductPricingRowsForCategory(supabase, categoryId)
+  const merged = mergePrintPriceRanges(rows.map((row) => priceRangeFromProductRow(row)))
+  return merged ? formatPrintPriceRangeLabel(merged, { wholeDollars: true }) : null
+}
+
 async function loadGalleryProductsForCategoryId(
   supabase: Awaited<ReturnType<typeof createClient>>,
   categoryId: string
@@ -92,6 +169,8 @@ async function loadGalleryProductsForCategoryId(
       dimensions,
       medium,
       year,
+      is_print,
+      metadata,
       product_images ( file_path, alt, sort_order ),
       variants (
         id,
@@ -121,21 +200,24 @@ async function loadGalleryProductsForCategoryId(
 
     const hoverImages = paths.length > 1 ? paths.slice(1) : [mainImage]
 
-    const variants = [...((row.variants as { created_at: string; prices: { amount_cents: number }[] | null }[]) || [])].sort(
-      (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
-    )
-    const cents = variants[0]?.prices?.[0]?.amount_cents ?? 0
+    const pricingRow = row as ProductPricingRow
+    const cents = variantCentsFromRow(pricingRow)
+    const isPrint = Boolean(row.is_print)
+    const printPrices: PrintPricePayload | undefined = isPrint
+      ? metadataToPrintPricePayload(row.metadata)
+      : undefined
 
     const slug = String(row.slug || '').trim()
     if (!slug) continue
 
     const desc = stripHtml(String(row.description || ''))
+    const price = resolveGalleryPriceLabel({ isPrint, variantCents: cents, printPrices })
 
     out.push({
       id: slug,
       slug,
       name: String(row.title || slug),
-      price: formatPrice(cents),
+      price,
       mainImage,
       hoverImages,
       dimensions: String(row.dimensions || ''),

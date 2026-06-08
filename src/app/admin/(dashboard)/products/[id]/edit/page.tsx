@@ -53,6 +53,14 @@ function metadataToPrintOptions(metadata: unknown): ProductFormState['printOptio
   const canvas = (po as { canvas?: Record<string, unknown> }).canvas
   const paper = (po as { paper?: Record<string, unknown> }).paper
   if (!canvas || !paper) return empty
+
+  const paperNoFrame = Array.isArray(paper.noFrame)
+    ? paper.noFrame.filter((x): x is string => typeof x === 'string')
+    : []
+  const legacyPaperScroll = Array.isArray(paper.scrollFrame)
+    ? paper.scrollFrame.filter((x): x is string => typeof x === 'string')
+    : []
+
   return {
     canvas: {
       fullFrame: Array.isArray(canvas.fullFrame) ? canvas.fullFrame.filter((x): x is string => typeof x === 'string') : [],
@@ -61,8 +69,8 @@ function metadataToPrintOptions(metadata: unknown): ProductFormState['printOptio
     },
     paper: {
       fullFrame: Array.isArray(paper.fullFrame) ? paper.fullFrame.filter((x): x is string => typeof x === 'string') : [],
-      scrollFrame: Array.isArray(paper.scrollFrame) ? paper.scrollFrame.filter((x): x is string => typeof x === 'string') : [],
-      noFrame: Array.isArray(paper.noFrame) ? paper.noFrame.filter((x): x is string => typeof x === 'string') : [],
+      scrollFrame: [],
+      noFrame: paperNoFrame.length > 0 ? paperNoFrame : legacyPaperScroll,
     },
   }
 }

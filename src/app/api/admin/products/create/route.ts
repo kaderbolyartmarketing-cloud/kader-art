@@ -6,6 +6,12 @@ import {
   assertPrintPricesCoverOptions,
   printOptionsHasAnyFullScrollSize,
 } from '../../../../../lib/products/print-pricing'
+import {
+  parseOptionalPriceUsd,
+  resolveVariantPriceCents,
+  validateProductPricing,
+} from '../../../../../lib/admin/product-price-rules'
+import { zodIssuesToFieldErrors } from '../../../../../lib/admin/validate-product-form'
 
 const printOptionsSchema = z.object({
   canvas: z.object({
@@ -49,7 +55,11 @@ const createProductSchema = z.object({
   option1: z.string().optional().default(''),
   option2: z.string().optional().default(''),
   option3: z.string().optional().default(''),
-  price: z.coerce.number().positive('Price must be greater than 0'),
+  price: z.preprocess((val) => {
+    if (val === '' || val === null || val === undefined) return null
+    const n = Number(val)
+    return Number.isFinite(n) ? n : val
+  }, z.number().nonnegative().nullable()),
   compareAtPrice: z.union([z.coerce.number().nonnegative(), z.literal('')]).optional().default(''),
   quantity: z.coerce.number().int().min(0, 'Quantity cannot be negative'),
   lowStockThreshold: z.coerce.number().int().min(0, 'Low stock threshold cannot be negative').default(5),
@@ -83,6 +93,16 @@ export async function POST(request: NextRequest) {
     const payload = await request.json()
     const parsed = createProductSchema.parse(payload)
     const supabase = await createClient()
+    const priceUsd = parseOptionalPriceUsd(parsed.price)
+
+    const pricingCheck = validateProductPricing({
+      isPrint: parsed.isPrint,
+      priceUsd,
+      printOptions: parsed.printOptions,
+    })
+    if (!pricingCheck.ok) {
+      return NextResponse.json({ error: pricingCheck.message, fieldErrors: { [pricingCheck.field]: pricingCheck.message } }, { status: 400 })
+    }
 
     if (parsed.isPrint && parsed.printOptions) {
       const fsOpts = {
@@ -92,7 +112,7 @@ export async function POST(request: NextRequest) {
         },
         paper: {
           fullFrame: parsed.printOptions.paper.fullFrame,
-          scrollFrame: parsed.printOptions.paper.scrollFrame,
+          noFrame: parsed.printOptions.paper.noFrame,
         },
       }
       if (printOptionsHasAnyFullScrollSize(fsOpts)) {
@@ -195,12 +215,18 @@ export async function POST(request: NextRequest) {
       throw new Error(variantError?.message || 'Failed to create variant')
     }
 
+    const variantPriceCents = resolveVariantPriceCents({
+      isPrint: parsed.isPrint,
+      priceUsd,
+      printPrices: parsed.printPrices,
+    })
+
     const { error: priceError } = await supabase
       .from('prices')
       .insert({
         variant_id: variant.id,
         currency: 'USD',
-        amount_cents: toCents(parsed.price),
+        amount_cents: variantPriceCents,
         compare_at_cents: compareAtCents,
       })
 
@@ -254,7 +280,10 @@ export async function POST(request: NextRequest) {
 
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: error.issues[0]?.message || 'Invalid product payload' },
+        {
+          error: error.issues[0]?.message || 'Invalid product payload',
+          fieldErrors: zodIssuesToFieldErrors(error.issues),
+        },
         { status: 400 }
       )
     }

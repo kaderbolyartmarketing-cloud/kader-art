@@ -112,6 +112,9 @@ export default function PrintsHubClient({ subcategories }: PrintsHubClientProps)
 
                 <div className="prints-subcategory-content">
                   <h3 className="prints-subcategory-name">{subcategory.name}</h3>
+                  {subcategory.priceRange ? (
+                    <p className="prints-subcategory-price">{subcategory.priceRange}</p>
+                  ) : null}
                   <p className="prints-subcategory-description">{subcategory.description}</p>
                 </div>
               </motion.div>

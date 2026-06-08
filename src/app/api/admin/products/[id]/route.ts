@@ -6,6 +6,12 @@ import {
   assertPrintPricesCoverOptions,
   printOptionsHasAnyFullScrollSize,
 } from '../../../../../lib/products/print-pricing'
+import {
+  parseOptionalPriceUsd,
+  resolveVariantPriceCents,
+  validateProductPricing,
+} from '../../../../../lib/admin/product-price-rules'
+import { zodIssuesToFieldErrors } from '../../../../../lib/admin/validate-product-form'
 
 const printOptionsSchema = z.object({
   canvas: z.object({
@@ -49,7 +55,11 @@ const updateProductSchema = z.object({
   option1: z.string().optional().default(''),
   option2: z.string().optional().default(''),
   option3: z.string().optional().default(''),
-  price: z.coerce.number().positive('Price must be greater than 0'),
+  price: z.preprocess((val) => {
+    if (val === '' || val === null || val === undefined) return null
+    const n = Number(val)
+    return Number.isFinite(n) ? n : val
+  }, z.number().nonnegative().nullable()),
   compareAtPrice: z.union([z.coerce.number().nonnegative(), z.literal('')]).optional().default(''),
   quantity: z.coerce.number().int().min(0, 'Quantity cannot be negative'),
   lowStockThreshold: z.coerce.number().int().min(0, 'Low stock threshold cannot be negative').default(5),
@@ -85,6 +95,16 @@ export async function PATCH(
     const payload = await request.json()
     const parsed = updateProductSchema.parse(payload)
     const supabase = await createClient()
+    const priceUsd = parseOptionalPriceUsd(parsed.price)
+
+    const pricingCheck = validateProductPricing({
+      isPrint: parsed.isPrint,
+      priceUsd,
+      printOptions: parsed.printOptions,
+    })
+    if (!pricingCheck.ok) {
+      return NextResponse.json({ error: pricingCheck.message, fieldErrors: { [pricingCheck.field]: pricingCheck.message } }, { status: 400 })
+    }
 
     if (parsed.isPrint && parsed.printOptions) {
       const fsOpts = {
@@ -94,7 +114,7 @@ export async function PATCH(
         },
         paper: {
           fullFrame: parsed.printOptions.paper.fullFrame,
-          scrollFrame: parsed.printOptions.paper.scrollFrame,
+          noFrame: parsed.printOptions.paper.noFrame,
         },
       }
       if (printOptionsHasAnyFullScrollSize(fsOpts)) {
@@ -240,12 +260,18 @@ export async function PATCH(
 
     const { data: priceRow } = await supabase.from('prices').select('id').eq('variant_id', variantId).maybeSingle()
 
+    const variantPriceCents = resolveVariantPriceCents({
+      isPrint: parsed.isPrint,
+      priceUsd,
+      printPrices: parsed.printPrices,
+    })
+
     if (priceRow) {
       const { error: priceError } = await supabase
         .from('prices')
         .update({
           currency: 'USD',
-          amount_cents: toCents(parsed.price),
+          amount_cents: variantPriceCents,
           compare_at_cents: compareAtCents,
         })
         .eq('variant_id', variantId)
@@ -257,7 +283,7 @@ export async function PATCH(
       const { error: priceError } = await supabase.from('prices').insert({
         variant_id: variantId,
         currency: 'USD',
-        amount_cents: toCents(parsed.price),
+        amount_cents: variantPriceCents,
         compare_at_cents: compareAtCents,
       })
       if (priceError) {
@@ -314,7 +340,13 @@ export async function PATCH(
     return NextResponse.json({ success: true, productId }, { status: 200 })
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: error.issues[0]?.message || 'Invalid product payload' }, { status: 400 })
+      return NextResponse.json(
+        {
+          error: error.issues[0]?.message || 'Invalid product payload',
+          fieldErrors: zodIssuesToFieldErrors(error.issues),
+        },
+        { status: 400 }
+      )
     }
 
     if (error instanceof Error && error.message === 'Admin access required') {

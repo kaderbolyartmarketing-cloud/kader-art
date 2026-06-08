@@ -11,7 +11,7 @@ export type PrintPricePayload = {
   paper: Record<PrintFrameKey, Record<string, number>>
 }
 
-const FRAMES_INPUT: readonly ('fullFrame' | 'scrollFrame')[] = ['fullFrame', 'scrollFrame']
+const CANVAS_FRAMES_INPUT: readonly ('fullFrame' | 'scrollFrame')[] = ['fullFrame', 'scrollFrame']
 const FRAMES_ALL: readonly PrintFrameKey[] = ['fullFrame', 'scrollFrame', 'noFrame']
 
 export function emptyPrintPricePayload(): PrintPricePayload {
@@ -72,13 +72,13 @@ export function metadataToPrintPricePayload(metadata: unknown): PrintPricePayloa
 
 export type PrintPriceFormMaps = {
   canvas: { fullFrame: Record<string, string>; scrollFrame: Record<string, string> }
-  paper: { fullFrame: Record<string, string>; scrollFrame: Record<string, string> }
+  paper: { fullFrame: Record<string, string>; unframe: Record<string, string> }
 }
 
 export function emptyPrintPriceFormMaps(): PrintPriceFormMaps {
   return {
     canvas: { fullFrame: {}, scrollFrame: {} },
-    paper: { fullFrame: {}, scrollFrame: {} },
+    paper: { fullFrame: {}, unframe: {} },
   }
 }
 
@@ -86,18 +86,23 @@ export function emptyPrintPriceFormMaps(): PrintPriceFormMaps {
 export function printPricePayloadToFormMaps(payload: PrintPricePayload | undefined): PrintPriceFormMaps {
   const out = emptyPrintPriceFormMaps()
   if (!payload) return out
-  for (const m of ['canvas', 'paper'] as const) {
-    for (const f of FRAMES_INPUT) {
-      for (const [size, cents] of Object.entries(payload[m][f])) {
-        out[m][f][size] = (cents / 100).toFixed(2)
-      }
+  for (const f of CANVAS_FRAMES_INPUT) {
+    for (const [size, cents] of Object.entries(payload.canvas[f])) {
+      out.canvas[f][size] = (cents / 100).toFixed(2)
     }
+  }
+  for (const [size, cents] of Object.entries(payload.paper.fullFrame)) {
+    out.paper.fullFrame[size] = (cents / 100).toFixed(2)
+  }
+  for (const [size, cents] of Object.entries(payload.paper.noFrame)) {
+    out.paper.unframe[size] = (cents / 100).toFixed(2)
   }
   return out
 }
 
 /**
- * Build DB payload: cents for fullFrame + scrollFrame from form, then noFrame from full→scroll fallback per size.
+ * Build DB payload from admin form.
+ * Canvas noFrame is derived from full + scroll prices; paper noFrame uses explicit Unframe selections.
  */
 export function buildPrintPricePayloadFromForm(
   printOptions: {
@@ -107,51 +112,87 @@ export function buildPrintPricePayloadFromForm(
   priceInputs: PrintPriceFormMaps
 ): PrintPricePayload {
   const out = emptyPrintPricePayload()
-  for (const m of ['canvas', 'paper'] as const) {
-    for (const f of FRAMES_INPUT) {
-      for (const size of printOptions[m][f]) {
-        const cents = usdInputToCents(priceInputs[m][f][size])
-        if (cents != null && cents >= 0) {
-          out[m][f][size] = cents
-        }
-      }
-    }
-    const noSizes = uniqueStrings([...printOptions[m].fullFrame, ...printOptions[m].scrollFrame])
-    for (const size of noSizes) {
-      const fullC = out[m].fullFrame[size]
-      const scrC = out[m].scrollFrame[size]
-      const chosen =
-        typeof fullC === 'number' && fullC > 0
-          ? fullC
-          : typeof scrC === 'number' && scrC > 0
-            ? scrC
-            : undefined
-      if (chosen != null) {
-        out[m].noFrame[size] = chosen
+
+  for (const f of CANVAS_FRAMES_INPUT) {
+    for (const size of printOptions.canvas[f]) {
+      const cents = usdInputToCents(priceInputs.canvas[f][size])
+      if (cents != null && cents >= 0) {
+        out.canvas[f][size] = cents
       }
     }
   }
+  const canvasNoSizes = uniqueStrings([...printOptions.canvas.fullFrame, ...printOptions.canvas.scrollFrame])
+  for (const size of canvasNoSizes) {
+    const fullC = out.canvas.fullFrame[size]
+    const scrC = out.canvas.scrollFrame[size]
+    const chosen =
+      typeof fullC === 'number' && fullC > 0
+        ? fullC
+        : typeof scrC === 'number' && scrC > 0
+          ? scrC
+          : undefined
+    if (chosen != null) {
+      out.canvas.noFrame[size] = chosen
+    }
+  }
+
+  for (const size of printOptions.paper.fullFrame) {
+    const cents = usdInputToCents(priceInputs.paper.fullFrame[size])
+    if (cents != null && cents >= 0) {
+      out.paper.fullFrame[size] = cents
+    }
+  }
+  for (const size of printOptions.paper.noFrame) {
+    const cents = usdInputToCents(priceInputs.paper.unframe[size])
+    if (cents != null && cents >= 0) {
+      out.paper.noFrame[size] = cents
+    }
+  }
+
   return out
+}
+
+function frameLabel(material: PrintMaterialKey, frame: 'fullFrame' | 'scrollFrame' | 'noFrame'): string {
+  if (material === 'paper' && frame === 'noFrame') return 'Unframe'
+  if (frame === 'fullFrame') return 'Full Frame'
+  if (frame === 'scrollFrame') return 'Scroll Frame'
+  return 'No Frame'
 }
 
 /** True if every enabled size has a positive price in the form maps. */
 export function validatePrintPriceFormMaps(
   printOptions: {
     canvas: { fullFrame: string[]; scrollFrame: string[] }
-    paper: { fullFrame: string[]; scrollFrame: string[] }
+    paper: { fullFrame: string[]; noFrame: string[] }
   },
   priceInputs: PrintPriceFormMaps
 ): { ok: true } | { ok: false; message: string } {
-  for (const m of ['canvas', 'paper'] as const) {
-    for (const f of FRAMES_INPUT) {
-      for (const size of printOptions[m][f]) {
-        const cents = usdInputToCents(priceInputs[m][f][size])
-        if (cents == null || cents <= 0) {
-          return {
-            ok: false,
-            message: `Set a price greater than 0 for ${m} / ${f === 'fullFrame' ? 'Full Frame' : 'Scroll Frame'} / ${size}.`,
-          }
+  for (const f of CANVAS_FRAMES_INPUT) {
+    for (const size of printOptions.canvas[f]) {
+      const cents = usdInputToCents(priceInputs.canvas[f][size])
+      if (cents == null || cents <= 0) {
+        return {
+          ok: false,
+          message: `Set a price greater than 0 for canvas / ${frameLabel('canvas', f)} / ${size}.`,
         }
+      }
+    }
+  }
+  for (const size of printOptions.paper.fullFrame) {
+    const cents = usdInputToCents(priceInputs.paper.fullFrame[size])
+    if (cents == null || cents <= 0) {
+      return {
+        ok: false,
+        message: `Set a price greater than 0 for paper / Full Frame / ${size}.`,
+      }
+    }
+  }
+  for (const size of printOptions.paper.noFrame) {
+    const cents = usdInputToCents(priceInputs.paper.unframe[size])
+    if (cents == null || cents <= 0) {
+      return {
+        ok: false,
+        message: `Set a price greater than 0 for paper / Unframe / ${size}.`,
       }
     }
   }
@@ -169,36 +210,127 @@ export function lookupPrintPriceCents(
   return typeof v === 'number' && v >= 0 ? v : undefined
 }
 
-export type PrintOptionsFullScroll = {
+export type PrintOptionsForPricing = {
   canvas: { fullFrame: string[]; scrollFrame: string[] }
-  paper: { fullFrame: string[]; scrollFrame: string[] }
+  paper: { fullFrame: string[]; noFrame: string[] }
 }
 
-export function printOptionsHasAnyFullScrollSize(printOptions: PrintOptionsFullScroll): boolean {
+export function printOptionsHasAnyFullScrollSize(printOptions: PrintOptionsForPricing): boolean {
   return (
     printOptions.canvas.fullFrame.length +
       printOptions.canvas.scrollFrame.length +
       printOptions.paper.fullFrame.length +
-      printOptions.paper.scrollFrame.length >
+      printOptions.paper.noFrame.length >
     0
   )
 }
 
-/** Ensures every enabled fullFrame/scrollFrame size has a positive cents entry. */
+/** Ensures every enabled admin size has a positive cents entry. */
+/** All positive configured print prices (cents), for range display. */
+export function collectPositivePrintPriceCents(payload: PrintPricePayload | undefined): number[] {
+  if (!payload) return []
+  const values: number[] = []
+  for (const material of ['canvas', 'paper'] as const) {
+    for (const frame of FRAMES_ALL) {
+      for (const cents of Object.values(payload[material][frame])) {
+        if (typeof cents === 'number' && cents > 0) values.push(cents)
+      }
+    }
+  }
+  return values
+}
+
+export function printPriceRangeCents(
+  payload: PrintPricePayload | undefined
+): { min: number; max: number } | null {
+  const values = collectPositivePrintPriceCents(payload)
+  if (values.length === 0) return null
+  return { min: Math.min(...values), max: Math.max(...values) }
+}
+
+export function mergePrintPriceRanges(
+  ranges: Array<{ min: number; max: number } | null | undefined>
+): { min: number; max: number } | null {
+  const mins: number[] = []
+  const maxs: number[] = []
+  for (const range of ranges) {
+    if (!range) continue
+    mins.push(range.min)
+    maxs.push(range.max)
+  }
+  if (mins.length === 0) return null
+  return { min: Math.min(...mins), max: Math.max(...maxs) }
+}
+
+export function formatUsdFromCents(
+  amountCents: number,
+  options?: { wholeDollars?: boolean }
+): string {
+  const wholeDollars = options?.wholeDollars ?? amountCents % 100 === 0
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: wholeDollars ? 0 : 2,
+    maximumFractionDigits: wholeDollars ? 0 : 2,
+  }).format(amountCents / 100)
+}
+
+/** e.g. `$120 – $450` or `$120` when min equals max. */
+export function formatPrintPriceRangeLabel(
+  range: { min: number; max: number },
+  options?: { wholeDollars?: boolean }
+): string {
+  const wholeDollars = options?.wholeDollars ?? true
+  if (range.min === range.max) {
+    return formatUsdFromCents(range.min, { wholeDollars })
+  }
+  return `${formatUsdFromCents(range.min, { wholeDollars })} – ${formatUsdFromCents(range.max, { wholeDollars })}`
+}
+
+/** Gallery / listing card price label. */
+export function resolveGalleryPriceLabel(args: {
+  isPrint: boolean
+  variantCents: number
+  printPrices?: PrintPricePayload
+}): string {
+  if (args.isPrint) {
+    const range = printPriceRangeCents(args.printPrices)
+    if (range) return formatPrintPriceRangeLabel(range, { wholeDollars: true })
+  }
+  if (args.variantCents > 0) {
+    return formatUsdFromCents(args.variantCents, { wholeDollars: true })
+  }
+  return ''
+}
+
 export function assertPrintPricesCoverOptions(
-  printOptions: PrintOptionsFullScroll,
+  printOptions: PrintOptionsForPricing,
   prices: PrintPricePayload
 ): void {
-  for (const m of ['canvas', 'paper'] as const) {
-    for (const f of FRAMES_INPUT) {
-      for (const size of printOptions[m][f]) {
-        const c = prices[m][f][size]
-        if (typeof c !== 'number' || c <= 0) {
-          throw new Error(
-            `printPrices must include a positive amount (cents) for size "${size}" on ${m} / ${f}.`
-          )
-        }
+  for (const f of CANVAS_FRAMES_INPUT) {
+    for (const size of printOptions.canvas[f]) {
+      const c = prices.canvas[f][size]
+      if (typeof c !== 'number' || c <= 0) {
+        throw new Error(
+          `printPrices must include a positive amount (cents) for size "${size}" on canvas / ${f}.`
+        )
       }
+    }
+  }
+  for (const size of printOptions.paper.fullFrame) {
+    const c = prices.paper.fullFrame[size]
+    if (typeof c !== 'number' || c <= 0) {
+      throw new Error(
+        `printPrices must include a positive amount (cents) for size "${size}" on paper / fullFrame.`
+      )
+    }
+  }
+  for (const size of printOptions.paper.noFrame) {
+    const c = prices.paper.noFrame[size]
+    if (typeof c !== 'number' || c <= 0) {
+      throw new Error(
+        `printPrices must include a positive amount (cents) for size "${size}" on paper / noFrame.`
+      )
     }
   }
 }

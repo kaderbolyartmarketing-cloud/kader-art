@@ -8,18 +8,32 @@ import { resolveStorefrontProductPath, type LinkedCategory } from '@/lib/storefr
 import {
   buildPrintPricePayloadFromForm,
   emptyPrintPriceFormMaps,
-  validatePrintPriceFormMaps,
   type PrintPriceFormMaps,
 } from '@/lib/products/print-pricing'
 import {
+  ADMIN_PRINT_SLOTS,
   applyPrintSizeLabelChange,
-  collectPrintSizeLabelsFromForm,
-  mergePrintSizeCatalog,
   normalizePrintSizeCatalogForSave,
-  printSizeLabels,
+  printSizeLabelsForSlot,
+  syncFormPrintOptionsWithCatalog,
+  type AdminPrintSlotConfig,
+  type CanvasAdminPrintSlot,
+  type PaperAdminPrintSlot,
   type PrintSizeDefinition,
 } from '@/lib/products/print-sizes'
 import PrintSizeCatalogEditor from '@/app/admin/(dashboard)/products/new/print-size-catalog-editor'
+import {
+  ProductFormHelpButton,
+  ProductFormWalkthrough,
+} from '@/app/admin/(dashboard)/products/new/product-form-walkthrough'
+import {
+  firstInvalidProductFormField,
+  mapApiFieldToFormField,
+  validateProductForm,
+  type ProductFormFieldErrors,
+  type ProductFormFieldKey,
+} from '@/lib/admin/validate-product-form'
+import { generateProductSku } from '@/lib/admin/generate-product-sku'
 
 export type { CategoryOption } from '@/lib/admin/product-category-options'
 
@@ -55,7 +69,7 @@ export interface ProductFormState {
       noFrame: string[]
     }
   }
-  /** USD string per size for Full Frame / Scroll Frame only; No Frame prices are derived on save. */
+  /** USD string per size; canvas No Frame prices are derived on save. Paper Unframe uses `unframe`. */
   printPrices: PrintPriceFormMaps
 }
 
@@ -138,35 +152,30 @@ export default function ProductForm({
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isUploadingImage, setIsUploadingImage] = useState(false)
   const [error, setError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<ProductFormFieldErrors>({})
   const [printSizeCatalog, setPrintSizeCatalog] = useState<PrintSizeDefinition[]>(initialPrintSizes)
   const [catalogSaving, setCatalogSaving] = useState(false)
   const [catalogNotice, setCatalogNotice] = useState<{ type: 'ok' | 'warn'; text: string } | null>(
     null
   )
-
-  const printSizeChoices = useMemo(() => {
-    const merged = mergePrintSizeCatalog(
-      printSizeCatalog,
-      collectPrintSizeLabelsFromForm(form.printOptions)
-    )
-    return printSizeLabels(merged)
-  }, [printSizeCatalog, form.printOptions])
+  const [walkthroughOpen, setWalkthroughOpen] = useState(false)
 
   const handlePrintSizeCatalogChange = (
     sizes: PrintSizeDefinition[],
     rename?: { from: string; to: string }
   ) => {
     setPrintSizeCatalog(sizes)
-    if (rename?.from) {
-      setForm((prev) => {
-        const { printOptions, printPrices } = applyPrintSizeLabelChange(
-          prev.printOptions,
-          prev.printPrices,
-          rename
-        )
-        return { ...prev, printOptions, printPrices }
-      })
-    }
+    setForm((prev) => {
+      let printOptions = prev.printOptions
+      let printPrices = prev.printPrices
+      if (rename?.from) {
+        const remapped = applyPrintSizeLabelChange(printOptions, printPrices, rename)
+        printOptions = remapped.printOptions
+        printPrices = remapped.printPrices
+      }
+      const synced = syncFormPrintOptionsWithCatalog(printOptions, printPrices, sizes)
+      return { ...prev, printOptions: synced.printOptions, printPrices: synced.printPrices }
+    })
   }
 
   const savePrintSizeCatalog = async () => {
@@ -234,6 +243,8 @@ export default function ProductForm({
   }, [categories, selectedCategoryIds, form.slug])
 
   const handleTitleChange = (value: string) => {
+    clearFieldError('title')
+    clearFieldError('slug')
     setForm((prev) => ({
       ...prev,
       title: value,
@@ -242,6 +253,7 @@ export default function ProductForm({
   }
 
   const handleCategoryToggle = (categoryId: string) => {
+    clearFieldError('categories')
     setSelectedCategoryIds((prev) =>
       prev.includes(categoryId) ? prev.filter((id) => id !== categoryId) : [...prev, categoryId]
     )
@@ -249,81 +261,173 @@ export default function ProductForm({
 
   const togglePrintSize = (
     material: 'canvas' | 'paper',
-    frameType: 'fullFrame' | 'scrollFrame',
+    slot: CanvasAdminPrintSlot | PaperAdminPrintSlot,
     size: string
   ) => {
+    clearFieldError('printOptions')
     setForm((prev) => {
-      const current = prev.printOptions[material][frameType]
-      const adding = !current.includes(size)
-      const nextList = adding ? [...current, size] : current.filter((s) => s !== size)
       const defaultUsd = prev.price.trim()
 
-      let nextPrintPrices = prev.printPrices
-      if (adding) {
-        const prevMap = prev.printPrices[material][frameType]
-        nextPrintPrices = {
-          ...prev.printPrices,
-          [material]: {
-            ...prev.printPrices[material],
-            [frameType]: {
-              ...prevMap,
-              [size]: prevMap[size] || defaultUsd,
+      if (material === 'canvas') {
+        const canvasSlot = slot as CanvasAdminPrintSlot
+        const current = prev.printOptions.canvas[canvasSlot.optionsKey]
+        const adding = !current.includes(size)
+        const nextList = adding ? [...current, size] : current.filter((s) => s !== size)
+        const prevMap = prev.printPrices.canvas[canvasSlot.priceKey]
+        const nextPriceMap = adding
+          ? { ...prevMap, [size]: prevMap[size] || defaultUsd }
+          : (() => {
+              const { ...rest } = prevMap
+              delete rest[size]
+              return rest
+            })()
+
+        return {
+          ...prev,
+          printOptions: {
+            ...prev.printOptions,
+            canvas: {
+              ...prev.printOptions.canvas,
+              [canvasSlot.optionsKey]: uniqueSizes(nextList),
+            },
+          },
+          printPrices: {
+            ...prev.printPrices,
+            canvas: {
+              ...prev.printPrices.canvas,
+              [canvasSlot.priceKey]: nextPriceMap,
             },
           },
         }
-      } else {
-        const { ...restMap } = prev.printPrices[material][frameType]
-        delete restMap[size]
-        nextPrintPrices = {
-          ...prev.printPrices,
-          [material]: {
-            ...prev.printPrices[material],
-            [frameType]: restMap,
-          },
-        }
       }
+
+      const paperSlot = slot as PaperAdminPrintSlot
+      const current = prev.printOptions.paper[paperSlot.optionsKey]
+      const adding = !current.includes(size)
+      const nextList = adding ? [...current, size] : current.filter((s) => s !== size)
+      const prevMap = prev.printPrices.paper[paperSlot.priceKey]
+      const nextPriceMap = adding
+        ? { ...prevMap, [size]: prevMap[size] || defaultUsd }
+        : (() => {
+            const { ...rest } = prevMap
+            delete rest[size]
+            return rest
+          })()
 
       return {
         ...prev,
         printOptions: {
           ...prev.printOptions,
-          [material]: {
-            ...prev.printOptions[material],
-            [frameType]: uniqueSizes(nextList),
+          paper: {
+            ...prev.printOptions.paper,
+            [paperSlot.optionsKey]: uniqueSizes(nextList),
           },
         },
-        printPrices: nextPrintPrices,
+        printPrices: {
+          ...prev.printPrices,
+          paper: {
+            ...prev.printPrices.paper,
+            [paperSlot.priceKey]: nextPriceMap,
+          },
+        },
       }
     })
   }
 
   const setPrintPriceUsd = (
     material: 'canvas' | 'paper',
-    frameType: 'fullFrame' | 'scrollFrame',
+    slot: CanvasAdminPrintSlot | PaperAdminPrintSlot,
     size: string,
     value: string
   ) => {
-    setForm((prev) => ({
-      ...prev,
-      printPrices: {
-        ...prev.printPrices,
-        [material]: {
-          ...prev.printPrices[material],
-          [frameType]: {
-            ...prev.printPrices[material][frameType],
-            [size]: value,
+    clearFieldError('printOptions')
+    setForm((prev) => {
+      if (material === 'canvas') {
+        const canvasSlot = slot as CanvasAdminPrintSlot
+        return {
+          ...prev,
+          printPrices: {
+            ...prev.printPrices,
+            canvas: {
+              ...prev.printPrices.canvas,
+              [canvasSlot.priceKey]: {
+                ...prev.printPrices.canvas[canvasSlot.priceKey],
+                [size]: value,
+              },
+            },
+          },
+        }
+      }
+
+      const paperSlot = slot as PaperAdminPrintSlot
+      return {
+        ...prev,
+        printPrices: {
+          ...prev.printPrices,
+          paper: {
+            ...prev.printPrices.paper,
+            [paperSlot.priceKey]: {
+              ...prev.printPrices.paper[paperSlot.priceKey],
+              [size]: value,
+            },
           },
         },
-      },
+      }
+    })
+  }
+
+  const handleGenerateSku = () => {
+    clearFieldError('sku')
+    setForm((prev) => ({
+      ...prev,
+      sku: generateProductSku({
+        title: prev.title,
+        slug: prev.slug,
+        isPrint: prev.isPrint,
+      }),
     }))
   }
+
+  const clearFieldError = (field: ProductFormFieldKey) => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev
+      const next = { ...prev }
+      delete next[field]
+      return next
+    })
+  }
+
+  const fieldClass = (field: ProductFormFieldKey, base = 'form-input') =>
+    fieldErrors[field] ? `${base} form-input-invalid` : base
+
+  const scrollToField = (field: ProductFormFieldKey) => {
+    const el = document.getElementById(
+      field === 'categories' ? 'product-categories' : field === 'printOptions' ? 'print-options' : field
+    )
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    if (field !== 'categories' && field !== 'printOptions') {
+      el?.focus()
+    }
+  }
+
+  const FieldError = ({ field }: { field: ProductFormFieldKey }) =>
+    fieldErrors[field] ? (
+      <p className="form-field-error" role="alert">
+        {fieldErrors[field]}
+      </p>
+    ) : null
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setError('')
+    setFieldErrors({})
 
-    if (selectedCategoryIds.length === 0) {
-      setError('Please select at least one category.')
+    const validation = validateProductForm(form, selectedCategoryIds)
+    if (!validation.ok) {
+      setFieldErrors(validation.errors)
+      setError(validation.summary)
+      const first = firstInvalidProductFormField(validation.errors)
+      if (first) scrollToField(first)
       return
     }
 
@@ -350,33 +454,11 @@ export default function ProductForm({
             },
             paper: {
               fullFrame: uniqueSizes(form.printOptions.paper.fullFrame),
-              scrollFrame: uniqueSizes(form.printOptions.paper.scrollFrame),
-              noFrame: uniqueSizes([
-                ...form.printOptions.paper.fullFrame,
-                ...form.printOptions.paper.scrollFrame,
-              ]),
+              scrollFrame: [],
+              noFrame: uniqueSizes(form.printOptions.paper.noFrame),
             },
           }
         : undefined
-
-      if (form.isPrint && printOptionsPayload) {
-        const checkOpts = {
-          canvas: {
-            fullFrame: printOptionsPayload.canvas.fullFrame,
-            scrollFrame: printOptionsPayload.canvas.scrollFrame,
-          },
-          paper: {
-            fullFrame: printOptionsPayload.paper.fullFrame,
-            scrollFrame: printOptionsPayload.paper.scrollFrame,
-          },
-        }
-        const vr = validatePrintPriceFormMaps(checkOpts, form.printPrices)
-        if (!vr.ok) {
-          setError(vr.message)
-          setIsSubmitting(false)
-          return
-        }
-      }
 
       const printPricesPayload =
         form.isPrint && printOptionsPayload
@@ -399,6 +481,19 @@ export default function ProductForm({
       const data = await response.json()
 
       if (!response.ok) {
+        if (data.fieldErrors && typeof data.fieldErrors === 'object') {
+          const mapped: ProductFormFieldErrors = {}
+          for (const [key, message] of Object.entries(data.fieldErrors)) {
+            if (typeof message !== 'string') continue
+            const formKey = mapApiFieldToFormField(key)
+            if (formKey && !mapped[formKey]) mapped[formKey] = message
+          }
+          if (Object.keys(mapped).length > 0) {
+            setFieldErrors(mapped)
+            const first = firstInvalidProductFormField(mapped)
+            if (first) scrollToField(first)
+          }
+        }
         throw new Error(data.error || (isEdit ? 'Failed to update product' : 'Failed to create product'))
       }
 
@@ -468,6 +563,7 @@ export default function ProductForm({
           <Link href="/admin/products" className="admin-button secondary">
             Cancel
           </Link>
+          <ProductFormHelpButton onClick={() => setWalkthroughOpen(true)} disabled={isSubmitting} />
           {isEdit && form.slug ? (
             <Link href={storefrontPreview} target="_blank" rel="noreferrer" className="admin-button secondary">
               View on storefront
@@ -488,7 +584,7 @@ export default function ProductForm({
           ) : null}
 
           <div className="admin-new-product-grid">
-            <section className="admin-new-product-section">
+            <section id="tour-section-details" className="admin-new-product-section">
               <h2 className="admin-new-product-section-title">Product Details</h2>
 
               <div className="form-group">
@@ -497,12 +593,13 @@ export default function ProductForm({
                 </label>
                 <input
                   id="title"
-                  className="form-input"
+                  className={fieldClass('title')}
                   value={form.title}
                   onChange={(e) => handleTitleChange(e.target.value)}
                   placeholder="e.g., Golden Horizon"
-                  required
+                  aria-invalid={Boolean(fieldErrors.title)}
                 />
+                <FieldError field="title" />
               </div>
 
               <div className="form-group">
@@ -511,15 +608,17 @@ export default function ProductForm({
                 </label>
                 <input
                   id="slug"
-                  className="form-input"
+                  className={fieldClass('slug')}
                   value={form.slug}
                   onChange={(e) => {
+                    clearFieldError('slug')
                     setSlugTouched(true)
                     setForm((prev) => ({ ...prev, slug: slugify(e.target.value) }))
                   }}
                   placeholder="golden-horizon"
-                  required
+                  aria-invalid={Boolean(fieldErrors.slug)}
                 />
+                <FieldError field="slug" />
                 <p className="form-help">
                   URL preview: <code>{storefrontPreview}</code>
                 </p>
@@ -610,7 +709,7 @@ export default function ProductForm({
                 </div>
               </div>
 
-              <div className="form-group">
+              <div id="tour-print-toggle" className="form-group">
                 <label className="admin-new-product-checkbox">
                   <input
                     type="checkbox"
@@ -622,21 +721,36 @@ export default function ProductForm({
               </div>
             </section>
 
-            <section className="admin-new-product-section">
+            <section id="tour-section-variant" className="admin-new-product-section">
               <h2 className="admin-new-product-section-title">Variant, Pricing, Inventory</h2>
 
               <div className="form-group">
-                <label htmlFor="sku" className="form-label">
-                  SKU *
-                </label>
+                <div className="admin-sku-field-header">
+                  <label htmlFor="sku" className="form-label">
+                    SKU *
+                  </label>
+                  <button
+                    type="button"
+                    className="admin-sku-generate-btn"
+                    onClick={handleGenerateSku}
+                    disabled={isSubmitting}
+                    title="Generate a unique SKU from the product title, slug, and type"
+                  >
+                    Generate SKU
+                  </button>
+                </div>
                 <input
                   id="sku"
-                  className="form-input"
+                  className={fieldClass('sku')}
                   value={form.sku}
-                  onChange={(e) => setForm((prev) => ({ ...prev, sku: e.target.value }))}
-                  placeholder="e.g., KB-ORIGINAL-001"
-                  required
+                  onChange={(e) => {
+                    clearFieldError('sku')
+                    setForm((prev) => ({ ...prev, sku: e.target.value }))
+                  }}
+                  placeholder="e.g., KB-ORIGINAL-SUNSET-HILL-A7K2"
+                  aria-invalid={Boolean(fieldErrors.sku)}
                 />
+                <FieldError field="sku" />
               </div>
 
               <div className="admin-new-product-fields-3">
@@ -681,19 +795,28 @@ export default function ProductForm({
               <div className="admin-new-product-fields-2">
                 <div className="form-group">
                   <label htmlFor="price" className="form-label">
-                    Price (USD) *
+                    Price (USD){form.isPrint ? '' : ' *'}
                   </label>
                   <input
                     id="price"
                     type="number"
                     min="0"
                     step="0.01"
-                    className="form-input"
+                    className={fieldClass('price')}
                     value={form.price}
-                    onChange={(e) => setForm((prev) => ({ ...prev, price: e.target.value }))}
-                    placeholder="250.00"
-                    required
+                    onChange={(e) => {
+                      clearFieldError('price')
+                      setForm((prev) => ({ ...prev, price: e.target.value }))
+                    }}
+                    placeholder={form.isPrint ? 'Optional — set per print size below' : '250.00'}
+                    aria-invalid={Boolean(fieldErrors.price)}
                   />
+                  {form.isPrint ? (
+                    <p className="form-help" style={{ marginTop: 6 }}>
+                      Optional for print products. Leave blank when prices are set on each print size below.
+                    </p>
+                  ) : null}
+                  <FieldError field="price" />
                 </div>
                 <div className="form-group">
                   <label htmlFor="compareAtPrice" className="form-label">
@@ -704,11 +827,16 @@ export default function ProductForm({
                     type="number"
                     min="0"
                     step="0.01"
-                    className="form-input"
+                    className={fieldClass('compareAtPrice')}
                     value={form.compareAtPrice}
-                    onChange={(e) => setForm((prev) => ({ ...prev, compareAtPrice: e.target.value }))}
+                    onChange={(e) => {
+                      clearFieldError('compareAtPrice')
+                      setForm((prev) => ({ ...prev, compareAtPrice: e.target.value }))
+                    }}
                     placeholder="300.00"
+                    aria-invalid={Boolean(fieldErrors.compareAtPrice)}
                   />
+                  <FieldError field="compareAtPrice" />
                 </div>
               </div>
 
@@ -721,11 +849,15 @@ export default function ProductForm({
                     id="quantity"
                     type="number"
                     min="0"
-                    className="form-input"
+                    className={fieldClass('quantity')}
                     value={form.quantity}
-                    onChange={(e) => setForm((prev) => ({ ...prev, quantity: e.target.value }))}
-                    required
+                    onChange={(e) => {
+                      clearFieldError('quantity')
+                      setForm((prev) => ({ ...prev, quantity: e.target.value }))
+                    }}
+                    aria-invalid={Boolean(fieldErrors.quantity)}
                   />
+                  <FieldError field="quantity" />
                 </div>
                 <div className="form-group">
                   <label htmlFor="lowStockThreshold" className="form-label">
@@ -735,10 +867,15 @@ export default function ProductForm({
                     id="lowStockThreshold"
                     type="number"
                     min="0"
-                    className="form-input"
+                    className={fieldClass('lowStockThreshold')}
                     value={form.lowStockThreshold}
-                    onChange={(e) => setForm((prev) => ({ ...prev, lowStockThreshold: e.target.value }))}
+                    onChange={(e) => {
+                      clearFieldError('lowStockThreshold')
+                      setForm((prev) => ({ ...prev, lowStockThreshold: e.target.value }))
+                    }}
+                    aria-invalid={Boolean(fieldErrors.lowStockThreshold)}
                   />
+                  <FieldError field="lowStockThreshold" />
                 </div>
               </div>
             </section>
@@ -748,7 +885,7 @@ export default function ProductForm({
             <h2 className="admin-new-product-section-title">Categories & Image</h2>
 
             {form.isPrint ? (
-              <div className="form-group">
+              <div className="form-group" id="print-options">
                 <PrintSizeCatalogEditor
                   sizes={printSizeCatalog}
                   onChange={handlePrintSizeCatalogChange}
@@ -761,10 +898,12 @@ export default function ProductForm({
                 <label className="form-label" style={{ marginTop: 20 }}>
                   Print sizes by material &amp; frame
                 </label>
+                <FieldError field="printOptions" />
                 <p className="form-help" style={{ marginBottom: 12 }}>
-                  Select available sizes per material/frame and set a <strong>price (USD)</strong> for each enabled
-                  size. <strong>No Frame</strong> uses the same size list (combined from Full Frame and Scroll Frame);
-                  storefront pricing uses the Full Frame price when both exist, otherwise the Scroll Frame price.
+                  Enable sizes per material/frame and set a <strong>price (USD)</strong> for each selection. Only sizes
+                  whose catalog &quot;Apply to&quot; checkboxes match each section appear here. Canvas{' '}
+                  <strong>No Frame</strong> uses the combined Full Frame and Scroll Frame list. Paper{' '}
+                  <strong>Unframe</strong> is configured separately.
                 </p>
                 <div className="admin-new-product-print-size-grid">
                   {(['canvas', 'paper'] as const).map((material) => (
@@ -772,44 +911,60 @@ export default function ProductForm({
                       <h4 className="admin-new-product-print-size-title">
                         {material === 'canvas' ? 'Canvas' : 'Paper'}
                       </h4>
-                      {(['fullFrame', 'scrollFrame'] as const).map((frameType) => (
-                        <div key={frameType} style={{ marginBottom: 10 }}>
+                      {ADMIN_PRINT_SLOTS[material].map((slot) => (
+                        <div key={`${material}-${slot.slot}`} style={{ marginBottom: 10 }}>
                           <p className="form-help" style={{ marginBottom: 6 }}>
-                            {frameType === 'fullFrame' ? 'Full Frame' : 'Scroll Frame'}
+                            {slot.label}
                           </p>
                           <div className="admin-new-product-size-checkbox-list">
-                            {printSizeChoices.length === 0 ? (
-                              <p className="form-help">Add print sizes in the catalog above, then save the catalog.</p>
-                            ) : null}
-                            {printSizeChoices.map((size) => {
-                              const checked = form.printOptions[material][frameType].includes(size)
+                            {(() => {
+                              const slotChoices = printSizeLabelsForSlot(
+                                printSizeCatalog,
+                                material,
+                                slot.slot,
+                                form.printOptions[material][slot.optionsKey]
+                              )
+                              if (slotChoices.length === 0) {
+                                return (
+                                  <p className="form-help">
+                                    No catalog sizes apply to this section. Edit apply-to checkboxes in the catalog
+                                    above.
+                                  </p>
+                                )
+                              }
+                              return slotChoices.map((size) => {
+                              const checked = form.printOptions[material][slot.optionsKey].includes(size)
+                              const priceMap =
+                                material === 'canvas'
+                                  ? form.printPrices.canvas[(slot as CanvasAdminPrintSlot).priceKey]
+                                  : form.printPrices.paper[(slot as PaperAdminPrintSlot).priceKey]
                               return (
                                 <div
-                                  key={`${material}-${frameType}-${size}`}
+                                  key={`${material}-${slot.slot}-${size}`}
                                   className="admin-new-product-size-row"
                                 >
                                   <label className="admin-new-product-checkbox">
                                     <input
                                       type="checkbox"
                                       checked={checked}
-                                      onChange={() => togglePrintSize(material, frameType, size)}
+                                      onChange={() => togglePrintSize(material, slot, size)}
                                     />
                                     <span>{size}</span>
                                   </label>
                                   {checked ? (
                                     <div className="admin-new-product-print-price-field">
-                                      <label className="admin-new-product-print-price-label" htmlFor={`pp-${material}-${frameType}-${size}`}>
+                                      <label className="admin-new-product-print-price-label" htmlFor={`pp-${material}-${slot.slot}-${size}`}>
                                         Price
                                       </label>
                                       <input
-                                        id={`pp-${material}-${frameType}-${size}`}
+                                        id={`pp-${material}-${slot.slot}-${size}`}
                                         type="number"
                                         min="0"
                                         step="0.01"
                                         className="form-input admin-new-product-print-price-input"
-                                        value={form.printPrices[material][frameType][size] ?? ''}
+                                        value={priceMap[size] ?? ''}
                                         onChange={(e) =>
-                                          setPrintPriceUsd(material, frameType, size, e.target.value)
+                                          setPrintPriceUsd(material, slot, size, e.target.value)
                                         }
                                         placeholder="0.00"
                                       />
@@ -817,23 +972,31 @@ export default function ProductForm({
                                   ) : null}
                                 </div>
                               )
-                            })}
+                            })
+                            })()}
                           </div>
                         </div>
                       ))}
-                      <p className="form-help">
-                        No Frame sizes: {uniqueSizes([
-                          ...form.printOptions[material].fullFrame,
-                          ...form.printOptions[material].scrollFrame,
-                        ]).join(', ') || 'None selected yet'}
-                      </p>
+                      {material === 'canvas' ? (
+                        <p className="form-help">
+                          No Frame sizes: {uniqueSizes([
+                            ...form.printOptions.canvas.fullFrame,
+                            ...form.printOptions.canvas.scrollFrame,
+                          ]).join(', ') || 'None selected yet'}
+                        </p>
+                      ) : (
+                        <p className="form-help">
+                          Unframe sizes:{' '}
+                          {uniqueSizes(form.printOptions.paper.noFrame).join(', ') || 'None selected yet'}
+                        </p>
+                      )}
                     </div>
                   ))}
                 </div>
               </div>
             ) : null}
 
-            <div className="form-group">
+            <div className="form-group" id="product-categories">
               <label className="form-label">Categories *</label>
               {categories.length > 0 && !hasSubcollectionsInCatalog ? (
                 <p className="form-help" style={{ marginBottom: 10 }}>
@@ -848,7 +1011,9 @@ export default function ProductForm({
                   No categories found. Create a category first to match storefront URL structure.
                 </p>
               ) : (
-                <div className="admin-new-product-categories">
+                <div
+                  className={`admin-new-product-categories${fieldErrors.categories ? ' admin-new-product-categories-invalid' : ''}`}
+                >
                   {groupedCategories.roots.map((root) => {
                     const kids = groupedCategories.byParent.get(root.id) ?? []
                     if (kids.length === 0) {
@@ -894,9 +1059,10 @@ export default function ProductForm({
                   })}
                 </div>
               )}
+              <FieldError field="categories" />
             </div>
 
-            <div className="admin-new-product-fields-2">
+            <div id="tour-section-image" className="admin-new-product-fields-2">
               <div className="form-group">
                 <label htmlFor="imageUrl" className="form-label">
                   Primary Image URL
@@ -938,20 +1104,25 @@ export default function ProductForm({
             </div>
           </section>
 
-          <div className="modal-actions">
+          <div id="tour-section-actions" className="modal-actions">
             <Link href="/admin/products" className="admin-button secondary">
               Cancel
             </Link>
+            <ProductFormHelpButton onClick={() => setWalkthroughOpen(true)} disabled={isSubmitting} />
             <button
               type="submit"
               className="admin-button primary"
-              disabled={isSubmitting || selectedCategoryIds.length === 0}
+              disabled={isSubmitting}
             >
               {isSubmitting ? submittingLabel : submitLabel}
             </button>
           </div>
         </form>
       </div>
+
+      {walkthroughOpen ? (
+        <ProductFormWalkthrough isPrint={form.isPrint} onClose={() => setWalkthroughOpen(false)} />
+      ) : null}
     </div>
   )
 }

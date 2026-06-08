@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
-import { resolveRootCategoryIdForSlug } from '@/lib/storefront/load-gallery-products'
+import { loadCategoryPriceRangeLabel, resolveRootCategoryIdForSlug } from '@/lib/storefront/load-gallery-products'
 
 export type SubcategoryHubCard = {
   id: string
@@ -8,6 +8,8 @@ export type SubcategoryHubCard = {
   description: string
   mainImage: string
   hoverImages: string[]
+  /** Min–max across published products in this collection, when available. */
+  priceRange?: string | null
 }
 
 const IMAGE_POOL = 4
@@ -140,6 +142,7 @@ export async function loadSubcategoryHubCards(parentTopLevelSlug: string): Promi
     if (hoverImages.length === 0 && mainImage) hoverImages = [mainImage]
 
     const description = String(c.description ?? '').trim() || staticCopy?.description || ''
+    const priceRange = await loadCategoryPriceRangeLabel(supabase, c.id)
 
     const finalMain = mainImage || '/images/animal-migrations.jpg'
     out.push({
@@ -149,6 +152,7 @@ export async function loadSubcategoryHubCards(parentTopLevelSlug: string): Promi
       description,
       mainImage: finalMain,
       hoverImages: hoverImages.length ? hoverImages : [finalMain],
+      priceRange,
     })
   }
 

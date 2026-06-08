@@ -148,9 +148,9 @@ export default function ProductGallery({
                   <p className="animal-migrations-product-details">
                     {product.dimensions} • {product.medium} • {product.year}
                   </p>
-                  <p className="animal-migrations-product-price">
-                    {product.price}
-                  </p>
+                  {product.price ? (
+                    <p className="animal-migrations-product-price">{product.price}</p>
+                  ) : null}
                   <p className="animal-migrations-product-description">
                     {product.description}
                   </p>

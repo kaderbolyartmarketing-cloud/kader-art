@@ -10,7 +10,7 @@ import {
   parseLinkedCategories,
   type LinkedCategory,
 } from './product-path'
-import { metadataToPrintPricePayload } from '@/lib/products/print-pricing'
+import { metadataToPrintPricePayload, resolveGalleryPriceLabel } from '@/lib/products/print-pricing'
 
 export { ARTWORK_CATEGORY_LABELS } from './load-product-labels'
 
@@ -44,11 +44,14 @@ function metadataToPrintOptions(metadata: unknown): PrintOptions | undefined {
   }
   for (const k of keys) {
     if (Array.isArray(canvas[k])) out.canvas[k] = canvas[k] as string[]
-    if (Array.isArray(paper[k])) out.paper[k] = paper[k] as string[]
   }
-  // Requirement: unframed uses the same size options as framed types.
+  if (Array.isArray(paper.fullFrame)) out.paper.fullFrame = paper.fullFrame as string[]
+  const paperNoFrame = Array.isArray(paper.noFrame) ? (paper.noFrame as string[]) : []
+  const legacyPaperScroll = Array.isArray(paper.scrollFrame) ? (paper.scrollFrame as string[]) : []
+  out.paper.noFrame =
+    paperNoFrame.length > 0 ? paperNoFrame : legacyPaperScroll.length > 0 ? legacyPaperScroll : []
+  // Canvas No Frame uses the same size options as Full Frame + Scroll Frame.
   out.canvas.noFrame = Array.from(new Set([...out.canvas.fullFrame, ...out.canvas.scrollFrame]))
-  out.paper.noFrame = Array.from(new Set([...out.paper.fullFrame, ...out.paper.scrollFrame]))
   return out
 }
 
@@ -190,12 +193,17 @@ export async function loadProductForShow(
 
   const primary = variants[0]
   const amountCents = primary?.prices?.[0]?.amount_cents ?? 0
-  const priceStr = formatPriceDetail(amountCents)
 
   const description = stripHtml((row.description as string) || '')
 
   const printOptions = row.is_print ? metadataToPrintOptions(row.metadata) : undefined
   const printPrices = row.is_print ? metadataToPrintPricePayload(row.metadata) : undefined
+  const priceStr =
+    resolveGalleryPriceLabel({
+      isPrint: Boolean(row.is_print),
+      variantCents: amountCents,
+      printPrices,
+    }) || formatPriceDetail(amountCents)
 
   const productForShow: Product = {
     id: row.id as string,

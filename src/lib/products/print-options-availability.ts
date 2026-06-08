@@ -17,7 +17,8 @@ export type PrintOptionsShape = {
 }
 
 const MATERIALS: PrintMaterialKey[] = ['canvas', 'paper']
-const FRAMES: PrintFrameKey[] = ['fullFrame', 'scrollFrame', 'noFrame']
+const CANVAS_FRAMES: PrintFrameKey[] = ['fullFrame', 'scrollFrame', 'noFrame']
+const PAPER_FRAMES: PrintFrameKey[] = ['fullFrame', 'noFrame']
 
 const FRAME_LABELS: Record<PrintFrameKey, string> = {
   fullFrame: 'Full Frame',
@@ -25,7 +26,8 @@ const FRAME_LABELS: Record<PrintFrameKey, string> = {
   noFrame: 'No Frame',
 }
 
-export function getFrameTypeLabel(frame: PrintFrameKey): string {
+export function getFrameTypeLabel(frame: PrintFrameKey, material?: PrintMaterialKey): string {
+  if (material === 'paper' && frame === 'noFrame') return 'Unframe'
   return FRAME_LABELS[frame]
 }
 
@@ -36,7 +38,8 @@ export function getAvailableFrameTypes(
   if (!printOptions) return []
   const opts = printOptions[material]
   if (!opts) return []
-  return FRAMES.filter((frame) => (opts[frame]?.length ?? 0) > 0)
+  const frames = material === 'paper' ? PAPER_FRAMES : CANVAS_FRAMES
+  return frames.filter((frame) => (opts[frame]?.length ?? 0) > 0)
 }
 
 export function materialHasPrintSizes(

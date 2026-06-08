@@ -9,10 +9,22 @@ import {
 } from '@/lib/products/print-sizes'
 import { fetchPrintSizeCatalog, savePrintSizeCatalog } from '@/lib/supabase/print-size-catalog'
 
+const applyToSchema = z.object({
+  canvas: z.object({
+    fullFrame: z.boolean(),
+    scrollFrame: z.boolean(),
+  }),
+  paper: z.object({
+    fullFrame: z.boolean(),
+    unframe: z.boolean(),
+  }),
+})
+
 const sizeSchema = z.object({
   id: z.string().trim().min(1),
   label: z.string().trim().min(1),
   sortOrder: z.number().int().nonnegative().optional(),
+  applyTo: applyToSchema,
 })
 
 const bodySchema = z.object({
@@ -49,6 +61,7 @@ export async function PUT(request: NextRequest) {
       id: s.id,
       label: s.label,
       sortOrder: s.sortOrder ?? index,
+      applyTo: s.applyTo,
     }))
 
     const validationError = validatePrintSizeCatalog(sizes)
