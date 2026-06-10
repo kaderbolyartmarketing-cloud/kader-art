@@ -447,10 +447,7 @@ export default function ProductForm({
             canvas: {
               fullFrame: uniqueSizes(form.printOptions.canvas.fullFrame),
               scrollFrame: uniqueSizes(form.printOptions.canvas.scrollFrame),
-              noFrame: uniqueSizes([
-                ...form.printOptions.canvas.fullFrame,
-                ...form.printOptions.canvas.scrollFrame,
-              ]),
+              noFrame: uniqueSizes(form.printOptions.canvas.noFrame),
             },
             paper: {
               fullFrame: uniqueSizes(form.printOptions.paper.fullFrame),
@@ -901,9 +898,7 @@ export default function ProductForm({
                 <FieldError field="printOptions" />
                 <p className="form-help" style={{ marginBottom: 12 }}>
                   Enable sizes per material/frame and set a <strong>price (USD)</strong> for each selection. Only sizes
-                  whose catalog &quot;Apply to&quot; checkboxes match each section appear here. Canvas{' '}
-                  <strong>No Frame</strong> uses the combined Full Frame and Scroll Frame list. Paper{' '}
-                  <strong>Unframe</strong> is configured separately.
+                  whose catalog &quot;Apply to&quot; checkboxes match each section appear here.
                 </p>
                 <div className="admin-new-product-print-size-grid">
                   {(['canvas', 'paper'] as const).map((material) => (
@@ -977,19 +972,10 @@ export default function ProductForm({
                           </div>
                         </div>
                       ))}
-                      {material === 'canvas' ? (
-                        <p className="form-help">
-                          No Frame sizes: {uniqueSizes([
-                            ...form.printOptions.canvas.fullFrame,
-                            ...form.printOptions.canvas.scrollFrame,
-                          ]).join(', ') || 'None selected yet'}
-                        </p>
-                      ) : (
-                        <p className="form-help">
-                          Unframe sizes:{' '}
-                          {uniqueSizes(form.printOptions.paper.noFrame).join(', ') || 'None selected yet'}
-                        </p>
-                      )}
+                      <p className="form-help">
+                        {material === 'canvas' ? 'Unframed' : 'Unframe'} sizes:{' '}
+                        {uniqueSizes(form.printOptions[material].noFrame).join(', ') || 'None selected yet'}
+                      </p>
                     </div>
                   ))}
                 </div>
@@ -1088,6 +1074,16 @@ export default function ProductForm({
                   disabled={isUploadingImage}
                 />
                 {isUploadingImage && <p className="form-help">Uploading image...</p>}
+                {form.imageUrl.trim() ? (
+                  <div className="admin-new-product-image-preview">
+                    <p className="admin-new-product-image-preview-label">Current image</p>
+                    <img
+                      src={form.imageUrl.trim()}
+                      alt={form.imageAlt.trim() || 'Product image preview'}
+                      className="admin-new-product-image-preview-img"
+                    />
+                  </div>
+                ) : null}
               </div>
               <div className="form-group">
                 <label htmlFor="imageAlt" className="form-label">

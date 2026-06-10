@@ -28,6 +28,7 @@ const FRAME_LABELS: Record<PrintFrameKey, string> = {
 
 export function getFrameTypeLabel(frame: PrintFrameKey, material?: PrintMaterialKey): string {
   if (material === 'paper' && frame === 'noFrame') return 'Unframe'
+  if (material === 'canvas' && frame === 'noFrame') return 'Unframed'
   return FRAME_LABELS[frame]
 }
 

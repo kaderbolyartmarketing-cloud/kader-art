@@ -13,6 +13,7 @@ const applyToSchema = z.object({
   canvas: z.object({
     fullFrame: z.boolean(),
     scrollFrame: z.boolean(),
+    unframe: z.boolean(),
   }),
   paper: z.object({
     fullFrame: z.boolean(),

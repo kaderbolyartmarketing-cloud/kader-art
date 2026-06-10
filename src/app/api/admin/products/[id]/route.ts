@@ -111,6 +111,7 @@ export async function PATCH(
         canvas: {
           fullFrame: parsed.printOptions.canvas.fullFrame,
           scrollFrame: parsed.printOptions.canvas.scrollFrame,
+          noFrame: parsed.printOptions.canvas.noFrame,
         },
         paper: {
           fullFrame: parsed.printOptions.paper.fullFrame,

@@ -115,6 +115,7 @@ export function validateProductForm(
       canvas: {
         fullFrame: uniqueSizes(form.printOptions.canvas.fullFrame),
         scrollFrame: uniqueSizes(form.printOptions.canvas.scrollFrame),
+        noFrame: uniqueSizes(form.printOptions.canvas.noFrame),
       },
       paper: {
         fullFrame: uniqueSizes(form.printOptions.paper.fullFrame),
@@ -125,6 +126,7 @@ export function validateProductForm(
     const hasAnySize =
       printOptionsCheck.canvas.fullFrame.length +
         printOptionsCheck.canvas.scrollFrame.length +
+        printOptionsCheck.canvas.noFrame.length +
         printOptionsCheck.paper.fullFrame.length +
         printOptionsCheck.paper.noFrame.length >
       0

@@ -5475,6 +5475,34 @@ main {
   font-size: 13px;
 }
 
+.admin-new-product-image-preview {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.admin-new-product-image-preview-label {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.admin-new-product-image-preview-img {
+  display: block;
+  max-width: 100%;
+  max-height: 220px;
+  width: auto;
+  height: auto;
+  border-radius: 6px;
+  object-fit: contain;
+  background: #f8fafc;
+}
+
 .admin-new-product-size-checkboxes {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -21,6 +21,7 @@ export function buildPrintOptionsForPricing(printOptions?: {
     canvas: {
       fullFrame: printOptions.canvas.fullFrame,
       scrollFrame: printOptions.canvas.scrollFrame,
+      noFrame: printOptions.canvas.noFrame ?? [],
     },
     paper: {
       fullFrame: printOptions.paper.fullFrame,

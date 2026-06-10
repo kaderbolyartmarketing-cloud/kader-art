@@ -481,7 +481,9 @@ export default function ProductShow({
                                   ? '📜'
                                   : frameType === 'noFrame' && selectedPrintOption === 'paper'
                                     ? '📄'
-                                    : '🖼️'}
+                                    : frameType === 'noFrame' && selectedPrintOption === 'canvas'
+                                      ? '🎨'
+                                      : '🖼️'}
                               </span>
                               {getFrameTypeLabel(frameType, selectedPrintOption ?? undefined)}
                             </button>

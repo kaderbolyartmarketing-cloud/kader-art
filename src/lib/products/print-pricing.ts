@@ -71,13 +71,13 @@ export function metadataToPrintPricePayload(metadata: unknown): PrintPricePayloa
 }
 
 export type PrintPriceFormMaps = {
-  canvas: { fullFrame: Record<string, string>; scrollFrame: Record<string, string> }
+  canvas: { fullFrame: Record<string, string>; scrollFrame: Record<string, string>; unframe: Record<string, string> }
   paper: { fullFrame: Record<string, string>; unframe: Record<string, string> }
 }
 
 export function emptyPrintPriceFormMaps(): PrintPriceFormMaps {
   return {
-    canvas: { fullFrame: {}, scrollFrame: {} },
+    canvas: { fullFrame: {}, scrollFrame: {}, unframe: {} },
     paper: { fullFrame: {}, unframe: {} },
   }
 }
@@ -91,6 +91,9 @@ export function printPricePayloadToFormMaps(payload: PrintPricePayload | undefin
       out.canvas[f][size] = (cents / 100).toFixed(2)
     }
   }
+  for (const [size, cents] of Object.entries(payload.canvas.noFrame)) {
+    out.canvas.unframe[size] = (cents / 100).toFixed(2)
+  }
   for (const [size, cents] of Object.entries(payload.paper.fullFrame)) {
     out.paper.fullFrame[size] = (cents / 100).toFixed(2)
   }
@@ -100,10 +103,7 @@ export function printPricePayloadToFormMaps(payload: PrintPricePayload | undefin
   return out
 }
 
-/**
- * Build DB payload from admin form.
- * Canvas noFrame is derived from full + scroll prices; paper noFrame uses explicit Unframe selections.
- */
+/** Build DB payload from admin form (explicit prices per material/frame slot). */
 export function buildPrintPricePayloadFromForm(
   printOptions: {
     canvas: { fullFrame: string[]; scrollFrame: string[]; noFrame: string[] }
@@ -121,18 +121,10 @@ export function buildPrintPricePayloadFromForm(
       }
     }
   }
-  const canvasNoSizes = uniqueStrings([...printOptions.canvas.fullFrame, ...printOptions.canvas.scrollFrame])
-  for (const size of canvasNoSizes) {
-    const fullC = out.canvas.fullFrame[size]
-    const scrC = out.canvas.scrollFrame[size]
-    const chosen =
-      typeof fullC === 'number' && fullC > 0
-        ? fullC
-        : typeof scrC === 'number' && scrC > 0
-          ? scrC
-          : undefined
-    if (chosen != null) {
-      out.canvas.noFrame[size] = chosen
+  for (const size of printOptions.canvas.noFrame) {
+    const cents = usdInputToCents(priceInputs.canvas.unframe[size])
+    if (cents != null && cents >= 0) {
+      out.canvas.noFrame[size] = cents
     }
   }
 
@@ -154,6 +146,7 @@ export function buildPrintPricePayloadFromForm(
 
 function frameLabel(material: PrintMaterialKey, frame: 'fullFrame' | 'scrollFrame' | 'noFrame'): string {
   if (material === 'paper' && frame === 'noFrame') return 'Unframe'
+  if (material === 'canvas' && frame === 'noFrame') return 'Unframed'
   if (frame === 'fullFrame') return 'Full Frame'
   if (frame === 'scrollFrame') return 'Scroll Frame'
   return 'No Frame'
@@ -162,7 +155,7 @@ function frameLabel(material: PrintMaterialKey, frame: 'fullFrame' | 'scrollFram
 /** True if every enabled size has a positive price in the form maps. */
 export function validatePrintPriceFormMaps(
   printOptions: {
-    canvas: { fullFrame: string[]; scrollFrame: string[] }
+    canvas: { fullFrame: string[]; scrollFrame: string[]; noFrame: string[] }
     paper: { fullFrame: string[]; noFrame: string[] }
   },
   priceInputs: PrintPriceFormMaps
@@ -175,6 +168,15 @@ export function validatePrintPriceFormMaps(
           ok: false,
           message: `Set a price greater than 0 for canvas / ${frameLabel('canvas', f)} / ${size}.`,
         }
+      }
+    }
+  }
+  for (const size of printOptions.canvas.noFrame) {
+    const cents = usdInputToCents(priceInputs.canvas.unframe[size])
+    if (cents == null || cents <= 0) {
+      return {
+        ok: false,
+        message: `Set a price greater than 0 for canvas / Unframed / ${size}.`,
       }
     }
   }
@@ -211,7 +213,7 @@ export function lookupPrintPriceCents(
 }
 
 export type PrintOptionsForPricing = {
-  canvas: { fullFrame: string[]; scrollFrame: string[] }
+  canvas: { fullFrame: string[]; scrollFrame: string[]; noFrame: string[] }
   paper: { fullFrame: string[]; noFrame: string[] }
 }
 
@@ -219,6 +221,7 @@ export function printOptionsHasAnyFullScrollSize(printOptions: PrintOptionsForPr
   return (
     printOptions.canvas.fullFrame.length +
       printOptions.canvas.scrollFrame.length +
+      printOptions.canvas.noFrame.length +
       printOptions.paper.fullFrame.length +
       printOptions.paper.noFrame.length >
     0
@@ -315,6 +318,14 @@ export function assertPrintPricesCoverOptions(
           `printPrices must include a positive amount (cents) for size "${size}" on canvas / ${f}.`
         )
       }
+    }
+  }
+  for (const size of printOptions.canvas.noFrame) {
+    const c = prices.canvas.noFrame[size]
+    if (typeof c !== 'number' || c <= 0) {
+      throw new Error(
+        `printPrices must include a positive amount (cents) for size "${size}" on canvas / noFrame.`
+      )
     }
   }
   for (const size of printOptions.paper.fullFrame) {

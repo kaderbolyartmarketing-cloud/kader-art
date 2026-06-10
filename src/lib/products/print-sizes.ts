@@ -10,15 +10,15 @@ export type PrintMaterialKey = 'canvas' | 'paper'
 export type CatalogApplyToSlot = 'fullFrame' | 'scrollFrame' | 'unframe'
 
 export type PrintSizeApplyTo = {
-  canvas: { fullFrame: boolean; scrollFrame: boolean }
+  canvas: { fullFrame: boolean; scrollFrame: boolean; unframe: boolean }
   paper: { fullFrame: boolean; unframe: boolean }
 }
 
 export type CanvasAdminPrintSlot = {
-  slot: 'fullFrame' | 'scrollFrame'
+  slot: 'fullFrame' | 'scrollFrame' | 'unframe'
   label: string
-  optionsKey: 'fullFrame' | 'scrollFrame'
-  priceKey: 'fullFrame' | 'scrollFrame'
+  optionsKey: 'fullFrame' | 'scrollFrame' | 'noFrame'
+  priceKey: 'fullFrame' | 'scrollFrame' | 'unframe'
 }
 
 export type PaperAdminPrintSlot = {
@@ -37,6 +37,7 @@ export const ADMIN_PRINT_SLOTS: {
   canvas: [
     { slot: 'fullFrame', label: 'Full Frame', optionsKey: 'fullFrame', priceKey: 'fullFrame' },
     { slot: 'scrollFrame', label: 'Scroll Frame', optionsKey: 'scrollFrame', priceKey: 'scrollFrame' },
+    { slot: 'unframe', label: 'Unframed', optionsKey: 'noFrame', priceKey: 'unframe' },
   ],
   paper: [
     { slot: 'fullFrame', label: 'Full Frame', optionsKey: 'fullFrame', priceKey: 'fullFrame' },
@@ -52,12 +53,12 @@ export type PrintSizeDefinition = {
 }
 
 export const DEFAULT_PRINT_SIZE_APPLY_TO: PrintSizeApplyTo = {
-  canvas: { fullFrame: true, scrollFrame: true },
+  canvas: { fullFrame: true, scrollFrame: true, unframe: true },
   paper: { fullFrame: true, unframe: true },
 }
 
 export const EMPTY_PRINT_SIZE_APPLY_TO: PrintSizeApplyTo = {
-  canvas: { fullFrame: false, scrollFrame: false },
+  canvas: { fullFrame: false, scrollFrame: false, unframe: false },
   paper: { fullFrame: false, unframe: false },
 }
 
@@ -68,6 +69,7 @@ export const PRINT_SIZE_APPLY_TO_OPTIONS: {
 }[] = [
   { material: 'canvas', slot: 'fullFrame', label: 'Canvas · Full Frame' },
   { material: 'canvas', slot: 'scrollFrame', label: 'Canvas · Scroll Frame' },
+  { material: 'canvas', slot: 'unframe', label: 'Canvas · Unframed' },
   { material: 'paper', slot: 'fullFrame', label: 'Paper · Full Frame' },
   { material: 'paper', slot: 'unframe', label: 'Paper · Unframe' },
 ]
@@ -113,14 +115,16 @@ function parseApplyTo(raw: unknown): PrintSizeApplyTo {
     const v = (obj as Record<string, unknown>)[key]
     return typeof v === 'boolean' ? v : fallback
   }
+  const canvasObj = canvas && typeof canvas === 'object' ? (canvas as Record<string, unknown>) : null
   const paperObj = paper && typeof paper === 'object' ? (paper as Record<string, unknown>) : null
   const legacyPaperUnframe =
     readBool(paperObj, 'unframe', false) || readBool(paperObj, 'scrollFrame', true)
 
   return {
     canvas: {
-      fullFrame: readBool(canvas, 'fullFrame', true),
-      scrollFrame: readBool(canvas, 'scrollFrame', true),
+      fullFrame: readBool(canvasObj, 'fullFrame', true),
+      scrollFrame: readBool(canvasObj, 'scrollFrame', true),
+      unframe: readBool(canvasObj, 'unframe', false),
     },
     paper: {
       fullFrame: readBool(paperObj, 'fullFrame', true),
@@ -135,8 +139,9 @@ export function sizeAppliesToSlot(
   slot: CatalogApplyToSlot
 ): boolean {
   if (material === 'canvas') {
-    if (slot === 'unframe') return false
-    return Boolean(size.applyTo.canvas[slot])
+    if (slot === 'fullFrame') return Boolean(size.applyTo.canvas.fullFrame)
+    if (slot === 'scrollFrame') return Boolean(size.applyTo.canvas.scrollFrame)
+    return Boolean(size.applyTo.canvas.unframe)
   }
   if (slot === 'scrollFrame') return false
   if (slot === 'fullFrame') return Boolean(size.applyTo.paper.fullFrame)
@@ -147,6 +152,7 @@ export function applyToHasAnySlot(applyTo: PrintSizeApplyTo): boolean {
   return (
     applyTo.canvas.fullFrame ||
     applyTo.canvas.scrollFrame ||
+    applyTo.canvas.unframe ||
     applyTo.paper.fullFrame ||
     applyTo.paper.unframe
   )
@@ -159,11 +165,13 @@ export function toggleApplyToSlot(
   enabled: boolean
 ): PrintSizeApplyTo {
   if (material === 'canvas') {
-    if (slot === 'unframe') return applyTo
-    return {
-      ...applyTo,
-      canvas: { ...applyTo.canvas, [slot]: enabled },
+    if (slot === 'fullFrame') {
+      return { ...applyTo, canvas: { ...applyTo.canvas, fullFrame: enabled } }
     }
+    if (slot === 'scrollFrame') {
+      return { ...applyTo, canvas: { ...applyTo.canvas, scrollFrame: enabled } }
+    }
+    return { ...applyTo, canvas: { ...applyTo.canvas, unframe: enabled } }
   }
   if (slot === 'scrollFrame') return applyTo
   if (slot === 'fullFrame') {
@@ -315,7 +323,7 @@ type PrintOptionsShape = {
 }
 
 type PrintPricesShape = {
-  canvas: { fullFrame: Record<string, string>; scrollFrame: Record<string, string> }
+  canvas: { fullFrame: Record<string, string>; scrollFrame: Record<string, string>; unframe: Record<string, string> }
   paper: { fullFrame: Record<string, string>; unframe: Record<string, string> }
 }
 
@@ -361,6 +369,7 @@ export function applyPrintSizeLabelChange(
     canvas: {
       fullFrame: remapPriceMap(printPrices.canvas.fullFrame, from, to),
       scrollFrame: remapPriceMap(printPrices.canvas.scrollFrame, from, to),
+      unframe: remapPriceMap(printPrices.canvas.unframe, from, to),
     },
     paper: {
       fullFrame: remapPriceMap(printPrices.paper.fullFrame, from, to),
@@ -384,7 +393,7 @@ export function syncFormPrintOptionsWithCatalog(
     paper: { fullFrame: [], scrollFrame: [], noFrame: [] },
   }
   const nextPrices: PrintPricesShape = {
-    canvas: { fullFrame: {}, scrollFrame: {} },
+    canvas: { fullFrame: {}, scrollFrame: {}, unframe: {} },
     paper: { fullFrame: {}, unframe: {} },
   }
 
@@ -401,9 +410,6 @@ export function syncFormPrintOptionsWithCatalog(
       }
     }
   }
-  nextOptions.canvas.noFrame = [
-    ...new Set([...nextOptions.canvas.fullFrame, ...nextOptions.canvas.scrollFrame]),
-  ]
 
   for (const slot of ADMIN_PRINT_SLOTS.paper) {
     nextOptions.paper[slot.optionsKey] = printOptions.paper[slot.optionsKey].filter((label) => {
