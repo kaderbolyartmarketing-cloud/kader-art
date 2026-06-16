@@ -15583,3 +15583,108 @@ select.form-input-invalid:focus {
     width: 100%;
   }
 }
+
+/* Admin roles manager (Settings > Admin Users) */
+.admin-roles-manager {
+  margin-bottom: 8px;
+}
+
+.admin-roles-form-card,
+.admin-roles-card {
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 16px;
+  background: #fff;
+}
+
+.admin-roles-form-card {
+  margin-bottom: 16px;
+}
+
+.admin-roles-form-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.admin-roles-form-head h4 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.admin-roles-page-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px 12px;
+}
+
+.admin-roles-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-roles-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-roles-card-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-roles-card-description {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.admin-roles-card-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.admin-roles-page-tags {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: #4b5563;
+  line-height: 1.5;
+}
+
+.admin-auth-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.admin-auth-badge.linked {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.admin-auth-badge.pending {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.admin-role-badge.product_management {
+  background: #ede9fe;
+  color: #5b21b6;
+}
+
+.admin-role-badge.full_admin {
+  background: #dbeafe;
+  color: #1d4ed8;
+}

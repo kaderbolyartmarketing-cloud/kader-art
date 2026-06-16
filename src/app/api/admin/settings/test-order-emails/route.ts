@@ -22,12 +22,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
     }
 
-    const recipientEmail = admin.email || 'jarrod@joliveradvertising.com'
+    const recipientEmail = admin.user.email || 'jarrod@joliveradvertising.com'
     if (!recipientEmail) {
       return NextResponse.json({ error: 'No email on account' }, { status: 400 })
     }
 
-    const recipientName = admin.display_name || undefined
+    const recipientName = admin.user.display_name || undefined
     const now = new Date().toISOString()
     const mockOrderId = `TEST-${Date.now().toString(36).toUpperCase()}`
 

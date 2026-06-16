@@ -17,22 +17,53 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { createClient } from '../../../../lib/supabase/client';
+import AdminRolesManager, { type AdminRoleRecord } from './admin-roles-manager';
+
+type AdminRoleJoin = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  page_keys: string[];
+  is_system: boolean;
+};
 
 interface AdminUser {
   id: string;
   email: string;
   display_name: string | null;
-  role: 'admin' | 'super_admin';
+  role: 'admin' | 'super_admin' | string;
+  role_id: string | null;
+  auth_user_id: string | null;
   created_at: string;
   updated_at: string | null;
   last_login: string | null;
   created_by: string | null;
   notification_email: string | null;
   receive_sales_emails: boolean;
+  admin_roles?: AdminRoleJoin | AdminRoleJoin[] | null;
+}
+
+function unwrapRole(joined: AdminUser['admin_roles']): AdminRoleJoin | null {
+  if (!joined) return null;
+  if (Array.isArray(joined)) return joined[0] ?? null;
+  return joined;
+}
+
+function roleLabel(user: AdminUser): string {
+  const role = unwrapRole(user.admin_roles);
+  if (role?.name) return role.name;
+  return user.role === 'super_admin' ? 'Super Admin' : 'Admin';
+}
+
+function roleSlug(user: AdminUser): string {
+  const role = unwrapRole(user.admin_roles);
+  return role?.slug ?? (user.role === 'super_admin' ? 'super_admin' : 'admin');
 }
 
 interface SettingsClientProps {
   adminUsers: AdminUser[];
+  adminRoles: AdminRoleRecord[];
   currentUserEmail: string;
   isSuperAdmin: boolean;
   gtmContainerId: string;
@@ -58,7 +89,8 @@ interface SquareCatalogRow {
 }
 
 export default function SettingsClient({ 
-  adminUsers: initialAdminUsers, 
+  adminUsers: initialAdminUsers,
+  adminRoles: initialAdminRoles,
   currentUserEmail,
   isSuperAdmin,
   gtmContainerId: initialGtmId,
@@ -69,17 +101,25 @@ export default function SettingsClient({
   error: initialError 
 }: SettingsClientProps) {
   const [adminUsers, setAdminUsers] = useState<AdminUser[]>(initialAdminUsers);
+  const [adminRoles, setAdminRoles] = useState<AdminRoleRecord[]>(initialAdminRoles);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isAddingUser, setIsAddingUser] = useState(false);
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
   const [isEditingEmail, setIsEditingEmail] = useState<string | null>(null);
   const [editingEmailData, setEditingEmailData] = useState<{
     notification_email: string;
     receive_sales_emails: boolean;
   } | null>(null);
+  const defaultRoleId =
+    initialAdminRoles.find((r) => r.slug === 'full_admin')?.id ||
+    initialAdminRoles.find((r) => r.slug !== 'super_admin')?.id ||
+    '';
+
   const [newUser, setNewUser] = useState({
     email: '',
     display_name: '',
-    role: 'admin' as 'admin' | 'super_admin'
+    role_id: defaultRoleId,
+    send_magic_link: true,
   });
   const [error, setError] = useState<string | null>(initialError || null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -144,36 +184,51 @@ export default function SettingsClient({
       return;
     }
 
-    try {
-      const supabase = createClient();
-      
-      const { data, error: insertError } = await supabase
-        .from('admin_users')
-        .insert([{
-          email: newUser.email,
-          display_name: newUser.display_name,
-          role: newUser.role
-        }])
-        .select()
-        .single();
+    if (!newUser.role_id) {
+      setError('Please select a role');
+      return;
+    }
 
-      if (insertError) {
-        console.error('Error adding user:', insertError);
-        setError(insertError.message || 'Failed to add user');
+    setIsAddingUser(true);
+
+    try {
+      const res = await fetch('/api/admin/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: newUser.email.trim(),
+          display_name: newUser.display_name.trim(),
+          role_id: newUser.role_id,
+          send_magic_link: newUser.send_magic_link,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        setError(typeof data.error === 'string' ? data.error : 'Failed to add user');
         return;
       }
 
-      // Update local state
-      setAdminUsers([data, ...adminUsers]);
-      setSuccess('User added successfully!');
+      const created = data.user as AdminUser;
+      setAdminUsers([created, ...adminUsers]);
+      setSuccess(
+        typeof data.message === 'string'
+          ? data.message
+          : 'User added. They can sign in with a magic link from the admin login page.'
+      );
       setIsAddModalOpen(false);
-      setNewUser({ email: '', display_name: '', role: 'admin' });
+      setNewUser({
+        email: '',
+        display_name: '',
+        role_id: defaultRoleId,
+        send_magic_link: true,
+      });
 
-      // Clear success message after 3 seconds
-      setTimeout(() => setSuccess(null), 3000);
-    } catch (err) {
-      console.error('Error:', err);
+      setTimeout(() => setSuccess(null), 6000);
+    } catch {
       setError('An unexpected error occurred');
+    } finally {
+      setIsAddingUser(false);
     }
   };
 
@@ -197,29 +252,21 @@ export default function SettingsClient({
     setSuccess(null);
 
     try {
-      const supabase = createClient();
-      
-      const { error: deleteError } = await supabase
-        .from('admin_users')
-        .delete()
-        .eq('id', userId);
+      const res = await fetch(`/api/admin/users/${userId}`, { method: 'DELETE' });
+      const data = await res.json().catch(() => ({}));
 
-      if (deleteError) {
-        console.error('Error deleting user:', deleteError);
-        setError(deleteError.message || 'Failed to delete user');
+      if (!res.ok) {
+        setError(typeof data.error === 'string' ? data.error : 'Failed to delete user');
         setIsDeleting(null);
         return;
       }
 
-      // Update local state
-      setAdminUsers(adminUsers.filter(u => u.id !== userId));
-      setSuccess('User deleted successfully!');
+      setAdminUsers(adminUsers.filter((u) => u.id !== userId));
+      setSuccess('User removed from admin access.');
       setIsDeleting(null);
 
-      // Clear success message after 3 seconds
       setTimeout(() => setSuccess(null), 3000);
-    } catch (err) {
-      console.error('Error:', err);
+    } catch {
       setError('An unexpected error occurred');
       setIsDeleting(null);
     }
@@ -712,7 +759,8 @@ export default function SettingsClient({
             <div>
               <h2 className="admin-settings-section-title">Admin Users</h2>
               <p className="admin-settings-section-description">
-                Manage who has access to the admin dashboard and email notifications
+                Manage who has access to the admin dashboard. New users are added to Supabase Auth and
+                receive a magic link to sign in.
               </p>
             </div>
             {isSuperAdmin && (
@@ -727,12 +775,17 @@ export default function SettingsClient({
             )}
           </div>
 
-        <div className="admin-table-container">
+          {isSuperAdmin && (
+            <AdminRolesManager initialRoles={adminRoles} onRolesChange={setAdminRoles} />
+          )}
+
+        <div className="admin-table-container" style={{ marginTop: isSuperAdmin ? 24 : 0 }}>
           <table className="admin-users-table">
             <thead>
               <tr>
                 <th>User</th>
                 <th>Role</th>
+                <th>Auth</th>
                 <th>Email Notifications</th>
                 <th>Last Login</th>
                 <th>Created</th>
@@ -766,10 +819,19 @@ export default function SettingsClient({
                     </div>
                   </td>
                   <td data-label="Role">
-                    <span className={`admin-role-badge ${user.role}`}>
+                    <span className={`admin-role-badge ${roleSlug(user)}`}>
                       <Shield className="w-3 h-3" />
-                      {user.role === 'super_admin' ? 'Super Admin' : 'Admin'}
+                      {roleLabel(user)}
                     </span>
+                  </td>
+                  <td data-label="Auth">
+                    {user.auth_user_id ? (
+                      <span className="admin-auth-badge linked">Linked</span>
+                    ) : (
+                      <span className="admin-auth-badge pending" title="Links automatically on first magic-link sign-in">
+                        Pending
+                      </span>
+                    )}
                   </td>
                   <td data-label="Notifications">
                     {isEditingEmail === user.id ? (
@@ -1090,34 +1152,49 @@ export default function SettingsClient({
                 </div>
 
                 <div className="admin-form-group">
-                  <label htmlFor="role" className="admin-form-label">
+                  <label htmlFor="role_id" className="admin-form-label">
                     Role *
                   </label>
                   <select
-                    id="role"
-                    value={newUser.role}
-                    onChange={(e) => setNewUser({ ...newUser, role: e.target.value as 'admin' | 'super_admin' })}
+                    id="role_id"
+                    value={newUser.role_id}
+                    onChange={(e) => setNewUser({ ...newUser, role_id: e.target.value })}
                     className="admin-form-select"
+                    required
                   >
-                    <option value="admin">Admin</option>
-                    <option value="super_admin">Super Admin</option>
+                    {adminRoles.map((role) => (
+                      <option key={role.id} value={role.id}>
+                        {role.name}
+                      </option>
+                    ))}
                   </select>
                   <p className="admin-form-help">
-                    Super admins can manage other admin users
+                    Roles control which admin pages this user can access. Super admins can manage users and roles.
                   </p>
                 </div>
+
+                <label className="admin-new-product-checkbox" style={{ marginBottom: 8 }}>
+                  <input
+                    type="checkbox"
+                    checked={newUser.send_magic_link}
+                    onChange={(e) => setNewUser({ ...newUser, send_magic_link: e.target.checked })}
+                    disabled={isAddingUser}
+                  />
+                  <span>Send magic link / invite email via Supabase Auth</span>
+                </label>
 
                 <div className="admin-modal-footer">
                   <button
                     type="button"
                     onClick={() => setIsAddModalOpen(false)}
                     className="admin-button secondary"
+                    disabled={isAddingUser}
                   >
                     Cancel
                   </button>
-                  <button type="submit" className="admin-button primary">
+                  <button type="submit" className="admin-button primary" disabled={isAddingUser}>
                     <Plus className="w-4 h-4" />
-                    Add User
+                    {isAddingUser ? 'Adding...' : 'Add User'}
                   </button>
                 </div>
               </form>

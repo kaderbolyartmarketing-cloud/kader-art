@@ -32,6 +32,23 @@ function AdminLoginForm() {
     const redirectTo = searchParams.get('redirectTo') || '/admin'
 
     try {
+      const checkRes = await fetch('/api/auth/check-admin-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim() }),
+      })
+      const checkData = await checkRes.json().catch(() => ({}))
+
+      if (!checkRes.ok || !checkData.allowed) {
+        setError(
+          typeof checkData.error === 'string'
+            ? checkData.error
+            : 'This email is not authorized for admin access.'
+        )
+        setIsLoading(false)
+        return
+      }
+
       const { error } = await supabase.auth.signInWithOtp({
         email,
         options: {

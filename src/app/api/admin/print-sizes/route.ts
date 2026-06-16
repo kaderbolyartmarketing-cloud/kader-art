@@ -71,7 +71,7 @@ export async function PUT(request: NextRequest) {
     }
 
     const normalized = normalizePrintSizeCatalogForSave(sizes)
-    const { error } = await savePrintSizeCatalog(supabase, normalized, admin.email)
+    const { error } = await savePrintSizeCatalog(supabase, normalized, admin.user.email)
     if (error) {
       return NextResponse.json({ error }, { status: 500 })
     }

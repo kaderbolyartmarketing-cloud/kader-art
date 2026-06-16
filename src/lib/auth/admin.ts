@@ -1,41 +1,38 @@
-import { createClient } from '../supabase/server'
-import { AdminUser } from '../types/database'
+import { getAdminSession, sessionCanAccessPage, type AdminSession } from '@/lib/auth/admin-session'
+import type { AdminPageKey } from '@/lib/auth/admin-pages'
 
-export async function getCurrentAdmin(): Promise<AdminUser | null> {
-  const supabase = await createClient()
-  
-  const { data: { user } } = await supabase.auth.getUser()
-  
-  console.log('🔍 Debug - User from auth:', user?.email)
-  
-  if (!user?.email) {
-    console.log('❌ No user email found')
-    return null
-  }
+export type { AdminSession } from '@/lib/auth/admin-session'
 
-  const { data: adminUser, error } = await supabase
-    .from('admin_users')
-    .select('*')
-    .eq('email', user.email)
-    .single()
-
-  console.log('🔍 Debug - Admin user query result:', { adminUser, error })
-  console.log('🔍 Debug - Looking for email:', user.email)
-
-  return adminUser
+export async function getCurrentAdminSession(): Promise<AdminSession | null> {
+  return getAdminSession()
 }
 
-export async function requireAdmin(): Promise<AdminUser> {
-  const admin = await getCurrentAdmin()
-  
-  if (!admin) {
+/** @deprecated Use getCurrentAdminSession — returns the admin_users row only. */
+export async function getCurrentAdmin() {
+  const session = await getAdminSession()
+  return session?.user ?? null
+}
+
+export async function requireAdmin(options?: { pageKey?: AdminPageKey }): Promise<AdminSession> {
+  const session = await getAdminSession()
+  if (!session) {
     throw new Error('Admin access required')
   }
-  
-  return admin
+  if (options?.pageKey && !sessionCanAccessPage(session, options.pageKey)) {
+    throw new Error('You do not have permission to access this area')
+  }
+  return session
+}
+
+export async function requireSuperAdmin(): Promise<AdminSession> {
+  const session = await requireAdmin()
+  if (!session.isSuperAdmin) {
+    throw new Error('Super admin access required')
+  }
+  return session
 }
 
 export async function isAdmin(): Promise<boolean> {
-  const admin = await getCurrentAdmin()
-  return !!admin
+  const session = await getAdminSession()
+  return !!session
 }
