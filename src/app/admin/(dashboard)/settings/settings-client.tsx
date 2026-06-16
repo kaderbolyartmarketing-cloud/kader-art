@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Plus,
@@ -141,6 +142,11 @@ export default function SettingsClient({
   const [squareCatalogCursor, setSquareCatalogCursor] = useState<string | null>(null);
   const [squareCatalogLoading, setSquareCatalogLoading] = useState(false);
   const [squareCatalogError, setSquareCatalogError] = useState<string | null>(null);
+  const [modalMounted, setModalMounted] = useState(false);
+
+  useEffect(() => {
+    setModalMounted(true);
+  }, []);
 
   const loadSquareCatalog = async (append: boolean) => {
     setSquareCatalogLoading(true);
@@ -1093,115 +1099,125 @@ export default function SettingsClient({
         </div>
       )}
 
-      {/* Add User Modal */}
-      <AnimatePresence>
-        {isAddModalOpen && (
-          <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="admin-modal-backdrop"
-              onClick={() => setIsAddModalOpen(false)}
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="admin-modal"
-            >
-              <div className="admin-modal-header">
-                <h3 className="admin-modal-title">Add Admin User</h3>
-                <button
+      {/* Add User Modal — portaled so it centers on the viewport */}
+      {modalMounted &&
+        createPortal(
+          <AnimatePresence>
+            {isAddModalOpen && (
+              <div className="admin-modal-portal" role="dialog" aria-modal="true" aria-labelledby="add-admin-user-title">
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="admin-modal-backdrop"
                   onClick={() => setIsAddModalOpen(false)}
-                  className="admin-modal-close"
-                >
-                  <X className="w-5 h-5" />
-                </button>
+                />
+                <div className="admin-modal-layer">
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.95, y: 12 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.95, y: 12 }}
+                    className="admin-modal"
+                  >
+                    <div className="admin-modal-header">
+                      <h3 id="add-admin-user-title" className="admin-modal-title">
+                        Add Admin User
+                      </h3>
+                      <button
+                        onClick={() => setIsAddModalOpen(false)}
+                        className="admin-modal-close"
+                        type="button"
+                        aria-label="Close"
+                      >
+                        <X className="w-5 h-5" />
+                      </button>
+                    </div>
+
+                    <form onSubmit={handleAddUser} className="admin-modal-form">
+                      <div className="admin-form-group">
+                        <label htmlFor="display_name" className="admin-form-label">
+                          Display Name *
+                        </label>
+                        <input
+                          type="text"
+                          id="display_name"
+                          value={newUser.display_name}
+                          onChange={(e) => setNewUser({ ...newUser, display_name: e.target.value })}
+                          className="admin-form-input"
+                          placeholder="John Doe"
+                          required
+                        />
+                      </div>
+
+                      <div className="admin-form-group">
+                        <label htmlFor="email" className="admin-form-label">
+                          Email Address *
+                        </label>
+                        <input
+                          type="email"
+                          id="email"
+                          value={newUser.email}
+                          onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
+                          className="admin-form-input"
+                          placeholder="john@example.com"
+                          required
+                        />
+                      </div>
+
+                      <div className="admin-form-group">
+                        <label htmlFor="role_id" className="admin-form-label">
+                          Role *
+                        </label>
+                        <select
+                          id="role_id"
+                          value={newUser.role_id}
+                          onChange={(e) => setNewUser({ ...newUser, role_id: e.target.value })}
+                          className="admin-form-select"
+                          required
+                        >
+                          {adminRoles.map((role) => (
+                            <option key={role.id} value={role.id}>
+                              {role.name}
+                            </option>
+                          ))}
+                        </select>
+                        <p className="admin-form-help">
+                          Roles control which admin pages this user can access. Super admins can manage users and roles.
+                        </p>
+                      </div>
+
+                      <label className="admin-new-product-checkbox" style={{ marginBottom: 8 }}>
+                        <input
+                          type="checkbox"
+                          checked={newUser.send_magic_link}
+                          onChange={(e) => setNewUser({ ...newUser, send_magic_link: e.target.checked })}
+                          disabled={isAddingUser}
+                        />
+                        <span>Send magic link / invite email via Supabase Auth</span>
+                      </label>
+
+                      <div className="admin-modal-footer">
+                        <button
+                          type="button"
+                          onClick={() => setIsAddModalOpen(false)}
+                          className="admin-button secondary"
+                          disabled={isAddingUser}
+                        >
+                          Cancel
+                        </button>
+                        <button type="submit" className="admin-button primary" disabled={isAddingUser}>
+                          <Plus className="w-4 h-4" />
+                          {isAddingUser ? 'Adding...' : 'Add User'}
+                        </button>
+                      </div>
+                    </form>
+                  </motion.div>
+                </div>
               </div>
-
-              <form onSubmit={handleAddUser} className="admin-modal-form">
-                <div className="admin-form-group">
-                  <label htmlFor="display_name" className="admin-form-label">
-                    Display Name *
-                  </label>
-                  <input
-                    type="text"
-                    id="display_name"
-                    value={newUser.display_name}
-                    onChange={(e) => setNewUser({ ...newUser, display_name: e.target.value })}
-                    className="admin-form-input"
-                    placeholder="John Doe"
-                    required
-                  />
-                </div>
-
-                <div className="admin-form-group">
-                  <label htmlFor="email" className="admin-form-label">
-                    Email Address *
-                  </label>
-                  <input
-                    type="email"
-                    id="email"
-                    value={newUser.email}
-                    onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
-                    className="admin-form-input"
-                    placeholder="john@example.com"
-                    required
-                  />
-                </div>
-
-                <div className="admin-form-group">
-                  <label htmlFor="role_id" className="admin-form-label">
-                    Role *
-                  </label>
-                  <select
-                    id="role_id"
-                    value={newUser.role_id}
-                    onChange={(e) => setNewUser({ ...newUser, role_id: e.target.value })}
-                    className="admin-form-select"
-                    required
-                  >
-                    {adminRoles.map((role) => (
-                      <option key={role.id} value={role.id}>
-                        {role.name}
-                      </option>
-                    ))}
-                  </select>
-                  <p className="admin-form-help">
-                    Roles control which admin pages this user can access. Super admins can manage users and roles.
-                  </p>
-                </div>
-
-                <label className="admin-new-product-checkbox" style={{ marginBottom: 8 }}>
-                  <input
-                    type="checkbox"
-                    checked={newUser.send_magic_link}
-                    onChange={(e) => setNewUser({ ...newUser, send_magic_link: e.target.checked })}
-                    disabled={isAddingUser}
-                  />
-                  <span>Send magic link / invite email via Supabase Auth</span>
-                </label>
-
-                <div className="admin-modal-footer">
-                  <button
-                    type="button"
-                    onClick={() => setIsAddModalOpen(false)}
-                    className="admin-button secondary"
-                    disabled={isAddingUser}
-                  >
-                    Cancel
-                  </button>
-                  <button type="submit" className="admin-button primary" disabled={isAddingUser}>
-                    <Plus className="w-4 h-4" />
-                    {isAddingUser ? 'Adding...' : 'Add User'}
-                  </button>
-                </div>
-              </form>
-            </motion.div>
-          </>
+            )}
+          </AnimatePresence>,
+          document.body
         )}
-      </AnimatePresence>
     </div>
   );
 }

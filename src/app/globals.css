@@ -14251,25 +14251,41 @@ main {
 }
 
 /* Modal */
-.admin-modal-backdrop {
+.admin-modal-portal {
   position: fixed;
+  inset: 0;
+  z-index: 200;
+}
+
+.admin-modal-backdrop {
+  position: absolute;
   inset: 0;
   background: rgba(0, 0, 0, 0.5);
   backdrop-filter: blur(4px);
-  z-index: 50;
+  z-index: 0;
+}
+
+.admin-modal-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  pointer-events: none;
 }
 
 .admin-modal {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 90%;
+  position: relative;
+  width: 100%;
   max-width: 500px;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
   background: white;
   border-radius: 12px;
   box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-  z-index: 51;
+  pointer-events: auto;
 }
 
 .admin-modal-header {
@@ -14387,7 +14403,7 @@ main {
   }
 
   .admin-modal {
-    width: 95%;
+    max-width: none;
   }
 }
 
