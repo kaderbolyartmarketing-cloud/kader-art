@@ -5673,7 +5673,127 @@ main {
 .admin-print-size-catalog-footer {
   margin-top: 0.85rem;
   display: flex;
-  justify-content: flex-end;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.admin-print-size-catalog-footer-note {
+  margin: 0;
+  flex: 1;
+  min-width: 12rem;
+  max-width: 36rem;
+}
+
+.admin-print-size-catalog-header-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-print-size-catalog-collapse {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+}
+
+.admin-print-size-catalog-chevron {
+  flex-shrink: 0;
+  margin-top: 0.15rem;
+  color: #64748b;
+  transition: transform 0.2s ease;
+}
+
+.admin-print-size-catalog-chevron.open {
+  transform: rotate(180deg);
+}
+
+.admin-print-size-catalog-collapsed-summary {
+  margin: 0 0 0.5rem;
+}
+
+.admin-print-size-catalog-table-wrap {
+  overflow-x: auto;
+  margin-bottom: 0.5rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.admin-print-size-catalog-table {
+  min-width: 640px;
+}
+
+.admin-print-size-catalog-table-head,
+.admin-print-size-catalog-table-row {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(8rem, 1.4fr) minmax(9rem, 1fr) minmax(7rem, 0.8fr) auto;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.55rem 0.75rem;
+}
+
+.admin-print-size-catalog-table-head {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #64748b;
+  background: #f1f5f9;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.admin-print-size-catalog-table-row {
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.admin-print-size-catalog-table-row:last-child {
+  border-bottom: none;
+}
+
+.admin-print-size-catalog-size-cell {
+  min-width: 0;
+}
+
+.admin-print-size-catalog-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.admin-print-size-catalog-pill {
+  padding: 0.2rem 0.45rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #fff;
+  color: #475569;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.admin-print-size-catalog-pill:hover:not(:disabled) {
+  border-color: #94a3b8;
+  background: #f8fafc;
+}
+
+.admin-print-size-catalog-pill.active {
+  border-color: #2563eb;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.admin-print-size-catalog-pill:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .admin-print-size-catalog-apply {

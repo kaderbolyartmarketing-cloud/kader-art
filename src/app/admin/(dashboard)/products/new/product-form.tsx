@@ -15,7 +15,6 @@ import {
   applyPrintSizeLabelChange,
   normalizePrintSizeCatalogForSave,
   printSizeLabelsForSlot,
-  syncFormPrintOptionsWithCatalog,
   type AdminPrintSlotConfig,
   type CanvasAdminPrintSlot,
   type PaperAdminPrintSlot,
@@ -165,16 +164,11 @@ export default function ProductForm({
     rename?: { from: string; to: string }
   ) => {
     setPrintSizeCatalog(sizes)
+    if (!rename?.from) return
+
     setForm((prev) => {
-      let printOptions = prev.printOptions
-      let printPrices = prev.printPrices
-      if (rename?.from) {
-        const remapped = applyPrintSizeLabelChange(printOptions, printPrices, rename)
-        printOptions = remapped.printOptions
-        printPrices = remapped.printPrices
-      }
-      const synced = syncFormPrintOptionsWithCatalog(printOptions, printPrices, sizes)
-      return { ...prev, printOptions: synced.printOptions, printPrices: synced.printPrices }
+      const remapped = applyPrintSizeLabelChange(prev.printOptions, prev.printPrices, rename)
+      return { ...prev, printOptions: remapped.printOptions, printPrices: remapped.printPrices }
     })
   }
 
@@ -897,8 +891,8 @@ export default function ProductForm({
                 </label>
                 <FieldError field="printOptions" />
                 <p className="form-help" style={{ marginBottom: 12 }}>
-                  Enable sizes per material/frame and set a <strong>price (USD)</strong> for each selection. Only sizes
-                  whose catalog &quot;Apply to&quot; checkboxes match each section appear here.
+                  Enable sizes per material/frame and set a <strong>price (USD)</strong> for each selection. Catalog
+                  pills control which sizes are offered here; sizes already on this product always remain visible.
                 </p>
                 <div className="admin-new-product-print-size-grid">
                   {(['canvas', 'paper'] as const).map((material) => (

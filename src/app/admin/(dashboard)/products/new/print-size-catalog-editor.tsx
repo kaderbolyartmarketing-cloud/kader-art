@@ -1,12 +1,11 @@
 'use client'
 
 import { useState } from 'react'
-import { GripVertical, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ChevronDown, GripVertical, Pencil, Plus, Trash2 } from 'lucide-react'
 import {
   cloneApplyTo,
   createPrintSizeId,
   EMPTY_PRINT_SIZE_APPLY_TO,
-  PRINT_SIZE_APPLY_TO_OPTIONS,
   sortPrintSizes,
   sizeAppliesToSlot,
   toggleApplyToSlot,
@@ -25,6 +24,17 @@ type Props = {
   disabled?: boolean
 }
 
+const CANVAS_SLOTS: { slot: CatalogApplyToSlot; short: string; title: string }[] = [
+  { slot: 'fullFrame', short: 'Full', title: 'Full Frame' },
+  { slot: 'scrollFrame', short: 'Scroll', title: 'Scroll Frame' },
+  { slot: 'unframe', short: 'Unframed', title: 'Unframed' },
+]
+
+const PAPER_SLOTS: { slot: CatalogApplyToSlot; short: string; title: string }[] = [
+  { slot: 'fullFrame', short: 'Full', title: 'Full Frame' },
+  { slot: 'unframe', short: 'Unframe', title: 'Unframe' },
+]
+
 export default function PrintSizeCatalogEditor({
   sizes,
   onChange,
@@ -36,6 +46,7 @@ export default function PrintSizeCatalogEditor({
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draftLabel, setDraftLabel] = useState('')
   const [localError, setLocalError] = useState<string | null>(null)
+  const [listOpen, setListOpen] = useState(true)
 
   const sorted = sortPrintSizes(sizes)
 
@@ -87,6 +98,7 @@ export default function PrintSizeCatalogEditor({
       applyTo: cloneApplyTo(EMPTY_PRINT_SIZE_APPLY_TO),
     }
     updateSizes([...sizes, entry])
+    setListOpen(true)
     setEditingId(entry.id)
     setDraftLabel('')
     setLocalError(null)
@@ -137,15 +149,50 @@ export default function PrintSizeCatalogEditor({
     await onSave()
   }
 
+  const renderPills = (
+    size: PrintSizeDefinition,
+    material: PrintMaterialKey,
+    slots: typeof CANVAS_SLOTS | typeof PAPER_SLOTS
+  ) => (
+    <div className="admin-print-size-catalog-pills" role="group">
+      {slots.map(({ slot, short, title }) => {
+        const active = sizeAppliesToSlot(size, material, slot)
+        return (
+          <button
+            key={`${size.id}-${material}-${slot}`}
+            type="button"
+            className={`admin-print-size-catalog-pill${active ? ' active' : ''}`}
+            title={`${material === 'canvas' ? 'Canvas' : 'Paper'} · ${title}`}
+            disabled={disabled || saving}
+            aria-pressed={active}
+            onClick={() => toggleSlot(size.id, material, slot, !active)}
+          >
+            {short}
+          </button>
+        )
+      })}
+    </div>
+  )
+
   return (
     <div className="admin-print-size-catalog">
       <div className="admin-print-size-catalog-header">
-        <div>
-          <h3 className="admin-print-size-catalog-title">Print size catalog</h3>
-          <p className="form-help" style={{ margin: 0 }}>
-            Add sizes here and choose which material/frame sections they appear in below. Save the catalog after
-            changes.
-          </p>
+        <div className="admin-print-size-catalog-header-main">
+          <button
+            type="button"
+            className="admin-print-size-catalog-collapse"
+            onClick={() => setListOpen((open) => !open)}
+            aria-expanded={listOpen}
+          >
+            <ChevronDown className={`admin-print-size-catalog-chevron${listOpen ? ' open' : ''}`} size={18} />
+            <div>
+              <h3 className="admin-print-size-catalog-title">Print size catalog</h3>
+              <p className="form-help" style={{ margin: 0 }}>
+                Global sizes shared across all print products. Toggle which sections each size appears in, then save
+                the catalog.
+              </p>
+            </div>
+          </button>
         </div>
         <button
           type="button"
@@ -171,123 +218,133 @@ export default function PrintSizeCatalogEditor({
         </div>
       )}
 
-      <ul className="admin-print-size-catalog-list">
-        {sorted.map((size) => {
-          const isEditing = editingId === size.id
-          return (
-            <li key={size.id} className="admin-print-size-catalog-item">
-              <div className="admin-print-size-catalog-item-top">
-                <div className="admin-print-size-catalog-item-order" aria-hidden>
-                  <button
-                    type="button"
-                    className="admin-print-size-catalog-order-btn"
-                    title="Move up"
-                    disabled={disabled || saving || sorted[0]?.id === size.id}
-                    onClick={() => moveSize(size.id, -1)}
-                  >
-                    ↑
-                  </button>
-                  <button
-                    type="button"
-                    className="admin-print-size-catalog-order-btn"
-                    title="Move down"
-                    disabled={disabled || saving || sorted[sorted.length - 1]?.id === size.id}
-                    onClick={() => moveSize(size.id, 1)}
-                  >
-                    ↓
-                  </button>
-                  <GripVertical className="admin-print-size-catalog-grip" strokeWidth={1.5} />
-                </div>
-                {isEditing ? (
-                  <input
-                    type="text"
-                    className="form-input admin-print-size-catalog-input"
-                    value={draftLabel}
-                    onChange={(e) => setDraftLabel(e.target.value)}
-                    placeholder={'e.g. (60" x 60")'}
-                    autoFocus
-                    disabled={disabled || saving}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault()
-                        commitEdit(size.id)
-                      }
-                      if (e.key === 'Escape') cancelEdit()
-                    }}
-                  />
-                ) : (
-                  <span className="admin-print-size-catalog-label">{size.label || '(empty)'}</span>
-                )}
-                <div className="admin-print-size-catalog-item-actions">
-                  {isEditing ? (
-                    <>
-                      <button
-                        type="button"
-                        className="admin-button primary"
-                        disabled={disabled || saving}
-                        onClick={() => commitEdit(size.id)}
-                      >
-                        Done
-                      </button>
-                      <button
-                        type="button"
-                        className="admin-button secondary"
-                        disabled={disabled || saving}
-                        onClick={cancelEdit}
-                      >
-                        Cancel
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        className="admin-print-size-catalog-icon-btn"
-                        title="Edit label"
-                        disabled={disabled || saving}
-                        onClick={() => startEdit(size)}
-                      >
-                        <Pencil size={16} aria-hidden />
-                      </button>
-                      <button
-                        type="button"
-                        className="admin-print-size-catalog-icon-btn danger"
-                        title="Remove size"
-                        disabled={disabled || saving}
-                        onClick={() => removeSize(size.id)}
-                      >
-                        <Trash2 size={16} aria-hidden />
-                      </button>
-                    </>
-                  )}
-                </div>
+      {listOpen ? (
+        <>
+          <div className="admin-print-size-catalog-table-wrap">
+            <div className="admin-print-size-catalog-table" role="table" aria-label="Print size catalog">
+              <div className="admin-print-size-catalog-table-head" role="row">
+                <span role="columnheader" aria-label="Reorder" />
+                <span role="columnheader">Size</span>
+                <span role="columnheader">Canvas</span>
+                <span role="columnheader">Paper</span>
+                <span role="columnheader" aria-label="Actions" />
               </div>
-              <div className="admin-print-size-catalog-apply">
-                <span className="admin-print-size-catalog-apply-label">Apply to:</span>
-                <div className="admin-print-size-catalog-apply-options">
-                  {PRINT_SIZE_APPLY_TO_OPTIONS.map(({ material, slot, label }) => (
-                    <label key={`${size.id}-${material}-${slot}`} className="admin-print-size-catalog-apply-option">
-                      <input
-                        type="checkbox"
-                        checked={sizeAppliesToSlot(size, material, slot)}
-                        disabled={disabled || saving}
-                        onChange={(e) => toggleSlot(size.id, material, slot, e.target.checked)}
-                      />
-                      <span>{label}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-            </li>
-          )
-        })}
-      </ul>
 
-      {sorted.length === 0 ? (
-        <p className="form-help">No sizes yet. Add at least one size for print products.</p>
-      ) : null}
+              {sorted.map((size) => {
+                const isEditing = editingId === size.id
+                return (
+                  <div key={size.id} className="admin-print-size-catalog-table-row" role="row">
+                    <div className="admin-print-size-catalog-item-order" aria-hidden>
+                      <button
+                        type="button"
+                        className="admin-print-size-catalog-order-btn"
+                        title="Move up"
+                        disabled={disabled || saving || sorted[0]?.id === size.id}
+                        onClick={() => moveSize(size.id, -1)}
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        className="admin-print-size-catalog-order-btn"
+                        title="Move down"
+                        disabled={disabled || saving || sorted[sorted.length - 1]?.id === size.id}
+                        onClick={() => moveSize(size.id, 1)}
+                      >
+                        ↓
+                      </button>
+                      <GripVertical className="admin-print-size-catalog-grip" strokeWidth={1.5} />
+                    </div>
+
+                    <div className="admin-print-size-catalog-size-cell" role="cell">
+                      {isEditing ? (
+                        <input
+                          type="text"
+                          className="form-input admin-print-size-catalog-input"
+                          value={draftLabel}
+                          onChange={(e) => setDraftLabel(e.target.value)}
+                          placeholder={'e.g. 24" x 36"'}
+                          autoFocus
+                          disabled={disabled || saving}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault()
+                              commitEdit(size.id)
+                            }
+                            if (e.key === 'Escape') cancelEdit()
+                          }}
+                        />
+                      ) : (
+                        <span className="admin-print-size-catalog-label">{size.label || '(empty)'}</span>
+                      )}
+                    </div>
+
+                    <div role="cell">{renderPills(size, 'canvas', CANVAS_SLOTS)}</div>
+                    <div role="cell">{renderPills(size, 'paper', PAPER_SLOTS)}</div>
+
+                    <div className="admin-print-size-catalog-item-actions" role="cell">
+                      {isEditing ? (
+                        <>
+                          <button
+                            type="button"
+                            className="admin-button primary"
+                            disabled={disabled || saving}
+                            onClick={() => commitEdit(size.id)}
+                          >
+                            Done
+                          </button>
+                          <button
+                            type="button"
+                            className="admin-button secondary"
+                            disabled={disabled || saving}
+                            onClick={cancelEdit}
+                          >
+                            Cancel
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            className="admin-print-size-catalog-icon-btn"
+                            title="Edit label"
+                            disabled={disabled || saving}
+                            onClick={() => startEdit(size)}
+                          >
+                            <Pencil size={16} aria-hidden />
+                          </button>
+                          <button
+                            type="button"
+                            className="admin-print-size-catalog-icon-btn danger"
+                            title="Remove size"
+                            disabled={disabled || saving}
+                            onClick={() => removeSize(size.id)}
+                          >
+                            <Trash2 size={16} aria-hidden />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+
+          {sorted.length === 0 ? (
+            <p className="form-help">No sizes yet. Add at least one size for print products.</p>
+          ) : null}
+        </>
+      ) : (
+        <p className="form-help admin-print-size-catalog-collapsed-summary">
+          {sorted.length} size{sorted.length === 1 ? '' : 's'} in catalog
+        </p>
+      )}
 
       <div className="admin-print-size-catalog-footer">
+        <p className="form-help admin-print-size-catalog-footer-note">
+          Saving updates the global catalog. Sizes already on other products stay until you change those products.
+        </p>
         <button
           type="button"
           className="admin-button primary"
