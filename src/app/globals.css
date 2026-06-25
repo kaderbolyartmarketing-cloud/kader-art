@@ -6228,11 +6228,13 @@ main {
   border-radius: 8px;
   font-size: 14px;
   background: #f9fafb;
+  color: #111827;
 }
 
 .admin-products-v2-search-input:focus {
   outline: none;
   border-color: #6366f1;
+  color: #111827;
   background: #fff;
   box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
 }
