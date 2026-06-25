@@ -15,7 +15,6 @@ import {
   type PrintEditionKey,
 } from '@/lib/products/print-bundle'
 import type { PrintFrameKey } from '@/lib/products/print-pricing'
-import { shouldShowAdminPrintSlot } from '@/lib/products/print-options-availability'
 
 const FRAME_ALLOW_OPTIONS: { key: PrintFrameKey; label: string }[] = [
   { key: 'fullFrame', label: 'Full Frame' },
@@ -198,14 +197,19 @@ export default function PrintBundleFormSection({
         </div>
 
         <div className="admin-new-product-print-size-grid" style={{ marginTop: 16 }}>
-          {(['canvas', 'paper'] as const).map((material) => (
+          {(['canvas', 'paper'] as const)
+            .filter(
+              (material) =>
+                material === 'canvas' ||
+                getFramesForMaterial(material).some((f) => state.allowedFrames.includes(f))
+            )
+            .map((material) => (
             <div key={material} className="admin-new-product-print-size-card">
               <h4 className="admin-new-product-print-size-title">
                 {material === 'canvas' ? 'Canvas' : 'Paper'}
               </h4>
               {ADMIN_PRINT_SLOTS[material]
                 .filter((slot) => slotAllowedForEdition(slot.slot, state.allowedFrames))
-                .filter((slot) => shouldShowAdminPrintSlot(state.printOptions, material, slot.slot))
                 .map((slot) => (
                   <div key={`${edition}-${material}-${slot.slot}`} style={{ marginBottom: 10 }}>
                     <p className="form-help" style={{ marginBottom: 6 }}>
@@ -222,7 +226,8 @@ export default function PrintBundleFormSection({
                         if (slotChoices.length === 0) {
                           return (
                             <p className="form-help">
-                              No catalog sizes apply. Adjust catalog apply-to pills above.
+                              No catalog sizes apply to this section. Toggle apply-to pills for this
+                              frame type in the print size catalog above.
                             </p>
                           )
                         }
