@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   ADMIN_PRINT_SLOTS,
   printSizeLabelsForSlot,
@@ -10,6 +10,7 @@ import {
 } from '@/lib/products/print-sizes'
 import {
   getFramesForMaterial,
+  normalizePrintBundleFormForSave,
   type PrintBundleEditionFormState,
   type PrintBundleFormState,
   type PrintEditionKey,
@@ -28,6 +29,7 @@ type Props = {
   printSizeCatalog: PrintSizeDefinition[]
   defaultPriceUsd: string
   disabled?: boolean
+  validationMessage?: string
 }
 
 function uniqueSizes(values: string[]) {
@@ -45,22 +47,41 @@ export default function PrintBundleFormSection({
   printSizeCatalog,
   defaultPriceUsd,
   disabled = false,
+  validationMessage,
 }: Props) {
   const [activeEdition, setActiveEdition] = useState<PrintEditionKey>('pair')
 
+  useEffect(() => {
+    if (validationMessage?.toLowerCase().includes('individual')) {
+      setActiveEdition('individual')
+    }
+  }, [validationMessage])
+
+  const applyChange = (next: PrintBundleFormState) => {
+    onChange(normalizePrintBundleFormForSave(next))
+  }
+
   const updateEdition = (edition: PrintEditionKey, patch: Partial<PrintBundleEditionFormState>) => {
-    onChange({
+    const next: PrintBundleFormState = {
       ...value,
       [edition]: { ...value[edition], ...patch },
-    })
+    }
+    applyChange(next)
   }
 
   const toggleAllowedFrame = (edition: PrintEditionKey, frame: PrintFrameKey) => {
     const current = value[edition].allowedFrames
-    const next = current.includes(frame)
+    const nextFrames = current.includes(frame)
       ? current.filter((f) => f !== frame)
       : [...current, frame]
-    updateEdition(edition, { allowedFrames: next })
+    let next: PrintBundleFormState = {
+      ...value,
+      [edition]: { ...value[edition], allowedFrames: nextFrames },
+    }
+    if (edition === 'pair') {
+      next = normalizePrintBundleFormForSave(next)
+    }
+    applyChange(next)
   }
 
   const toggleSize = (
@@ -301,13 +322,40 @@ export default function PrintBundleFormSection({
           type="checkbox"
           checked={value.enabled}
           disabled={disabled}
-          onChange={(e) => onChange({ ...value, enabled: e.target.checked })}
+          onChange={(e) => {
+            const enabled = e.target.checked
+            const next: PrintBundleFormState = enabled
+              ? {
+                  ...value,
+                  enabled: true,
+                  pair: {
+                    ...value.pair,
+                    allowedFrames:
+                      value.pair.allowedFrames.length > 0
+                        ? value.pair.allowedFrames
+                        : ['fullFrame'],
+                  },
+                }
+              : { ...value, enabled: false }
+            applyChange(next)
+          }}
         />
         <span>Enable Pair / Individual bundle (Homme &amp; Femme)</span>
       </label>
 
+      {validationMessage ? (
+        <p className="form-error" style={{ marginBottom: 12 }}>
+          {validationMessage}
+        </p>
+      ) : null}
+
       {value.enabled ? (
         <>
+          <p className="form-help" style={{ marginBottom: 12 }}>
+            Configure <strong>Pair</strong> and <strong>Individual</strong> separately. Individual
+            sizes/prices are shared for Homme and Femme. Allowed frame types on Pair copy to
+            Individual until you customize the Individual tab.
+          </p>
           <div className="admin-settings-tablist" style={{ marginBottom: 16 }}>
             <button
               type="button"

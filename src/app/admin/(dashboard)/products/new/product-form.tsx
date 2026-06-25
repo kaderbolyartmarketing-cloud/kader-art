@@ -22,10 +22,10 @@ import {
 } from '@/lib/products/print-sizes'
 import {
   materialHasAnyPrintSelection,
-  shouldShowAdminPrintSlot,
 } from '@/lib/products/print-options-availability'
 import {
   buildPrintBundlePayloadFromForm,
+  bundleFormToLegacyPrintForm,
   emptyPrintBundleFormState,
   printBundleFormFromMetadata,
   type PrintBundleFormState,
@@ -156,13 +156,31 @@ export default function ProductForm({
   const router = useRouter()
   const isEdit = mode === 'edit'
 
-  const [form, setForm] = useState<ProductFormState>(() => ({
-    ...initialState,
-    ...initialForm,
-    printOptions: initialForm?.printOptions ?? initialState.printOptions,
-    printPrices: initialForm?.printPrices ?? emptyPrintPriceFormMaps(),
-    printBundle: initialForm?.printBundle ?? printBundleFormFromMetadata(initialMetadata),
-  }))
+  const [form, setForm] = useState<ProductFormState>(() => {
+    const printBundle =
+      initialForm?.printBundle ?? printBundleFormFromMetadata(initialMetadata)
+    const legacyPrintEmpty =
+      !materialHasAnyPrintSelection(initialForm?.printOptions, 'canvas') &&
+      !materialHasAnyPrintSelection(initialForm?.printOptions, 'paper')
+    const legacyFromBundle =
+      printBundle.enabled && legacyPrintEmpty
+        ? bundleFormToLegacyPrintForm(printBundle)
+        : null
+
+    return {
+      ...initialState,
+      ...initialForm,
+      printOptions:
+        legacyFromBundle?.printOptions ??
+        initialForm?.printOptions ??
+        initialState.printOptions,
+      printPrices:
+        legacyFromBundle?.printPrices ??
+        initialForm?.printPrices ??
+        emptyPrintPriceFormMaps(),
+      printBundle,
+    }
+  })
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>(initialCategoryIds ?? [])
   const [slugTouched, setSlugTouched] = useState(isEdit)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -175,9 +193,17 @@ export default function ProductForm({
     null
   )
   const [walkthroughOpen, setWalkthroughOpen] = useState(false)
-  const [showPaperPrintSection, setShowPaperPrintSection] = useState(() =>
-    materialHasAnyPrintSelection(initialForm?.printOptions, 'paper')
-  )
+  const [showPaperPrintSection, setShowPaperPrintSection] = useState(() => {
+    const bundle = initialForm?.printBundle ?? printBundleFormFromMetadata(initialMetadata)
+    const legacyPrintEmpty =
+      !materialHasAnyPrintSelection(initialForm?.printOptions, 'canvas') &&
+      !materialHasAnyPrintSelection(initialForm?.printOptions, 'paper')
+    const legacyFromBundle =
+      bundle.enabled && legacyPrintEmpty ? bundleFormToLegacyPrintForm(bundle) : null
+    const printOptions =
+      legacyFromBundle?.printOptions ?? initialForm?.printOptions ?? initialState.printOptions
+    return materialHasAnyPrintSelection(printOptions, 'paper')
+  })
 
   const handlePrintSizeCatalogChange = (
     sizes: PrintSizeDefinition[],
@@ -914,11 +940,28 @@ export default function ProductForm({
                   value={form.printBundle}
                   onChange={(printBundle) => {
                     clearFieldError('printOptions')
-                    setForm((prev) => ({ ...prev, printBundle }))
+                    setForm((prev) => {
+                      const next = { ...prev, printBundle }
+                      if (prev.printBundle.enabled && !printBundle.enabled) {
+                        const legacy = bundleFormToLegacyPrintForm(prev.printBundle)
+                        setShowPaperPrintSection(
+                          materialHasAnyPrintSelection(legacy.printOptions, 'paper')
+                        )
+                        return {
+                          ...next,
+                          printOptions: legacy.printOptions,
+                          printPrices: legacy.printPrices,
+                        }
+                      }
+                      return next
+                    })
                   }}
                   printSizeCatalog={printSizeCatalog}
                   defaultPriceUsd={form.price.trim()}
                   disabled={isSubmitting}
+                  validationMessage={
+                    form.printBundle.enabled ? fieldErrors.printOptions : undefined
+                  }
                 />
 
                 {!form.printBundle.enabled ? (
@@ -928,9 +971,9 @@ export default function ProductForm({
                 </label>
                 <FieldError field="printOptions" />
                 <p className="form-help" style={{ marginBottom: 12 }}>
-                  Set prices for each size you offer. Frame sections appear only when that frame type has sizes on
-                  this product; <strong>Unframed</strong> / <strong>Unframe</strong> always shows so you can add
-                  sizes. The storefront only shows materials and frame types you configure here.
+                  Set prices for each size you offer. Each frame type shows sizes from the print
+                  size catalog. The storefront only shows materials and frame types you configure
+                  here.
                 </p>
                 <div className="admin-new-product-print-size-grid">
                   {(['canvas', 'paper'] as const)
@@ -945,9 +988,7 @@ export default function ProductForm({
                       <h4 className="admin-new-product-print-size-title">
                         {material === 'canvas' ? 'Canvas' : 'Paper'}
                       </h4>
-                      {ADMIN_PRINT_SLOTS[material]
-                        .filter((slot) => shouldShowAdminPrintSlot(form.printOptions, material, slot.slot))
-                        .map((slot) => (
+                      {ADMIN_PRINT_SLOTS[material].map((slot) => (
                         <div key={`${material}-${slot.slot}`} style={{ marginBottom: 10 }}>
                           <p className="form-help" style={{ marginBottom: 6 }}>
                             {slot.label}

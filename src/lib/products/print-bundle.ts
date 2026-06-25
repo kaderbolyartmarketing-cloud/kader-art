@@ -170,6 +170,60 @@ export function printBundleFormFromMetadata(metadata: unknown): PrintBundleFormS
   }
 }
 
+export function bundleFormToLegacyPrintForm(bundle: PrintBundleFormState): {
+  printOptions: PrintOptionsShape
+  printPrices: PrintPriceFormMaps
+} {
+  const pair = bundle.pair
+  const ind = bundle.individual
+
+  const uniq = (values: string[]) =>
+    Array.from(new Set(values.map((v) => String(v || '').trim()).filter(Boolean)))
+
+  const mergeUsdMaps = (
+    primary: Record<string, string>,
+    secondary: Record<string, string>
+  ): Record<string, string> => ({ ...secondary, ...primary })
+
+  return {
+    printOptions: {
+      canvas: {
+        fullFrame: uniq([
+          ...pair.printOptions.canvas.fullFrame,
+          ...ind.printOptions.canvas.fullFrame,
+        ]),
+        scrollFrame: uniq([
+          ...pair.printOptions.canvas.scrollFrame,
+          ...ind.printOptions.canvas.scrollFrame,
+        ]),
+        noFrame: uniq([...pair.printOptions.canvas.noFrame, ...ind.printOptions.canvas.noFrame]),
+      },
+      paper: {
+        fullFrame: uniq([...pair.printOptions.paper.fullFrame, ...ind.printOptions.paper.fullFrame]),
+        scrollFrame: [],
+        noFrame: uniq([...pair.printOptions.paper.noFrame, ...ind.printOptions.paper.noFrame]),
+      },
+    },
+    printPrices: {
+      canvas: {
+        fullFrame: mergeUsdMaps(
+          pair.printPrices.canvas.fullFrame,
+          ind.printPrices.canvas.fullFrame
+        ),
+        scrollFrame: mergeUsdMaps(
+          pair.printPrices.canvas.scrollFrame,
+          ind.printPrices.canvas.scrollFrame
+        ),
+        unframe: mergeUsdMaps(pair.printPrices.canvas.unframe, ind.printPrices.canvas.unframe),
+      },
+      paper: {
+        fullFrame: mergeUsdMaps(pair.printPrices.paper.fullFrame, ind.printPrices.paper.fullFrame),
+        unframe: mergeUsdMaps(pair.printPrices.paper.unframe, ind.printPrices.paper.unframe),
+      },
+    },
+  }
+}
+
 export function resolveEditionPrintOptions(
   bundle: PrintBundleConfig,
   edition: PrintEditionKey
@@ -282,10 +336,11 @@ export function buildPrintBundlePayloadFromForm(
   form: PrintBundleFormState
 ): PrintBundleConfig | undefined {
   if (!form.enabled) return undefined
+  const normalized = normalizePrintBundleFormForSave(form)
   return {
     enabled: true,
-    pair: buildPrintBundleEditionPayloadFromForm(form.pair),
-    individual: buildPrintBundleEditionPayloadFromForm(form.individual),
+    pair: buildPrintBundleEditionPayloadFromForm(normalized.pair),
+    individual: buildPrintBundleEditionPayloadFromForm(normalized.individual),
   }
 }
 
@@ -299,6 +354,33 @@ function editionHasConfiguredSizes(edition: PrintBundleEditionFormState): boolea
       opts.paper.noFrame.length >
     0
   )
+}
+
+function editionIsPristine(edition: PrintBundleEditionFormState): boolean {
+  return edition.allowedFrames.length === 0 && !editionHasConfiguredSizes(edition)
+}
+
+/**
+ * Before validate/save: copy Pair allowed frames to Individual when Individual
+ * has not been configured yet (common first-time admin workflow).
+ */
+export function normalizePrintBundleFormForSave(
+  form: PrintBundleFormState
+): PrintBundleFormState {
+  if (!form.enabled) return form
+  if (
+    editionIsPristine(form.individual) &&
+    form.pair.allowedFrames.length > 0
+  ) {
+    return {
+      ...form,
+      individual: {
+        ...form.individual,
+        allowedFrames: [...form.pair.allowedFrames],
+      },
+    }
+  }
+  return form
 }
 
 export function validatePrintBundleConfig(
@@ -316,14 +398,22 @@ export function validatePrintBundleForm(
 ): { ok: true } | { ok: false; message: string } {
   if (!form.enabled) return { ok: true }
 
+  const normalized = normalizePrintBundleFormForSave(form)
+
   for (const edition of ['pair', 'individual'] as const) {
     const label = edition === 'pair' ? 'Pair' : 'Individual'
-    const state = form[edition]
+    const state = normalized[edition]
     if (state.allowedFrames.length === 0) {
-      return { ok: false, message: `${label}: select at least one allowed frame type.` }
+      return {
+        ok: false,
+        message: `${label}: select at least one allowed frame type${edition === 'individual' ? ' on the Individual tab' : ''}.`,
+      }
     }
     if (!editionHasConfiguredSizes(state)) {
-      return { ok: false, message: `${label}: enable at least one print size.` }
+      return {
+        ok: false,
+        message: `${label}: enable at least one print size${edition === 'individual' ? ' on the Individual tab (Homme/Femme share these prices)' : ''}.`,
+      }
     }
     const optsCheck = {
       canvas: {
