@@ -126,6 +126,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             ...(item.frameType && { frameType: item.frameType }),
             ...(item.printMaterial && { printMaterial: item.printMaterial }),
             ...(item.sizeLabel && { sizeLabel: item.sizeLabel }),
+            ...(item.printEdition && { printEdition: item.printEdition }),
+            ...(item.printSide && { printSide: item.printSide }),
             ...(item.assetUrl && { assetUrl: item.assetUrl }),
           })),
           abandoned_at: new Date().toISOString(),

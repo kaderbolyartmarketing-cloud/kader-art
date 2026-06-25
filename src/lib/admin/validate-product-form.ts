@@ -3,6 +3,7 @@ import {
   validatePrintPriceFormMaps,
   type PrintPriceFormMaps,
 } from '@/lib/products/print-pricing'
+import { validatePrintBundleForm } from '@/lib/products/print-bundle'
 import { parseOptionalPriceUsd, validateProductPricing } from '@/lib/admin/product-price-rules'
 import type { ProductFormState } from '@/app/admin/(dashboard)/products/new/product-form'
 
@@ -111,6 +112,12 @@ export function validateProductForm(
   }
 
   if (form.isPrint) {
+    if (form.printBundle?.enabled) {
+      const bundleCheck = validatePrintBundleForm(form.printBundle)
+      if (!bundleCheck.ok) {
+        errors.printOptions = bundleCheck.message
+      }
+    } else {
     const printOptionsCheck = {
       canvas: {
         fullFrame: uniqueSizes(form.printOptions.canvas.fullFrame),
@@ -136,6 +143,7 @@ export function validateProductForm(
       if (!vr.ok) {
         errors.printOptions = vr.message
       }
+    }
     }
   }
 

@@ -4,6 +4,8 @@ import {
   type PrintOptionsForPricing,
   type PrintPricePayload,
 } from '@/lib/products/print-pricing'
+import type { PrintBundleConfig } from '@/lib/products/print-bundle'
+import { printBundleHasAnyPricing, printBundlePriceRangeCents } from '@/lib/products/print-bundle'
 
 export function parseOptionalPriceUsd(raw: unknown): number | null {
   if (raw === '' || raw === null || raw === undefined) return null
@@ -37,6 +39,7 @@ export function validateProductPricing(args: {
     canvas: { fullFrame: string[]; scrollFrame: string[]; noFrame?: string[] }
     paper: { fullFrame: string[]; scrollFrame?: string[]; noFrame: string[] }
   }
+  printBundle?: PrintBundleConfig | null
 }): { ok: true } | { ok: false; field: 'price' | 'printOptions'; message: string } {
   if (!args.isPrint) {
     if (args.priceUsd == null || args.priceUsd <= 0) {
@@ -50,6 +53,10 @@ export function validateProductPricing(args: {
   }
 
   if (args.priceUsd != null && args.priceUsd > 0) {
+    return { ok: true }
+  }
+
+  if (args.printBundle?.enabled && printBundleHasAnyPricing(args.printBundle)) {
     return { ok: true }
   }
 
@@ -70,11 +77,16 @@ export function resolveVariantPriceCents(args: {
   isPrint: boolean
   priceUsd: number | null
   printPrices?: PrintPricePayload
+  printBundle?: PrintBundleConfig | null
 }): number {
   if (args.priceUsd != null && args.priceUsd > 0) {
     return Math.round(args.priceUsd * 100)
   }
   if (args.isPrint) {
+    if (args.printBundle?.enabled) {
+      const range = printBundlePriceRangeCents(args.printBundle)
+      if (range) return range.min
+    }
     const range = printPriceRangeCents(args.printPrices)
     if (range) return range.min
   }

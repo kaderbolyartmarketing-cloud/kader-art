@@ -12,6 +12,7 @@ import {
   validateProductPricing,
 } from '../../../../../lib/admin/product-price-rules'
 import { zodIssuesToFieldErrors } from '../../../../../lib/admin/validate-product-form'
+import { buildProductPrintMetadata, validatePrintBundleConfig } from '../../../../../lib/products/print-bundle'
 
 const printOptionsSchema = z.object({
   canvas: z.object({
@@ -40,6 +41,22 @@ const printPricesPayloadSchema = z.object({
     noFrame: printPriceMapSchema.default({}),
   }),
 })
+
+const printFrameKeySchema = z.enum(['fullFrame', 'scrollFrame', 'noFrame'])
+
+const printBundleEditionSchema = z.object({
+  allowedFrames: z.array(printFrameKeySchema).default([]),
+  printOptions: printOptionsSchema,
+  printPrices: printPricesPayloadSchema,
+})
+
+const printBundlePayloadSchema = z
+  .object({
+    enabled: z.literal(true),
+    pair: printBundleEditionSchema,
+    individual: printBundleEditionSchema,
+  })
+  .optional()
 
 const createProductSchema = z.object({
   title: z.string().trim().min(1, 'Title is required'),
@@ -79,6 +96,7 @@ const createProductSchema = z.object({
   prodigiPrintArea: z.string().optional().default('default'),
   printOptions: printOptionsSchema.optional(),
   printPrices: printPricesPayloadSchema.optional(),
+  printBundle: printBundlePayloadSchema,
 })
 
 function toCents(amount: number) {
@@ -99,12 +117,21 @@ export async function POST(request: NextRequest) {
       isPrint: parsed.isPrint,
       priceUsd,
       printOptions: parsed.printOptions,
+      printBundle: parsed.printBundle ?? null,
     })
     if (!pricingCheck.ok) {
       return NextResponse.json({ error: pricingCheck.message, fieldErrors: { [pricingCheck.field]: pricingCheck.message } }, { status: 400 })
     }
 
-    if (parsed.isPrint && parsed.printOptions) {
+    if (parsed.isPrint && parsed.printBundle?.enabled) {
+      const bundleCheck = validatePrintBundleConfig(parsed.printBundle)
+      if (!bundleCheck.ok) {
+        return NextResponse.json(
+          { error: bundleCheck.message, fieldErrors: { printOptions: bundleCheck.message } },
+          { status: 400 }
+        )
+      }
+    } else if (parsed.isPrint && parsed.printOptions) {
       const fsOpts = {
         canvas: {
           fullFrame: parsed.printOptions.canvas.fullFrame,
@@ -150,13 +177,12 @@ export async function POST(request: NextRequest) {
         medium: parsed.medium || '',
         year: parsed.year || '',
         is_print: parsed.isPrint,
-        metadata:
-          parsed.isPrint && parsed.printOptions
-            ? {
-                printOptions: parsed.printOptions,
-                ...(parsed.printPrices ? { printPrices: parsed.printPrices } : {}),
-              }
-            : null,
+        metadata: buildProductPrintMetadata({
+          isPrint: parsed.isPrint,
+          printBundle: parsed.printBundle ?? null,
+          printOptions: parsed.printOptions,
+          printPrices: parsed.printPrices,
+        }),
       })
       .select('id')
       .single()
@@ -220,6 +246,7 @@ export async function POST(request: NextRequest) {
       isPrint: parsed.isPrint,
       priceUsd,
       printPrices: parsed.printPrices,
+      printBundle: parsed.printBundle ?? null,
     })
 
     const { error: priceError } = await supabase

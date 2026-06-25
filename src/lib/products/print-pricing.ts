@@ -290,14 +290,18 @@ export function formatPrintPriceRangeLabel(
   return `${formatUsdFromCents(range.min, { wholeDollars })} – ${formatUsdFromCents(range.max, { wholeDollars })}`
 }
 
-/** Gallery / listing card price label. */
+/**
+ * Gallery / listing card price label.
+ */
 export function resolveGalleryPriceLabel(args: {
   isPrint: boolean
   variantCents: number
   printPrices?: PrintPricePayload
+  /** Combined Pair + Individual range when bundle is enabled. */
+  printBundleRange?: { min: number; max: number } | null
 }): string {
   if (args.isPrint) {
-    const range = printPriceRangeCents(args.printPrices)
+    const range = args.printBundleRange ?? printPriceRangeCents(args.printPrices)
     if (range) return formatPrintPriceRangeLabel(range, { wholeDollars: true })
   }
   if (args.variantCents > 0) {

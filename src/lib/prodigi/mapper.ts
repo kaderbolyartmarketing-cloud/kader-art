@@ -22,6 +22,8 @@ export interface OrderCartItemSnapshot {
   frameType?: string
   printMaterial?: string
   sizeLabel?: string
+  printEdition?: 'pair' | 'individual'
+  printSide?: 'homme' | 'femme'
   assetUrl?: string
 }
 
@@ -157,6 +159,14 @@ export function buildProdigiCreateOrderRequest(args: {
 
   const items: ProdigiOrderItemInput[] = []
   let shippingMethod: ProdigiShippingMethod = 'Standard'
+  const lineDetails: Array<{
+    id: string
+    printEdition?: string
+    printSide?: string
+    frameType?: string
+    printMaterial?: string
+    sizeLabel?: string
+  }> = []
 
   for (const line of args.cartItems) {
     const mapping =
@@ -164,6 +174,17 @@ export function buildProdigiCreateOrderRequest(args: {
       (line.variantSku && args.mappingsBySku.get(line.variantSku.trim()))
 
     if (!mapping) continue
+
+    if (line.printEdition || line.printSide) {
+      lineDetails.push({
+        id: line.id,
+        ...(line.printEdition && { printEdition: line.printEdition }),
+        ...(line.printSide && { printSide: line.printSide }),
+        ...(line.frameType && { frameType: line.frameType }),
+        ...(line.printMaterial && { printMaterial: line.printMaterial }),
+        ...(line.sizeLabel && { sizeLabel: line.sizeLabel }),
+      })
+    }
 
     const url = resolvePrintAssetUrl(line)
     if (!url) {
@@ -214,6 +235,7 @@ export function buildProdigiCreateOrderRequest(args: {
     metadata: {
       source: 'kader-v3',
       square_order_id: args.squareOrderId,
+      ...(lineDetails.length > 0 ? { cart_line_details: lineDetails } : {}),
     },
   }
 }

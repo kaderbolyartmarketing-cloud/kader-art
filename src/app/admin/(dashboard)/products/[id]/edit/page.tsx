@@ -10,6 +10,7 @@ import {
   printPricePayloadToFormMaps,
 } from '@/lib/products/print-pricing'
 import { fetchPrintSizeCatalog } from '@/lib/supabase/print-size-catalog'
+import { printBundleFormFromMetadata } from '@/lib/products/print-bundle'
 
 export const dynamic = 'force-dynamic'
 
@@ -115,6 +116,7 @@ function buildInitialForm(product: ProductRow): ProductFormState {
     imageUrl: primaryImage?.file_path ?? '',
     imageAlt: primaryImage?.alt ?? '',
     printPrices: printPricePayloadToFormMaps(metadataToPrintPricePayload(product.metadata)),
+    printBundle: printBundleFormFromMetadata(product.metadata),
   }
 }
 
@@ -176,6 +178,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
       initialCategoryIds={initialCategoryIds}
       variantCount={variantCount}
       initialPrintSizes={printSizes}
+      initialMetadata={row.metadata}
     />
   )
 }

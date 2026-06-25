@@ -24,6 +24,13 @@ import {
   materialHasAnyPrintSelection,
   shouldShowAdminPrintSlot,
 } from '@/lib/products/print-options-availability'
+import {
+  buildPrintBundlePayloadFromForm,
+  emptyPrintBundleFormState,
+  printBundleFormFromMetadata,
+  type PrintBundleFormState,
+} from '@/lib/products/print-bundle'
+import PrintBundleFormSection from '@/app/admin/(dashboard)/products/new/print-bundle-form-section'
 import PrintSizeCatalogEditor from '@/app/admin/(dashboard)/products/new/print-size-catalog-editor'
 import {
   ProductFormHelpButton,
@@ -74,6 +81,7 @@ export interface ProductFormState {
   }
   /** USD string per size; canvas No Frame prices are derived on save. Paper Unframe uses `unframe`. */
   printPrices: PrintPriceFormMaps
+  printBundle: PrintBundleFormState
 }
 
 const initialState: ProductFormState = {
@@ -101,6 +109,7 @@ const initialState: ProductFormState = {
     paper: { fullFrame: [], scrollFrame: [], noFrame: [] },
   },
   printPrices: emptyPrintPriceFormMaps(),
+  printBundle: emptyPrintBundleFormState(),
 }
 
 function uniqueSizes(values: string[]) {
@@ -130,6 +139,8 @@ export interface ProductFormProps {
   initialCategoryIds?: string[]
   variantCount?: number
   initialPrintSizes?: PrintSizeDefinition[]
+  /** Raw product metadata (edit) for print bundle hydration. */
+  initialMetadata?: unknown
 }
 
 export default function ProductForm({
@@ -140,6 +151,7 @@ export default function ProductForm({
   initialCategoryIds,
   variantCount = 1,
   initialPrintSizes = [],
+  initialMetadata,
 }: ProductFormProps) {
   const router = useRouter()
   const isEdit = mode === 'edit'
@@ -149,6 +161,7 @@ export default function ProductForm({
     ...initialForm,
     printOptions: initialForm?.printOptions ?? initialState.printOptions,
     printPrices: initialForm?.printPrices ?? emptyPrintPriceFormMaps(),
+    printBundle: initialForm?.printBundle ?? printBundleFormFromMetadata(initialMetadata),
   }))
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>(initialCategoryIds ?? [])
   const [slugTouched, setSlugTouched] = useState(isEdit)
@@ -443,20 +456,23 @@ export default function ProductForm({
       const url = isEdit ? `/api/admin/products/${productId}` : '/api/admin/products/create'
       const method = isEdit ? 'PATCH' : 'POST'
 
-      const printOptionsPayload = form.isPrint
-        ? {
-            canvas: {
-              fullFrame: uniqueSizes(form.printOptions.canvas.fullFrame),
-              scrollFrame: uniqueSizes(form.printOptions.canvas.scrollFrame),
-              noFrame: uniqueSizes(form.printOptions.canvas.noFrame),
-            },
-            paper: {
-              fullFrame: uniqueSizes(form.printOptions.paper.fullFrame),
-              scrollFrame: [],
-              noFrame: uniqueSizes(form.printOptions.paper.noFrame),
-            },
-          }
-        : undefined
+      const printBundlePayload = form.isPrint ? buildPrintBundlePayloadFromForm(form.printBundle) : undefined
+
+      const printOptionsPayload =
+        form.isPrint && !form.printBundle.enabled
+          ? {
+              canvas: {
+                fullFrame: uniqueSizes(form.printOptions.canvas.fullFrame),
+                scrollFrame: uniqueSizes(form.printOptions.canvas.scrollFrame),
+                noFrame: uniqueSizes(form.printOptions.canvas.noFrame),
+              },
+              paper: {
+                fullFrame: uniqueSizes(form.printOptions.paper.fullFrame),
+                scrollFrame: [],
+                noFrame: uniqueSizes(form.printOptions.paper.noFrame),
+              },
+            }
+          : undefined
 
       const printPricesPayload =
         form.isPrint && printOptionsPayload
@@ -472,6 +488,7 @@ export default function ProductForm({
           ...form,
           printOptions: printOptionsPayload,
           printPrices: printPricesPayload,
+          printBundle: printBundlePayload,
           categoryIds: selectedCategoryIds,
         }),
       })
@@ -893,6 +910,19 @@ export default function ProductForm({
                   disabled={isSubmitting}
                 />
 
+                <PrintBundleFormSection
+                  value={form.printBundle}
+                  onChange={(printBundle) => {
+                    clearFieldError('printOptions')
+                    setForm((prev) => ({ ...prev, printBundle }))
+                  }}
+                  printSizeCatalog={printSizeCatalog}
+                  defaultPriceUsd={form.price.trim()}
+                  disabled={isSubmitting}
+                />
+
+                {!form.printBundle.enabled ? (
+                  <>
                 <label className="form-label" style={{ marginTop: 20 }}>
                   Print sizes by material &amp; frame
                 </label>
@@ -998,6 +1028,12 @@ export default function ProductForm({
                       Add paper sizes
                     </button>
                   )}
+                  </>
+                ) : (
+                  <p className="form-help" style={{ marginTop: 16 }}>
+                    Pair / Individual bundle is enabled. Configure sizes in the Pair and Individual tabs above.
+                  </p>
+                )}
               </div>
             ) : null}
 

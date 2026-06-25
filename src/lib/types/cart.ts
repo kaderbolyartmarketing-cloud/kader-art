@@ -20,6 +20,10 @@ export interface CartItem {
   frameType?: string;
   printMaterial?: string;
   sizeLabel?: string;
+  /** Pair or Individual edition for bundle print products. */
+  printEdition?: 'pair' | 'individual';
+  /** Homme or Femme when edition is Individual. */
+  printSide?: 'homme' | 'femme';
   /** Public HTTPS URL of the print image asset (defaults to `image` at fulfillment if relative). */
   assetUrl?: string;
 }

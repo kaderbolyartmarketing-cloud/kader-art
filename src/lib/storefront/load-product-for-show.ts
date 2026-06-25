@@ -11,6 +11,7 @@ import {
   type LinkedCategory,
 } from './product-path'
 import { metadataToPrintPricePayload, resolveGalleryPriceLabel } from '@/lib/products/print-pricing'
+import { metadataToPrintBundle, printBundlePriceRangeCents } from '@/lib/products/print-bundle'
 
 export { ARTWORK_CATEGORY_LABELS } from './load-product-labels'
 
@@ -198,11 +199,13 @@ export async function loadProductForShow(
 
   const printOptions = row.is_print ? metadataToPrintOptions(row.metadata) : undefined
   const printPrices = row.is_print ? metadataToPrintPricePayload(row.metadata) : undefined
+  const printBundle = row.is_print ? metadataToPrintBundle(row.metadata) : undefined
   const priceStr =
     resolveGalleryPriceLabel({
       isPrint: Boolean(row.is_print),
       variantCents: amountCents,
       printPrices,
+      printBundleRange: printBundle ? printBundlePriceRangeCents(printBundle) : null,
     }) || formatPriceDetail(amountCents)
 
   const productForShow: Product = {
@@ -218,6 +221,7 @@ export async function loadProductForShow(
     isPrint: Boolean(row.is_print),
     printOptions,
     printPrices,
+    printBundle,
     variantPriceCents: amountCents,
     dbProductId: row.id as string,
     dbVariantId: primary?.id,

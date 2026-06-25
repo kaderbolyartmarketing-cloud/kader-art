@@ -8,6 +8,7 @@ import {
   formatPrintPriceRangeLabel,
   type PrintPricePayload,
 } from '@/lib/products/print-pricing'
+import { metadataToPrintBundle, printBundlePriceRangeCents } from '@/lib/products/print-bundle'
 
 function stripHtml(html: string): string {
   return html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
@@ -30,6 +31,11 @@ function priceRangeFromProductRow(row: ProductPricingRow): { min: number; max: n
   const isPrint = Boolean(row.is_print)
   const variantCents = variantCentsFromRow(row)
   if (isPrint) {
+    const bundle = metadataToPrintBundle(row.metadata)
+    if (bundle) {
+      const bundleRange = printBundlePriceRangeCents(bundle)
+      if (bundleRange) return bundleRange
+    }
     const printPrices = metadataToPrintPricePayload(row.metadata)
     const printRange = printPriceRangeCents(printPrices)
     if (printRange) return printRange
