@@ -32,6 +32,31 @@ export function getFrameTypeLabel(frame: PrintFrameKey, material?: PrintMaterial
   return FRAME_LABELS[frame]
 }
 
+export function materialHasAnyPrintSelection(
+  printOptions: PrintOptionsShape | undefined,
+  material: PrintMaterialKey
+): boolean {
+  if (!printOptions) return false
+  const opts = printOptions[material]
+  if (!opts) return false
+  return (
+    (opts.fullFrame?.length ?? 0) > 0 ||
+    (opts.scrollFrame?.length ?? 0) > 0 ||
+    (opts.noFrame?.length ?? 0) > 0
+  )
+}
+
+/** Admin product form: show frame section when it has sizes, or always for unframed/unframe. */
+export function shouldShowAdminPrintSlot(
+  printOptions: PrintOptionsShape,
+  material: PrintMaterialKey,
+  slot: 'fullFrame' | 'scrollFrame' | 'unframe'
+): boolean {
+  const frameKey: PrintFrameKey = slot === 'unframe' ? 'noFrame' : slot
+  if ((printOptions[material][frameKey]?.length ?? 0) > 0) return true
+  return slot === 'unframe'
+}
+
 export function getAvailableFrameTypes(
   printOptions: PrintOptionsShape | undefined,
   material: PrintMaterialKey

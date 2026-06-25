@@ -46,11 +46,7 @@ function metadataToPrintOptions(metadata: unknown): PrintOptions | undefined {
     if (Array.isArray(canvas[k])) out.canvas[k] = canvas[k] as string[]
   }
   const canvasNoFrame = Array.isArray(canvas.noFrame) ? (canvas.noFrame as string[]) : []
-  if (canvasNoFrame.length > 0) {
-    out.canvas.noFrame = canvasNoFrame
-  } else {
-    out.canvas.noFrame = Array.from(new Set([...out.canvas.fullFrame, ...out.canvas.scrollFrame]))
-  }
+  out.canvas.noFrame = canvasNoFrame
   if (Array.isArray(paper.fullFrame)) out.paper.fullFrame = paper.fullFrame as string[]
   const paperNoFrame = Array.isArray(paper.noFrame) ? (paper.noFrame as string[]) : []
   const legacyPaperScroll = Array.isArray(paper.scrollFrame) ? (paper.scrollFrame as string[]) : []

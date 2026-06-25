@@ -20,6 +20,10 @@ import {
   type PaperAdminPrintSlot,
   type PrintSizeDefinition,
 } from '@/lib/products/print-sizes'
+import {
+  materialHasAnyPrintSelection,
+  shouldShowAdminPrintSlot,
+} from '@/lib/products/print-options-availability'
 import PrintSizeCatalogEditor from '@/app/admin/(dashboard)/products/new/print-size-catalog-editor'
 import {
   ProductFormHelpButton,
@@ -158,6 +162,9 @@ export default function ProductForm({
     null
   )
   const [walkthroughOpen, setWalkthroughOpen] = useState(false)
+  const [showPaperPrintSection, setShowPaperPrintSection] = useState(() =>
+    materialHasAnyPrintSelection(initialForm?.printOptions, 'paper')
+  )
 
   const handlePrintSizeCatalogChange = (
     sizes: PrintSizeDefinition[],
@@ -891,16 +898,26 @@ export default function ProductForm({
                 </label>
                 <FieldError field="printOptions" />
                 <p className="form-help" style={{ marginBottom: 12 }}>
-                  Enable sizes per material/frame and set a <strong>price (USD)</strong> for each selection. Catalog
-                  pills control which sizes are offered here; sizes already on this product always remain visible.
+                  Set prices for each size you offer. Frame sections appear only when that frame type has sizes on
+                  this product; <strong>Unframed</strong> / <strong>Unframe</strong> always shows so you can add
+                  sizes. The storefront only shows materials and frame types you configure here.
                 </p>
                 <div className="admin-new-product-print-size-grid">
-                  {(['canvas', 'paper'] as const).map((material) => (
+                  {(['canvas', 'paper'] as const)
+                    .filter(
+                      (material) =>
+                        material === 'canvas' ||
+                        materialHasAnyPrintSelection(form.printOptions, material) ||
+                        showPaperPrintSection
+                    )
+                    .map((material) => (
                     <div key={material} className="admin-new-product-print-size-card">
                       <h4 className="admin-new-product-print-size-title">
                         {material === 'canvas' ? 'Canvas' : 'Paper'}
                       </h4>
-                      {ADMIN_PRINT_SLOTS[material].map((slot) => (
+                      {ADMIN_PRINT_SLOTS[material]
+                        .filter((slot) => shouldShowAdminPrintSlot(form.printOptions, material, slot.slot))
+                        .map((slot) => (
                         <div key={`${material}-${slot.slot}`} style={{ marginBottom: 10 }}>
                           <p className="form-help" style={{ marginBottom: 6 }}>
                             {slot.label}
@@ -966,13 +983,21 @@ export default function ProductForm({
                           </div>
                         </div>
                       ))}
-                      <p className="form-help">
-                        {material === 'canvas' ? 'Unframed' : 'Unframe'} sizes:{' '}
-                        {uniqueSizes(form.printOptions[material].noFrame).join(', ') || 'None selected yet'}
-                      </p>
                     </div>
                   ))}
                 </div>
+                {form.isPrint &&
+                  !materialHasAnyPrintSelection(form.printOptions, 'paper') &&
+                  !showPaperPrintSection && (
+                    <button
+                      type="button"
+                      className="admin-button secondary"
+                      style={{ marginTop: 12 }}
+                      onClick={() => setShowPaperPrintSection(true)}
+                    >
+                      Add paper sizes
+                    </button>
+                  )}
               </div>
             ) : null}
 
