@@ -958,10 +958,12 @@ export default function ProductForm({
                   }}
                   printSizeCatalog={printSizeCatalog}
                   defaultPriceUsd={form.price.trim()}
+                  productSlug={form.slug}
                   disabled={isSubmitting}
                   validationMessage={
                     form.printBundle.enabled ? fieldErrors.printOptions : undefined
                   }
+                  onUploadError={(message) => setError(message)}
                 />
 
                 {!form.printBundle.enabled ? (

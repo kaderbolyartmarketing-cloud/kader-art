@@ -30,6 +30,8 @@ export type PrintBundleEditionConfig = {
 
 export type PrintBundleConfig = {
   enabled: boolean
+  hommeImageUrl?: string
+  femmeImageUrl?: string
   pair: PrintBundleEditionConfig
   individual: PrintBundleEditionConfig
 }
@@ -42,6 +44,8 @@ export type PrintBundleEditionFormState = {
 
 export type PrintBundleFormState = {
   enabled: boolean
+  hommeImageUrl: string
+  femmeImageUrl: string
   pair: PrintBundleEditionFormState
   individual: PrintBundleEditionFormState
 }
@@ -68,9 +72,17 @@ export function emptyPrintBundleEditionFormState(): PrintBundleEditionFormState 
 export function emptyPrintBundleFormState(): PrintBundleFormState {
   return {
     enabled: false,
+    hommeImageUrl: '',
+    femmeImageUrl: '',
     pair: emptyPrintBundleEditionFormState(),
     individual: emptyPrintBundleEditionFormState(),
   }
+}
+
+function sanitizeImageUrl(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined
+  const trimmed = raw.trim()
+  return trimmed.length > 0 ? trimmed : undefined
 }
 
 function sanitizeAllowedFrames(raw: unknown): PrintFrameKey[] {
@@ -138,6 +150,8 @@ export function metadataToPrintBundle(metadata: unknown): PrintBundleConfig | un
   if (!enabled) return undefined
   return {
     enabled: true,
+    hommeImageUrl: sanitizeImageUrl(row.hommeImageUrl),
+    femmeImageUrl: sanitizeImageUrl(row.femmeImageUrl),
     pair: parseEditionConfig(row.pair),
     individual: parseEditionConfig(row.individual),
   }
@@ -165,6 +179,8 @@ export function printBundleFormFromMetadata(metadata: unknown): PrintBundleFormS
   if (!bundle) return emptyPrintBundleFormState()
   return {
     enabled: true,
+    hommeImageUrl: bundle.hommeImageUrl ?? '',
+    femmeImageUrl: bundle.femmeImageUrl ?? '',
     pair: printBundleEditionFormFromConfig(bundle.pair),
     individual: printBundleEditionFormFromConfig(bundle.individual),
   }
@@ -222,6 +238,23 @@ export function bundleFormToLegacyPrintForm(bundle: PrintBundleFormState): {
       },
     },
   }
+}
+
+export function resolveBundleDisplayImage(args: {
+  bundle?: PrintBundleConfig | null
+  edition?: PrintEditionKey | null
+  side?: PrintSideKey | null
+  fallbackUrl: string
+}): string {
+  const { bundle, edition, side, fallbackUrl } = args
+  if (!bundle?.enabled) return fallbackUrl
+  if (edition === 'individual' && side === 'homme' && bundle.hommeImageUrl) {
+    return bundle.hommeImageUrl
+  }
+  if (edition === 'individual' && side === 'femme' && bundle.femmeImageUrl) {
+    return bundle.femmeImageUrl
+  }
+  return fallbackUrl
 }
 
 export function resolveEditionPrintOptions(
@@ -337,8 +370,12 @@ export function buildPrintBundlePayloadFromForm(
 ): PrintBundleConfig | undefined {
   if (!form.enabled) return undefined
   const normalized = normalizePrintBundleFormForSave(form)
+  const hommeUrl = normalized.hommeImageUrl.trim()
+  const femmeUrl = normalized.femmeImageUrl.trim()
   return {
     enabled: true,
+    ...(hommeUrl ? { hommeImageUrl: hommeUrl } : {}),
+    ...(femmeUrl ? { femmeImageUrl: femmeUrl } : {}),
     pair: buildPrintBundleEditionPayloadFromForm(normalized.pair),
     individual: buildPrintBundleEditionPayloadFromForm(normalized.individual),
   }
@@ -388,6 +425,8 @@ export function validatePrintBundleConfig(
 ): { ok: true } | { ok: false; message: string } {
   return validatePrintBundleForm({
     enabled: true,
+    hommeImageUrl: bundle.hommeImageUrl ?? '',
+    femmeImageUrl: bundle.femmeImageUrl ?? '',
     pair: printBundleEditionFormFromConfig(bundle.pair),
     individual: printBundleEditionFormFromConfig(bundle.individual),
   })
@@ -399,6 +438,13 @@ export function validatePrintBundleForm(
   if (!form.enabled) return { ok: true }
 
   const normalized = normalizePrintBundleFormForSave(form)
+
+  if (!normalized.hommeImageUrl.trim()) {
+    return { ok: false, message: 'Upload or paste a Homme print image for Individual orders.' }
+  }
+  if (!normalized.femmeImageUrl.trim()) {
+    return { ok: false, message: 'Upload or paste a Femme print image for Individual orders.' }
+  }
 
   for (const edition of ['pair', 'individual'] as const) {
     const label = edition === 'pair' ? 'Pair' : 'Individual'

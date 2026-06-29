@@ -53,6 +53,8 @@ const printBundleEditionSchema = z.object({
 const printBundlePayloadSchema = z
   .object({
     enabled: z.literal(true),
+    hommeImageUrl: z.string().trim().optional(),
+    femmeImageUrl: z.string().trim().optional(),
     pair: printBundleEditionSchema,
     individual: printBundleEditionSchema,
   })

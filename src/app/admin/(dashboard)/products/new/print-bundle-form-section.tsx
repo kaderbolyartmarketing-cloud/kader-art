@@ -28,8 +28,10 @@ type Props = {
   onChange: (next: PrintBundleFormState) => void
   printSizeCatalog: PrintSizeDefinition[]
   defaultPriceUsd: string
+  productSlug: string
   disabled?: boolean
   validationMessage?: string
+  onUploadError?: (message: string) => void
 }
 
 function uniqueSizes(values: string[]) {
@@ -46,10 +48,13 @@ export default function PrintBundleFormSection({
   onChange,
   printSizeCatalog,
   defaultPriceUsd,
+  productSlug,
   disabled = false,
   validationMessage,
+  onUploadError,
 }: Props) {
   const [activeEdition, setActiveEdition] = useState<PrintEditionKey>('pair')
+  const [uploadingSide, setUploadingSide] = useState<'homme' | 'femme' | null>(null)
 
   useEffect(() => {
     if (validationMessage?.toLowerCase().includes('individual')) {
@@ -59,6 +64,95 @@ export default function PrintBundleFormSection({
 
   const applyChange = (next: PrintBundleFormState) => {
     onChange(normalizePrintBundleFormForSave(next))
+  }
+
+  const handleSideImageUpload = async (side: 'homme' | 'femme', file: File) => {
+    if (!productSlug.trim()) {
+      onUploadError?.('Set a product slug before uploading an image.')
+      return
+    }
+
+    setUploadingSide(side)
+    try {
+      const body = new FormData()
+      body.append('file', file)
+      body.append('slug', productSlug.trim())
+
+      const response = await fetch('/api/admin/uploads/product-image', {
+        method: 'POST',
+        body,
+      })
+      const data = await response.json()
+      if (!response.ok) {
+        throw new Error(data.error || 'Image upload failed')
+      }
+
+      const imageUrl = typeof data.imageUrl === 'string' ? data.imageUrl : ''
+      if (!imageUrl) {
+        throw new Error('Image upload did not return a URL')
+      }
+
+      applyChange({
+        ...value,
+        [side === 'homme' ? 'hommeImageUrl' : 'femmeImageUrl']: imageUrl,
+      })
+    } catch (error) {
+      onUploadError?.(error instanceof Error ? error.message : 'Image upload failed')
+    } finally {
+      setUploadingSide(null)
+    }
+  }
+
+  const renderSideImageField = (side: 'homme' | 'femme', label: string) => {
+    const fieldKey = side === 'homme' ? 'hommeImageUrl' : 'femmeImageUrl'
+    const url = value[fieldKey]
+    const inputId = `bundle-${side}-image-url`
+
+    return (
+      <div className="form-group" style={{ marginBottom: 16 }}>
+        <label htmlFor={inputId} className="form-label">
+          {label} print image
+        </label>
+        <input
+          id={inputId}
+          className="form-input"
+          value={url}
+          disabled={disabled}
+          placeholder="https://..."
+          onChange={(e) =>
+            applyChange({
+              ...value,
+              [fieldKey]: e.target.value,
+            })
+          }
+        />
+        <input
+          type="file"
+          accept="image/*"
+          className="form-input"
+          style={{ marginTop: 8 }}
+          disabled={disabled || uploadingSide === side}
+          onChange={(e) => {
+            const file = e.target.files?.[0]
+            if (file) void handleSideImageUpload(side, file)
+            e.target.value = ''
+          }}
+        />
+        {uploadingSide === side ? (
+          <p className="form-help">Uploading {label.toLowerCase()} image...</p>
+        ) : null}
+        {url.trim() ? (
+          <div className="admin-new-product-image-preview" style={{ marginTop: 8 }}>
+            <p className="admin-new-product-image-preview-label">{label} preview</p>
+            <img
+              src={url.trim()}
+              alt={`${label} print preview`}
+              className="admin-new-product-image-preview-img"
+            />
+          </div>
+        ) : null}
+      </div>
+    )
   }
 
   const updateEdition = (edition: PrintEditionKey, patch: Partial<PrintBundleEditionFormState>) => {
@@ -352,10 +446,17 @@ export default function PrintBundleFormSection({
       {value.enabled ? (
         <>
           <p className="form-help" style={{ marginBottom: 12 }}>
-            Configure <strong>Pair</strong> and <strong>Individual</strong> separately. Individual
-            sizes/prices are shared for Homme and Femme. Allowed frame types on Pair copy to
-            Individual until you customize the Individual tab.
+            The <strong>Primary Image</strong> above is the Pair artwork. Upload Homme and Femme
+            images below for Individual orders. Configure <strong>Pair</strong> and{' '}
+            <strong>Individual</strong> sizes separately; Individual prices are shared for both
+            sides.
           </p>
+
+          <div className="admin-print-bundle-side-images" style={{ marginBottom: 16 }}>
+            {renderSideImageField('homme', 'Homme')}
+            {renderSideImageField('femme', 'Femme')}
+          </div>
+
           <div className="admin-settings-tablist" style={{ marginBottom: 16 }}>
             <button
               type="button"

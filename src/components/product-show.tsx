@@ -18,6 +18,7 @@ import {
   lookupPrintPriceCentsForEdition,
   materialHasSizesInEdition,
   printBundlePriceRangeCents,
+  resolveBundleDisplayImage,
   resolveEditionPrintOptions,
   type PrintBundleConfig,
   type PrintEditionKey,
@@ -211,6 +212,28 @@ export default function ProductShow({
 
 
   const allImages = [product.mainImage, ...product.hoverImages];
+
+  const displayImage = useMemo(
+    () =>
+      resolveBundleDisplayImage({
+        bundle: activeBundle,
+        edition: selectedEdition,
+        side: selectedSide,
+        fallbackUrl: allImages[currentImageIndex] ?? product.mainImage,
+      }),
+    [activeBundle, selectedEdition, selectedSide, allImages, currentImageIndex, product.mainImage]
+  );
+
+  const showBundleSideImage =
+    bundleEnabled && selectedEdition === 'individual' && Boolean(selectedSide);
+
+  const galleryImages = showBundleSideImage ? [displayImage] : allImages;
+
+  useEffect(() => {
+    if (showBundleSideImage) {
+      setCurrentImageIndex(0);
+    }
+  }, [showBundleSideImage, displayImage]);
 
   const availableMaterials = useMemo(() => {
     if (activeBundle) return getAvailablePrintMaterialsForBundle(activeBundle);
@@ -492,7 +515,7 @@ export default function ProductShow({
                     }}
                   >
                     <Image
-                      src={allImages[currentImageIndex]}
+                      src={displayImage}
                       alt={product.name}
                       width={400}
                       height={300}
@@ -521,10 +544,11 @@ export default function ProductShow({
               )}
 
               {/* Thumbnail Navigation */}
+              {galleryImages.length > 1 ? (
               <div className="product-show-thumbnails">
-                {allImages.map((image, index) => (
+                {galleryImages.map((image, index) => (
                   <button
-                    key={index}
+                    key={image}
                     onClick={() => setCurrentImageIndex(index)}
                     className={`product-show-thumbnail ${currentImageIndex === index ? 'active' : ''}`}
                   >
@@ -538,6 +562,7 @@ export default function ProductShow({
                   </button>
                 ))}
               </div>
+              ) : null}
             </div>
 
             {/* Product Information */}
@@ -770,7 +795,7 @@ export default function ProductShow({
                       id: cartId,
                       name: lineName,
                       price: priceValue,
-                      image: product.mainImage,
+                      image: displayImage,
                       size: selectedSize || product.dimensions,
                       material: selectedPrintOption || product.medium,
                       isPrint: Boolean(product.isPrint),
@@ -780,7 +805,7 @@ export default function ProductShow({
                       printEdition: selectedEdition || undefined,
                       printSide:
                         selectedEdition === 'individual' ? selectedSide || undefined : undefined,
-                      assetUrl: product.mainImage,
+                      assetUrl: displayImage,
                       productId: product.dbProductId,
                       variantId: product.dbVariantId,
                       variantSku: product.variantSku,

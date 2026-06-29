@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildBundleCartItemId,
+  buildPrintBundlePayloadFromForm,
   bundleFormToLegacyPrintForm,
   getAvailableFramesForEdition,
   lookupPrintPriceCentsForEdition,
+  metadataToPrintBundle,
   normalizePrintBundleFormForSave,
   printBundlePriceRangeCents,
+  resolveBundleDisplayImage,
   resolveEditionPrintOptions,
   resolveEditionPrintPrices,
+  validatePrintBundleForm,
   emptyPrintBundleFormState,
   type PrintBundleConfig,
   type PrintBundleFormState,
@@ -27,6 +31,8 @@ function makePrices(
 
 const sampleBundle: PrintBundleConfig = {
   enabled: true,
+  hommeImageUrl: 'https://cdn.example.com/homme.jpg',
+  femmeImageUrl: 'https://cdn.example.com/femme.jpg',
   pair: {
     allowedFrames: ['fullFrame'],
     printOptions: {
@@ -88,10 +94,124 @@ describe('print-bundle', () => {
     expect(printBundlePriceRangeCents(sampleBundle)).toEqual({ min: 5000, max: 12000 })
   })
 
+  it('resolves bundle display image by edition and side', () => {
+    const fallback = 'https://cdn.example.com/pair.jpg'
+    expect(
+      resolveBundleDisplayImage({
+        bundle: sampleBundle,
+        edition: 'pair',
+        side: null,
+        fallbackUrl: fallback,
+      })
+    ).toBe(fallback)
+    expect(
+      resolveBundleDisplayImage({
+        bundle: sampleBundle,
+        edition: 'individual',
+        side: 'homme',
+        fallbackUrl: fallback,
+      })
+    ).toBe('https://cdn.example.com/homme.jpg')
+    expect(
+      resolveBundleDisplayImage({
+        bundle: sampleBundle,
+        edition: 'individual',
+        side: 'femme',
+        fallbackUrl: fallback,
+      })
+    ).toBe('https://cdn.example.com/femme.jpg')
+  })
+
+  it('parses and serializes bundle side image URLs', () => {
+    const metadata = {
+      printBundle: {
+        enabled: true,
+        hommeImageUrl: 'https://cdn.example.com/h.jpg',
+        femmeImageUrl: 'https://cdn.example.com/f.jpg',
+        pair: sampleBundle.pair,
+        individual: sampleBundle.individual,
+      },
+    }
+    const parsed = metadataToPrintBundle(metadata)
+    expect(parsed?.hommeImageUrl).toBe('https://cdn.example.com/h.jpg')
+    expect(parsed?.femmeImageUrl).toBe('https://cdn.example.com/f.jpg')
+
+    const form: PrintBundleFormState = {
+      ...emptyPrintBundleFormState(),
+      enabled: true,
+      hommeImageUrl: 'https://cdn.example.com/h.jpg',
+      femmeImageUrl: 'https://cdn.example.com/f.jpg',
+      pair: {
+        allowedFrames: ['fullFrame'],
+        printOptions: sampleBundle.pair.printOptions,
+        printPrices: {
+          canvas: { fullFrame: { 'Large (24" x 48")': '120.00' }, scrollFrame: {}, unframe: {} },
+          paper: { fullFrame: {}, unframe: {} },
+        },
+      },
+      individual: {
+        allowedFrames: ['fullFrame'],
+        printOptions: sampleBundle.individual.printOptions,
+        printPrices: {
+          canvas: { fullFrame: { 'Medium (16" x 32")': '80.00' }, scrollFrame: {}, unframe: {} },
+          paper: { fullFrame: {}, unframe: {} },
+        },
+      },
+    }
+    const payload = buildPrintBundlePayloadFromForm(form)
+    expect(payload?.hommeImageUrl).toBe('https://cdn.example.com/h.jpg')
+    expect(payload?.femmeImageUrl).toBe('https://cdn.example.com/f.jpg')
+  })
+
+  it('requires homme and femme images when bundle is enabled', () => {
+    const form: PrintBundleFormState = {
+      ...emptyPrintBundleFormState(),
+      enabled: true,
+      pair: {
+        ...emptyPrintBundleFormState().pair,
+        allowedFrames: ['fullFrame'],
+        printOptions: {
+          canvas: { fullFrame: ['24" x 48"'], scrollFrame: [], noFrame: [] },
+          paper: { fullFrame: [], scrollFrame: [], noFrame: [] },
+        },
+        printPrices: {
+          canvas: { fullFrame: { '24" x 48"': '100.00' }, scrollFrame: {}, unframe: {} },
+          paper: { fullFrame: {}, unframe: {} },
+        },
+      },
+      individual: {
+        ...emptyPrintBundleFormState().individual,
+        allowedFrames: ['fullFrame'],
+        printOptions: {
+          canvas: { fullFrame: ['16" x 32"'], scrollFrame: [], noFrame: [] },
+          paper: { fullFrame: [], scrollFrame: [], noFrame: [] },
+        },
+        printPrices: {
+          canvas: { fullFrame: { '16" x 32"': '80.00' }, scrollFrame: {}, unframe: {} },
+          paper: { fullFrame: {}, unframe: {} },
+        },
+      },
+    }
+    const missingHomme = validatePrintBundleForm(form)
+    expect(missingHomme.ok).toBe(false)
+    if (!missingHomme.ok) {
+      expect(missingHomme.message).toMatch(/Homme/i)
+    }
+
+    const complete = validatePrintBundleForm({
+      ...form,
+      hommeImageUrl: 'https://cdn.example.com/h.jpg',
+      femmeImageUrl: 'https://cdn.example.com/f.jpg',
+    })
+    expect(complete.ok).toBe(true)
+  })
+
   it('copies Pair allowed frames to pristine Individual on save', () => {
     const form: PrintBundleFormState = {
       ...emptyPrintBundleFormState(),
       enabled: true,
+      hommeImageUrl: 'https://cdn.example.com/h.jpg',
+      femmeImageUrl: 'https://cdn.example.com/f.jpg',
       pair: {
         ...emptyPrintBundleFormState().pair,
         allowedFrames: ['fullFrame', 'scrollFrame'],
@@ -105,6 +225,8 @@ describe('print-bundle', () => {
     const form: PrintBundleFormState = {
       ...emptyPrintBundleFormState(),
       enabled: true,
+      hommeImageUrl: 'https://cdn.example.com/h.jpg',
+      femmeImageUrl: 'https://cdn.example.com/f.jpg',
       pair: {
         allowedFrames: ['fullFrame'],
         printOptions: {
