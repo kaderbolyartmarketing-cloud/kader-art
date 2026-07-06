@@ -211,29 +211,33 @@ export default function ProductShow({
   }, [product.isPrint, printPriceRange, selectionComplete, currentPriceCents]);
 
 
-  const allImages = [product.mainImage, ...product.hoverImages];
-
-  const displayImage = useMemo(
+  const sideAwareMainImage = useMemo(
     () =>
       resolveBundleDisplayImage({
         bundle: activeBundle,
         edition: selectedEdition,
         side: selectedSide,
-        fallbackUrl: allImages[currentImageIndex] ?? product.mainImage,
+        fallbackUrl: product.mainImage,
       }),
-    [activeBundle, selectedEdition, selectedSide, allImages, currentImageIndex, product.mainImage]
+    [activeBundle, selectedEdition, selectedSide, product.mainImage]
   );
 
-  const showBundleSideImage =
-    bundleEnabled && selectedEdition === 'individual' && Boolean(selectedSide);
-
-  const galleryImages = showBundleSideImage ? [displayImage] : allImages;
+  const allImages = useMemo(
+    () => [sideAwareMainImage, ...product.hoverImages.filter(Boolean)],
+    [sideAwareMainImage, product.hoverImages]
+  );
 
   useEffect(() => {
-    if (showBundleSideImage) {
+    if (currentImageIndex >= allImages.length) {
       setCurrentImageIndex(0);
     }
-  }, [showBundleSideImage, displayImage]);
+  }, [allImages.length, currentImageIndex]);
+
+  useEffect(() => {
+    if (bundleEnabled) {
+      setCurrentImageIndex(0);
+    }
+  }, [bundleEnabled, selectedEdition, selectedSide]);
 
   const availableMaterials = useMemo(() => {
     if (activeBundle) return getAvailablePrintMaterialsForBundle(activeBundle);
@@ -334,7 +338,38 @@ export default function ProductShow({
   };
 
   const sizeDims = parseDimensionsFromSize(selectedSize);
-  const artworkWidthPct = sizeDims ? getWidthPercentForInches(sizeDims.widthInches) : 20;
+  const isIndividualPreview =
+    bundleEnabled && selectedEdition === 'individual' && Boolean(selectedSide);
+
+  const mockupArtworkLayout = useMemo(() => {
+    if (sizeDims) {
+      return {
+        mode: 'sized' as const,
+        left: '35%',
+        top: '18%',
+        widthPct: getWidthPercentForInches(sizeDims.widthInches),
+      };
+    }
+
+    if (isIndividualPreview) {
+      // Tall single-panel Homme/Femme art: scale by height so preview fills the wall scene.
+      return {
+        mode: 'preview-tall' as const,
+        left: '36%',
+        top: '12%',
+        heightPct: 74,
+        maxWidthPct: 48,
+      };
+    }
+
+    // Standard prints and Pair bundle: original width-based default before frame/size pick.
+    return {
+      mode: 'preview-default' as const,
+      left: '35%',
+      top: '18%',
+      widthPct: 20,
+    };
+  }, [sizeDims, isIndividualPreview]);
 
   const getFrameStyle = (): { 
     borderWidth: number; 
@@ -499,9 +534,17 @@ export default function ProductShow({
                     transition={{ duration: 0.5 }}
                     className="absolute shadow-xl"
                     style={{
-                      left: '35%',
-                      top: '18%',
-                      width: `${artworkWidthPct}%`,
+                      left: mockupArtworkLayout.left,
+                      top: mockupArtworkLayout.top,
+                      ...(mockupArtworkLayout.mode === 'preview-tall'
+                        ? {
+                            height: `${mockupArtworkLayout.heightPct}%`,
+                            maxWidth: `${mockupArtworkLayout.maxWidthPct}%`,
+                            width: 'auto',
+                          }
+                        : {
+                            width: `${mockupArtworkLayout.widthPct}%`,
+                          }),
                       backgroundColor: frameStyle.backgroundColor,
                       // Use only longhand border properties (no shorthand) to avoid
                       // React warnings when switching frame modes.
@@ -515,11 +558,25 @@ export default function ProductShow({
                     }}
                   >
                     <Image
-                      src={displayImage}
+                      src={allImages[currentImageIndex] ?? product.mainImage}
                       alt={product.name}
                       width={400}
                       height={300}
-                      style={{ display: 'block', width: '100%', height: 'auto' }}
+                      style={
+                        mockupArtworkLayout.mode === 'preview-tall'
+                          ? {
+                              display: 'block',
+                              height: '100%',
+                              width: 'auto',
+                              maxWidth: '100%',
+                              objectFit: 'contain',
+                            }
+                          : {
+                              display: 'block',
+                              width: '100%',
+                              height: 'auto',
+                            }
+                      }
                     />
                   </motion.div>
                 </div>
@@ -544,9 +601,9 @@ export default function ProductShow({
               )}
 
               {/* Thumbnail Navigation */}
-              {galleryImages.length > 1 ? (
+              {allImages.length > 1 ? (
               <div className="product-show-thumbnails">
-                {galleryImages.map((image, index) => (
+                {allImages.map((image, index) => (
                   <button
                     key={image}
                     onClick={() => setCurrentImageIndex(index)}
@@ -791,11 +848,12 @@ export default function ProductShow({
                       });
                     }
 
+                    const selectedImage = allImages[currentImageIndex] ?? product.mainImage;
                     addItem({
                       id: cartId,
                       name: lineName,
                       price: priceValue,
-                      image: displayImage,
+                      image: selectedImage,
                       size: selectedSize || product.dimensions,
                       material: selectedPrintOption || product.medium,
                       isPrint: Boolean(product.isPrint),
@@ -805,7 +863,7 @@ export default function ProductShow({
                       printEdition: selectedEdition || undefined,
                       printSide:
                         selectedEdition === 'individual' ? selectedSide || undefined : undefined,
-                      assetUrl: displayImage,
+                      assetUrl: selectedImage,
                       productId: product.dbProductId,
                       variantId: product.dbVariantId,
                       variantSku: product.variantSku,
