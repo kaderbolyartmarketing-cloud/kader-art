@@ -23,6 +23,9 @@ export interface OrderCartItemSnapshot {
   printMaterial?: string
   sizeLabel?: string
   printEdition?: 'pair' | 'individual'
+  printPanelId?: string
+  printPanelLabel?: string
+  /** @deprecated legacy carts */
   printSide?: 'homme' | 'femme'
   assetUrl?: string
 }
@@ -162,6 +165,8 @@ export function buildProdigiCreateOrderRequest(args: {
   const lineDetails: Array<{
     id: string
     printEdition?: string
+    printPanelId?: string
+    printPanelLabel?: string
     printSide?: string
     frameType?: string
     printMaterial?: string
@@ -175,10 +180,12 @@ export function buildProdigiCreateOrderRequest(args: {
 
     if (!mapping) continue
 
-    if (line.printEdition || line.printSide) {
+    if (line.printEdition || line.printPanelId || line.printSide) {
       lineDetails.push({
         id: line.id,
         ...(line.printEdition && { printEdition: line.printEdition }),
+        ...(line.printPanelId && { printPanelId: line.printPanelId }),
+        ...(line.printPanelLabel && { printPanelLabel: line.printPanelLabel }),
         ...(line.printSide && { printSide: line.printSide }),
         ...(line.frameType && { frameType: line.frameType }),
         ...(line.printMaterial && { printMaterial: line.printMaterial }),

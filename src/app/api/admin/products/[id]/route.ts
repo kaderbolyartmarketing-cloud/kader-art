@@ -50,15 +50,33 @@ const printBundleEditionSchema = z.object({
   printPrices: printPricesPayloadSchema,
 })
 
+const printBundlePanelSchema = z.object({
+  id: z.string().trim().min(1),
+  label: z.string().trim().min(1),
+  imageUrl: z.string().trim().optional(),
+  sortOrder: z.number().int().nonnegative(),
+})
+
 const printBundlePayloadSchema = z
   .object({
     enabled: z.literal(true),
-    hommeImageUrl: z.string().trim().optional(),
-    femmeImageUrl: z.string().trim().optional(),
+    editionLabels: z
+      .object({
+        pair: z.string().trim().optional(),
+        individual: z.string().trim().optional(),
+      })
+      .optional(),
+    panelSectionLabel: z.string().trim().optional(),
+    panels: z.array(printBundlePanelSchema).min(2),
     pair: printBundleEditionSchema,
     individual: printBundleEditionSchema,
   })
   .optional()
+
+const printFrameOrderSchema = z.object({
+  canvas: z.array(printFrameKeySchema).default([]),
+  paper: z.array(printFrameKeySchema).default([]),
+})
 
 const updateProductSchema = z.object({
   title: z.string().trim().min(1, 'Title is required'),
@@ -99,6 +117,7 @@ const updateProductSchema = z.object({
   printOptions: printOptionsSchema.optional(),
   printPrices: printPricesPayloadSchema.optional(),
   printBundle: printBundlePayloadSchema,
+  printFrameOrder: printFrameOrderSchema.optional(),
 })
 
 function toCents(amount: number) {
@@ -186,11 +205,13 @@ export async function PATCH(
           delete base.printOptions
           delete base.printPrices
           delete base.printBundle
+          delete base.printFrameOrder
           const printMeta = buildProductPrintMetadata({
             isPrint: true,
             printBundle: parsed.printBundle ?? null,
             printOptions: parsed.printOptions,
             printPrices: parsed.printPrices,
+            printFrameOrder: parsed.printFrameOrder,
           })
           return { ...base, ...(printMeta ?? {}) }
         })()
@@ -199,6 +220,7 @@ export async function PATCH(
           delete rest.printOptions
           delete rest.printPrices
           delete rest.printBundle
+          delete rest.printFrameOrder
           return rest
         })()
 

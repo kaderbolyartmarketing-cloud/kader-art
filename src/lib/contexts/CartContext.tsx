@@ -127,6 +127,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             ...(item.printMaterial && { printMaterial: item.printMaterial }),
             ...(item.sizeLabel && { sizeLabel: item.sizeLabel }),
             ...(item.printEdition && { printEdition: item.printEdition }),
+            ...(item.printPanelId && { printPanelId: item.printPanelId }),
+            ...(item.printPanelLabel && { printPanelLabel: item.printPanelLabel }),
             ...(item.printSide && { printSide: item.printSide }),
             ...(item.assetUrl && { assetUrl: item.assetUrl }),
           })),

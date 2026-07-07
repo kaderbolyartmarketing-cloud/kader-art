@@ -6,13 +6,16 @@ import {
   cloneApplyTo,
   createPrintSizeId,
   EMPTY_PRINT_SIZE_APPLY_TO,
+  formatPrintSizeLabel,
   sortPrintSizes,
   sizeAppliesToSlot,
+  sizeDimensionKey,
   toggleApplyToSlot,
   validatePrintSizeCatalog,
   type CatalogApplyToSlot,
   type PrintMaterialKey,
   type PrintSizeDefinition,
+  type PrintSizeUnit,
 } from '@/lib/products/print-sizes'
 
 type Props = {
@@ -22,6 +25,12 @@ type Props = {
   saving: boolean
   notice: { type: 'ok' | 'warn'; text: string } | null
   disabled?: boolean
+}
+
+type SizeDraft = {
+  width: string
+  height: string
+  unit: PrintSizeUnit
 }
 
 const CANVAS_SLOTS: { slot: CatalogApplyToSlot; short: string; title: string }[] = [
@@ -35,6 +44,14 @@ const PAPER_SLOTS: { slot: CatalogApplyToSlot; short: string; title: string }[] 
   { slot: 'unframe', short: 'Unframe', title: 'Unframe' },
 ]
 
+function draftFromSize(size: PrintSizeDefinition): SizeDraft {
+  return {
+    width: size.width > 0 ? String(size.width) : '',
+    height: size.height > 0 ? String(size.height) : '',
+    unit: size.unit === 'ft' ? 'ft' : 'in',
+  }
+}
+
 export default function PrintSizeCatalogEditor({
   sizes,
   onChange,
@@ -44,7 +61,7 @@ export default function PrintSizeCatalogEditor({
   disabled = false,
 }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null)
-  const [draftLabel, setDraftLabel] = useState('')
+  const [draft, setDraft] = useState<SizeDraft>({ width: '', height: '', unit: 'in' })
   const [localError, setLocalError] = useState<string | null>(null)
   const [listOpen, setListOpen] = useState(true)
 
@@ -56,36 +73,41 @@ export default function PrintSizeCatalogEditor({
 
   const startEdit = (size: PrintSizeDefinition) => {
     setEditingId(size.id)
-    setDraftLabel(size.label)
+    setDraft(draftFromSize(size))
     setLocalError(null)
   }
 
   const cancelEdit = () => {
     setEditingId(null)
-    setDraftLabel('')
+    setDraft({ width: '', height: '', unit: 'in' })
     setLocalError(null)
   }
 
   const commitEdit = (id: string) => {
-    const label = draftLabel.trim()
-    if (!label) {
-      setLocalError('Label cannot be empty.')
+    const width = Number(draft.width)
+    const height = Number(draft.height)
+    if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) {
+      setLocalError('Enter positive width and height.')
       return
     }
-    const duplicate = sizes.some((s) => s.id !== id && s.label.trim().toLowerCase() === label.toLowerCase())
+    const unit = draft.unit
+    const dimKey = sizeDimensionKey({ width, height, unit })
+    const duplicate = sizes.some(
+      (s) => s.id !== id && sizeDimensionKey(s) === dimKey
+    )
     if (duplicate) {
-      setLocalError('Another size already uses this label.')
+      setLocalError('Another size already uses these dimensions.')
       return
     }
     const prev = sizes.find((s) => s.id === id)
-    const next = sizes.map((s) => (s.id === id ? { ...s, label } : s))
+    const next = sizes.map((s) =>
+      s.id === id ? { ...s, width, height, unit } : s
+    )
     const rename =
-      prev && prev.label.trim() && prev.label.trim() !== label
-        ? { from: prev.label.trim(), to: label }
-        : undefined
+      prev && prev.id.trim() && prev.id.trim() !== id ? { from: prev.id.trim(), to: id } : undefined
     updateSizes(next, rename)
     setEditingId(null)
-    setDraftLabel('')
+    setDraft({ width: '', height: '', unit: 'in' })
     setLocalError(null)
   }
 
@@ -93,14 +115,16 @@ export default function PrintSizeCatalogEditor({
     const nextOrder = sizes.length > 0 ? Math.max(...sizes.map((s) => s.sortOrder)) + 1 : 0
     const entry: PrintSizeDefinition = {
       id: createPrintSizeId(),
-      label: '',
+      width: 0,
+      height: 0,
+      unit: 'in',
       sortOrder: nextOrder,
       applyTo: cloneApplyTo(EMPTY_PRINT_SIZE_APPLY_TO),
     }
     updateSizes([...sizes, entry])
     setListOpen(true)
     setEditingId(entry.id)
-    setDraftLabel('')
+    setDraft({ width: '', height: '', unit: 'in' })
     setLocalError(null)
   }
 
@@ -108,7 +132,7 @@ export default function PrintSizeCatalogEditor({
     const removed = sizes.find((s) => s.id === id)
     updateSizes(
       sizes.filter((s) => s.id !== id),
-      removed?.label.trim() ? { from: removed.label.trim(), to: '' } : undefined
+      removed?.id ? { from: removed.id, to: '' } : undefined
     )
     if (editingId === id) cancelEdit()
   }
@@ -135,14 +159,13 @@ export default function PrintSizeCatalogEditor({
   }
 
   const handleSave = async () => {
-    const trimmed = sizes.map((s) => ({ ...s, label: s.label.trim() }))
-    const err = validatePrintSizeCatalog(trimmed.filter((s) => s.label))
+    const err = validatePrintSizeCatalog(sizes)
     if (err) {
       setLocalError(err)
       return
     }
-    if (trimmed.some((s) => !s.label)) {
-      setLocalError('Finish editing or remove empty size rows before saving.')
+    if (sizes.some((s) => s.width <= 0 || s.height <= 0)) {
+      setLocalError('Finish editing or remove incomplete size rows before saving.')
       return
     }
     setLocalError(null)
@@ -188,8 +211,7 @@ export default function PrintSizeCatalogEditor({
             <div>
               <h3 className="admin-print-size-catalog-title">Print size catalog</h3>
               <p className="form-help" style={{ margin: 0 }}>
-                Global sizes shared across all print products. Toggle which sections each size appears in, then save
-                the catalog.
+                Global sizes shared across all print products. Set width, height, and unit (ft or in), then save.
               </p>
             </div>
           </button>
@@ -232,6 +254,10 @@ export default function PrintSizeCatalogEditor({
 
               {sorted.map((size) => {
                 const isEditing = editingId === size.id
+                const displayLabel =
+                  size.width > 0 && size.height > 0
+                    ? formatPrintSizeLabel(size)
+                    : size.label || '(incomplete)'
                 return (
                   <div key={size.id} className="admin-print-size-catalog-table-row" role="row">
                     <div className="admin-print-size-catalog-item-order" aria-hidden>
@@ -258,24 +284,52 @@ export default function PrintSizeCatalogEditor({
 
                     <div className="admin-print-size-catalog-size-cell" role="cell">
                       {isEditing ? (
-                        <input
-                          type="text"
-                          className="form-input admin-print-size-catalog-input"
-                          value={draftLabel}
-                          onChange={(e) => setDraftLabel(e.target.value)}
-                          placeholder={'e.g. 24" x 36"'}
-                          autoFocus
-                          disabled={disabled || saving}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              e.preventDefault()
-                              commitEdit(size.id)
-                            }
-                            if (e.key === 'Escape') cancelEdit()
-                          }}
-                        />
+                        <div className="admin-print-size-dimension-editor">
+                          <input
+                            type="number"
+                            min={0}
+                            step="any"
+                            className="form-input admin-print-size-catalog-input admin-print-size-dim-input"
+                            value={draft.width}
+                            onChange={(e) => setDraft((d) => ({ ...d, width: e.target.value }))}
+                            placeholder="W"
+                            aria-label="Width"
+                            autoFocus
+                            disabled={disabled || saving}
+                          />
+                          <span aria-hidden>×</span>
+                          <input
+                            type="number"
+                            min={0}
+                            step="any"
+                            className="form-input admin-print-size-catalog-input admin-print-size-dim-input"
+                            value={draft.height}
+                            onChange={(e) => setDraft((d) => ({ ...d, height: e.target.value }))}
+                            placeholder="H"
+                            aria-label="Height"
+                            disabled={disabled || saving}
+                          />
+                          <div className="admin-print-size-unit-toggle" role="group" aria-label="Unit">
+                            <button
+                              type="button"
+                              className={`admin-print-size-unit-btn${draft.unit === 'in' ? ' active' : ''}`}
+                              disabled={disabled || saving}
+                              onClick={() => setDraft((d) => ({ ...d, unit: 'in' }))}
+                            >
+                              in
+                            </button>
+                            <button
+                              type="button"
+                              className={`admin-print-size-unit-btn${draft.unit === 'ft' ? ' active' : ''}`}
+                              disabled={disabled || saving}
+                              onClick={() => setDraft((d) => ({ ...d, unit: 'ft' }))}
+                            >
+                              ft
+                            </button>
+                          </div>
+                        </div>
                       ) : (
-                        <span className="admin-print-size-catalog-label">{size.label || '(empty)'}</span>
+                        <span className="admin-print-size-catalog-label">{displayLabel}</span>
                       )}
                     </div>
 
@@ -307,7 +361,7 @@ export default function PrintSizeCatalogEditor({
                           <button
                             type="button"
                             className="admin-print-size-catalog-icon-btn"
-                            title="Edit label"
+                            title="Edit dimensions"
                             disabled={disabled || saving}
                             onClick={() => startEdit(size)}
                           >

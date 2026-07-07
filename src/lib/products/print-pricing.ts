@@ -1,7 +1,5 @@
-/**
- * Print option prices live in `products.metadata.printPrices` (alongside `printOptions`).
- * Values are amount in **integer cents** per size label, keyed by material → frame → size string.
- */
+import type { PrintSizeDefinition } from '@/lib/products/print-sizes'
+import { resolveMapKey } from '@/lib/products/print-sizes'
 
 export type PrintMaterialKey = 'canvas' | 'paper'
 export type PrintFrameKey = 'fullFrame' | 'scrollFrame' | 'noFrame'
@@ -205,10 +203,15 @@ export function lookupPrintPriceCents(
   payload: PrintPricePayload | undefined,
   material: PrintMaterialKey,
   frame: PrintFrameKey,
-  sizeLabel: string
+  sizeKey: string,
+  catalog: PrintSizeDefinition[] = []
 ): number | undefined {
   if (!payload) return undefined
-  const v = payload[material]?.[frame]?.[sizeLabel]
+  const map = payload[material]?.[frame]
+  if (!map) return undefined
+  const resolvedKey = resolveMapKey(sizeKey, map, catalog)
+  if (!resolvedKey) return undefined
+  const v = map[resolvedKey]
   return typeof v === 'number' && v >= 0 ? v : undefined
 }
 

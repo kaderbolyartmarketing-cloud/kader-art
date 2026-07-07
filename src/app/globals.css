@@ -5860,6 +5860,91 @@ main {
   }
 }
 
+.admin-print-size-dimension-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.admin-print-size-dim-input {
+  width: 4.5rem;
+  min-width: 0;
+}
+
+.admin-print-size-unit-toggle {
+  display: inline-flex;
+  border: 1px solid var(--border-color, #d1d5db);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.admin-print-size-unit-btn {
+  padding: 0.35rem 0.6rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: none;
+  background: #fff;
+  cursor: pointer;
+}
+
+.admin-print-size-unit-btn.active {
+  background: #111827;
+  color: #fff;
+}
+
+.admin-reorderable-frame-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.admin-reorderable-frame-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.admin-reorderable-frame-label {
+  flex: 1;
+  font-size: 0.9rem;
+}
+
+.admin-print-bundle-panels-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.admin-print-bundle-panel-row {
+  display: grid;
+  grid-template-columns: auto 1fr 1fr auto auto;
+  gap: 0.5rem;
+  align-items: start;
+  margin-bottom: 0.75rem;
+}
+
+.admin-print-bundle-panel-preview {
+  grid-column: 1 / -1;
+}
+
+.admin-print-bundle-labels {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+
+@media (max-width: 900px) {
+  .admin-print-bundle-labels {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-print-bundle-panel-row {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 1024px) {
   .admin-new-product-grid,
   .admin-new-product-fields-2,

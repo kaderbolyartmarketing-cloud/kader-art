@@ -10,6 +10,7 @@ import {
   printPricePayloadToFormMaps,
 } from '@/lib/products/print-pricing'
 import { fetchPrintSizeCatalog } from '@/lib/supabase/print-size-catalog'
+import { parsePrintFrameOrder, derivePrintFrameOrder } from '@/lib/products/print-options-availability'
 import { printBundleFormFromMetadata } from '@/lib/products/print-bundle'
 
 export const dynamic = 'force-dynamic'
@@ -117,6 +118,9 @@ function buildInitialForm(product: ProductRow): ProductFormState {
     imageAlt: primaryImage?.alt ?? '',
     printPrices: printPricePayloadToFormMaps(metadataToPrintPricePayload(product.metadata)),
     printBundle: printBundleFormFromMetadata(product.metadata),
+    printFrameOrder:
+      parsePrintFrameOrder(product.metadata) ??
+      derivePrintFrameOrder(metadataToPrintOptions(product.metadata)),
   }
 }
 

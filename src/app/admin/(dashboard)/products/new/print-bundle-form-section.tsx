@@ -1,23 +1,31 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { GripVertical, Plus, Trash2 } from 'lucide-react'
 import {
   ADMIN_PRINT_SLOTS,
-  printSizeLabelsForSlot,
+  formatPrintSizeLabel,
+  printSizeIdsForSlot,
   type CanvasAdminPrintSlot,
   type PaperAdminPrintSlot,
   type PrintSizeDefinition,
 } from '@/lib/products/print-sizes'
 import {
-  getFramesForMaterial,
+  createPanelId,
+  DEFAULT_EDITION_LABELS,
+  DEFAULT_PANEL_SECTION_LABEL,
+  getEditionLabel,
   normalizePrintBundleFormForSave,
+  sortPanels,
   type PrintBundleEditionFormState,
   type PrintBundleFormState,
+  type PrintBundlePanel,
   type PrintEditionKey,
 } from '@/lib/products/print-bundle'
 import type { PrintFrameKey } from '@/lib/products/print-pricing'
+import ReorderableFrameList, { type FrameOption } from '@/app/admin/(dashboard)/products/new/reorderable-frame-list'
 
-const FRAME_ALLOW_OPTIONS: { key: PrintFrameKey; label: string }[] = [
+const ALL_FRAME_OPTIONS: FrameOption[] = [
   { key: 'fullFrame', label: 'Full Frame' },
   { key: 'scrollFrame', label: 'Scroll Frame' },
   { key: 'noFrame', label: 'Unframed / Unframe' },
@@ -54,25 +62,26 @@ export default function PrintBundleFormSection({
   onUploadError,
 }: Props) {
   const [activeEdition, setActiveEdition] = useState<PrintEditionKey>('pair')
-  const [uploadingSide, setUploadingSide] = useState<'homme' | 'femme' | null>(null)
+  const [uploadingPanelId, setUploadingPanelId] = useState<string | null>(null)
 
   useEffect(() => {
-    if (validationMessage?.toLowerCase().includes('individual')) {
+    const singleLabel = value.editionLabels.individual || DEFAULT_EDITION_LABELS.individual
+    if (validationMessage?.toLowerCase().includes(singleLabel.toLowerCase())) {
       setActiveEdition('individual')
     }
-  }, [validationMessage])
+  }, [validationMessage, value.editionLabels.individual])
 
   const applyChange = (next: PrintBundleFormState) => {
     onChange(normalizePrintBundleFormForSave(next))
   }
 
-  const handleSideImageUpload = async (side: 'homme' | 'femme', file: File) => {
+  const handlePanelImageUpload = async (panelId: string, file: File) => {
     if (!productSlug.trim()) {
       onUploadError?.('Set a product slug before uploading an image.')
       return
     }
 
-    setUploadingSide(side)
+    setUploadingPanelId(panelId)
     try {
       const body = new FormData()
       body.append('file', file)
@@ -94,83 +103,65 @@ export default function PrintBundleFormSection({
 
       applyChange({
         ...value,
-        [side === 'homme' ? 'hommeImageUrl' : 'femmeImageUrl']: imageUrl,
+        panels: value.panels.map((p) => (p.id === panelId ? { ...p, imageUrl } : p)),
       })
     } catch (error) {
       onUploadError?.(error instanceof Error ? error.message : 'Image upload failed')
     } finally {
-      setUploadingSide(null)
+      setUploadingPanelId(null)
     }
   }
 
-  const renderSideImageField = (side: 'homme' | 'femme', label: string) => {
-    const fieldKey = side === 'homme' ? 'hommeImageUrl' : 'femmeImageUrl'
-    const url = value[fieldKey]
-    const inputId = `bundle-${side}-image-url`
+  const updatePanel = (panelId: string, patch: Partial<PrintBundlePanel>) => {
+    applyChange({
+      ...value,
+      panels: value.panels.map((p) => (p.id === panelId ? { ...p, ...patch } : p)),
+    })
+  }
 
-    return (
-      <div className="form-group" style={{ marginBottom: 16 }}>
-        <label htmlFor={inputId} className="form-label">
-          {label} print image
-        </label>
-        <input
-          id={inputId}
-          className="form-input"
-          value={url}
-          disabled={disabled}
-          placeholder="https://..."
-          onChange={(e) =>
-            applyChange({
-              ...value,
-              [fieldKey]: e.target.value,
-            })
-          }
-        />
-        <input
-          type="file"
-          accept="image/*"
-          className="form-input"
-          style={{ marginTop: 8 }}
-          disabled={disabled || uploadingSide === side}
-          onChange={(e) => {
-            const file = e.target.files?.[0]
-            if (file) void handleSideImageUpload(side, file)
-            e.target.value = ''
-          }}
-        />
-        {uploadingSide === side ? (
-          <p className="form-help">Uploading {label.toLowerCase()} image...</p>
-        ) : null}
-        {url.trim() ? (
-          <div className="admin-new-product-image-preview" style={{ marginTop: 8 }}>
-            <p className="admin-new-product-image-preview-label">{label} preview</p>
-            <img
-              src={url.trim()}
-              alt={`${label} print preview`}
-              className="admin-new-product-image-preview-img"
-            />
-          </div>
-        ) : null}
-      </div>
-    )
+  const addPanel = () => {
+    const nextIndex = value.panels.length + 1
+    const panel: PrintBundlePanel = {
+      id: createPanelId(`panel-${nextIndex}`),
+      label: `Panel ${nextIndex}`,
+      sortOrder: value.panels.length,
+    }
+    applyChange({ ...value, panels: [...value.panels, panel] })
+  }
+
+  const removePanel = (panelId: string) => {
+    if (value.panels.length <= 2) return
+    applyChange({
+      ...value,
+      panels: value.panels.filter((p) => p.id !== panelId).map((p, i) => ({ ...p, sortOrder: i })),
+    })
+  }
+
+  const movePanel = (panelId: string, direction: -1 | 1) => {
+    const ordered = sortPanels(value.panels)
+    const index = ordered.findIndex((p) => p.id === panelId)
+    const target = index + direction
+    if (index < 0 || target < 0 || target >= ordered.length) return
+    const reordered = [...ordered]
+    const [item] = reordered.splice(index, 1)
+    reordered.splice(target, 0, item)
+    applyChange({
+      ...value,
+      panels: reordered.map((p, i) => ({ ...p, sortOrder: i })),
+    })
   }
 
   const updateEdition = (edition: PrintEditionKey, patch: Partial<PrintBundleEditionFormState>) => {
-    const next: PrintBundleFormState = {
+    applyChange({
       ...value,
       [edition]: { ...value[edition], ...patch },
-    }
-    applyChange(next)
+    })
   }
 
-  const toggleAllowedFrame = (edition: PrintEditionKey, frame: PrintFrameKey) => {
-    const current = value[edition].allowedFrames
-    const nextFrames = current.includes(frame)
-      ? current.filter((f) => f !== frame)
-      : [...current, frame]
+  const setAllowedFrames = (edition: PrintEditionKey, frames: PrintFrameKey[]) => {
     let next: PrintBundleFormState = {
       ...value,
-      [edition]: { ...value[edition], allowedFrames: nextFrames },
+      [edition]: { ...value[edition], allowedFrames: frames },
     }
     if (edition === 'pair') {
       next = normalizePrintBundleFormForSave(next)
@@ -182,18 +173,18 @@ export default function PrintBundleFormSection({
     edition: PrintEditionKey,
     material: 'canvas' | 'paper',
     slot: CanvasAdminPrintSlot | PaperAdminPrintSlot,
-    size: string
+    sizeId: string
   ) => {
     const state = value[edition]
     if (material === 'canvas') {
       const canvasSlot = slot as CanvasAdminPrintSlot
       const current = state.printOptions.canvas[canvasSlot.optionsKey]
-      const adding = !current.includes(size)
-      const nextList = adding ? [...current, size] : current.filter((s) => s !== size)
+      const adding = !current.includes(sizeId)
+      const nextList = adding ? [...current, sizeId] : current.filter((s) => s !== sizeId)
       const prevMap = state.printPrices.canvas[canvasSlot.priceKey]
       const nextPriceMap = adding
-        ? { ...prevMap, [size]: prevMap[size] || defaultPriceUsd }
-        : Object.fromEntries(Object.entries(prevMap).filter(([k]) => k !== size))
+        ? { ...prevMap, [sizeId]: prevMap[sizeId] || defaultPriceUsd }
+        : Object.fromEntries(Object.entries(prevMap).filter(([k]) => k !== sizeId))
 
       updateEdition(edition, {
         printOptions: {
@@ -216,12 +207,12 @@ export default function PrintBundleFormSection({
 
     const paperSlot = slot as PaperAdminPrintSlot
     const current = state.printOptions.paper[paperSlot.optionsKey]
-    const adding = !current.includes(size)
-    const nextList = adding ? [...current, size] : current.filter((s) => s !== size)
+    const adding = !current.includes(sizeId)
+    const nextList = adding ? [...current, sizeId] : current.filter((s) => s !== sizeId)
     const prevMap = state.printPrices.paper[paperSlot.priceKey]
     const nextPriceMap = adding
-      ? { ...prevMap, [size]: prevMap[size] || defaultPriceUsd }
-      : Object.fromEntries(Object.entries(prevMap).filter(([k]) => k !== size))
+      ? { ...prevMap, [sizeId]: prevMap[sizeId] || defaultPriceUsd }
+      : Object.fromEntries(Object.entries(prevMap).filter(([k]) => k !== sizeId))
 
     updateEdition(edition, {
       printOptions: {
@@ -245,7 +236,7 @@ export default function PrintBundleFormSection({
     edition: PrintEditionKey,
     material: 'canvas' | 'paper',
     slot: CanvasAdminPrintSlot | PaperAdminPrintSlot,
-    size: string,
+    sizeId: string,
     price: string
   ) => {
     const state = value[edition]
@@ -258,7 +249,7 @@ export default function PrintBundleFormSection({
             ...state.printPrices.canvas,
             [canvasSlot.priceKey]: {
               ...state.printPrices.canvas[canvasSlot.priceKey],
-              [size]: price,
+              [sizeId]: price,
             },
           },
         },
@@ -273,7 +264,7 @@ export default function PrintBundleFormSection({
           ...state.printPrices.paper,
           [paperSlot.priceKey]: {
             ...state.printPrices.paper[paperSlot.priceKey],
-            [size]: price,
+            [sizeId]: price,
           },
         },
       },
@@ -282,43 +273,30 @@ export default function PrintBundleFormSection({
 
   const renderEditionPanel = (edition: PrintEditionKey) => {
     const state = value[edition]
-    const editionLabel = edition === 'pair' ? 'Pair' : 'Individual (Homme & Femme)'
+    const editionLabel = getEditionLabel(value, edition)
 
     return (
       <div className="admin-print-bundle-edition-panel">
         <p className="form-help" style={{ marginBottom: 12 }}>
           {edition === 'pair'
-            ? 'Sizes and prices when customers buy the pair. Choose which frame types Pair can use.'
-            : 'Shared sizes and prices for Homme or Femme individual prints.'}
+            ? `Sizes and prices when customers buy the full set. Choose which frame types the ${editionLabel} edition can use.`
+            : `Shared sizes and prices for each panel when customers buy a single panel.`}
         </p>
 
         <div className="admin-print-bundle-allowed-frames">
           <span className="form-label" style={{ marginBottom: 6, display: 'block' }}>
-            Allowed frame types
+            Allowed frame types (drag order = storefront order)
           </span>
-          <div className="admin-print-size-catalog-pills">
-            {FRAME_ALLOW_OPTIONS.map(({ key, label }) => (
-              <button
-                key={key}
-                type="button"
-                className={`admin-print-size-catalog-pill${state.allowedFrames.includes(key) ? ' active' : ''}`}
-                disabled={disabled}
-                onClick={() => toggleAllowedFrame(edition, key)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <ReorderableFrameList
+            frames={ALL_FRAME_OPTIONS}
+            order={state.allowedFrames}
+            onChange={(frames) => setAllowedFrames(edition, frames)}
+            disabled={disabled}
+          />
         </div>
 
         <div className="admin-new-product-print-size-grid" style={{ marginTop: 16 }}>
-          {(['canvas', 'paper'] as const)
-            .filter(
-              (material) =>
-                material === 'canvas' ||
-                getFramesForMaterial(material).some((f) => state.allowedFrames.includes(f))
-            )
-            .map((material) => (
+          {(['canvas', 'paper'] as const).map((material) => (
             <div key={material} className="admin-new-product-print-size-card">
               <h4 className="admin-new-product-print-size-title">
                 {material === 'canvas' ? 'Canvas' : 'Paper'}
@@ -332,7 +310,7 @@ export default function PrintBundleFormSection({
                     </p>
                     <div className="admin-new-product-size-checkbox-list">
                       {(() => {
-                        const slotChoices = printSizeLabelsForSlot(
+                        const slotChoices = printSizeIdsForSlot(
                           printSizeCatalog,
                           material,
                           slot.slot,
@@ -341,46 +319,52 @@ export default function PrintBundleFormSection({
                         if (slotChoices.length === 0) {
                           return (
                             <p className="form-help">
-                              No catalog sizes apply to this section. Toggle apply-to pills for this
-                              frame type in the print size catalog above.
+                              No catalog sizes apply to this section. Toggle apply-to pills in the
+                              print size catalog above.
                             </p>
                           )
                         }
-                        return slotChoices.map((size) => {
-                          const checked = state.printOptions[material][slot.optionsKey].includes(size)
+                        return slotChoices.map((sizeId) => {
+                          const checked = state.printOptions[material][slot.optionsKey].includes(sizeId)
+                          const sizeLabel =
+                            printSizeCatalog.find((s) => s.id === sizeId)?.width
+                              ? formatPrintSizeLabel(
+                                  printSizeCatalog.find((s) => s.id === sizeId)!
+                                )
+                              : sizeId
                           const priceMap =
                             material === 'canvas'
                               ? state.printPrices.canvas[(slot as CanvasAdminPrintSlot).priceKey]
                               : state.printPrices.paper[(slot as PaperAdminPrintSlot).priceKey]
                           return (
-                            <div key={size} className="admin-new-product-size-row">
+                            <div key={sizeId} className="admin-new-product-size-row">
                               <label className="admin-new-product-checkbox">
                                 <input
                                   type="checkbox"
                                   checked={checked}
                                   disabled={disabled}
-                                  onChange={() => toggleSize(edition, material, slot, size)}
+                                  onChange={() => toggleSize(edition, material, slot, sizeId)}
                                 />
-                                <span>{size}</span>
+                                <span>{sizeLabel}</span>
                               </label>
                               {checked ? (
                                 <div className="admin-new-product-print-price-field">
                                   <label
                                     className="admin-new-product-print-price-label"
-                                    htmlFor={`bundle-${edition}-${material}-${slot.slot}-${size}`}
+                                    htmlFor={`bundle-${edition}-${material}-${slot.slot}-${sizeId}`}
                                   >
                                     Price
                                   </label>
                                   <input
-                                    id={`bundle-${edition}-${material}-${slot.slot}-${size}`}
+                                    id={`bundle-${edition}-${material}-${slot.slot}-${sizeId}`}
                                     type="number"
                                     min="0"
                                     step="0.01"
                                     className="form-input admin-new-product-print-price-input"
-                                    value={priceMap[size] ?? ''}
+                                    value={priceMap[sizeId] ?? ''}
                                     disabled={disabled}
                                     onChange={(e) =>
-                                      setPrice(edition, material, slot, size, e.target.value)
+                                      setPrice(edition, material, slot, sizeId, e.target.value)
                                     }
                                     placeholder="0.00"
                                   />
@@ -393,9 +377,7 @@ export default function PrintBundleFormSection({
                     </div>
                   </div>
                 ))}
-              {getFramesForMaterial(material).every(
-                (f) => !state.allowedFrames.includes(f)
-              ) ? (
+              {state.allowedFrames.length === 0 ? (
                 <p className="form-help">No frame types enabled for {material}.</p>
               ) : null}
             </div>
@@ -408,6 +390,9 @@ export default function PrintBundleFormSection({
       </div>
     )
   }
+
+  const setLabel = value.editionLabels.pair || DEFAULT_EDITION_LABELS.pair
+  const singleLabel = value.editionLabels.individual || DEFAULT_EDITION_LABELS.individual
 
   return (
     <div className="admin-print-bundle-section">
@@ -434,7 +419,7 @@ export default function PrintBundleFormSection({
             applyChange(next)
           }}
         />
-        <span>Enable Pair / Individual bundle (Homme &amp; Femme)</span>
+        <span>Enable set / single bundle</span>
       </label>
 
       {validationMessage ? (
@@ -446,15 +431,139 @@ export default function PrintBundleFormSection({
       {value.enabled ? (
         <>
           <p className="form-help" style={{ marginBottom: 12 }}>
-            The <strong>Primary Image</strong> above is the Pair artwork. Upload Homme and Femme
-            images below for Individual orders. Configure <strong>Pair</strong> and{' '}
-            <strong>Individual</strong> sizes separately; Individual prices are shared for both
-            sides.
+            The <strong>Primary Image</strong> above is the full set artwork. Upload one image per
+            panel below for {singleLabel} orders. Configure <strong>{setLabel}</strong> and{' '}
+            <strong>{singleLabel}</strong> sizes separately.
           </p>
 
-          <div className="admin-print-bundle-side-images" style={{ marginBottom: 16 }}>
-            {renderSideImageField('homme', 'Homme')}
-            {renderSideImageField('femme', 'Femme')}
+          <div className="admin-print-bundle-labels" style={{ marginBottom: 16 }}>
+            <div className="form-group">
+              <label className="form-label">Set edition label</label>
+              <input
+                className="form-input"
+                value={value.editionLabels.pair}
+                disabled={disabled}
+                placeholder={DEFAULT_EDITION_LABELS.pair}
+                onChange={(e) =>
+                  applyChange({
+                    ...value,
+                    editionLabels: { ...value.editionLabels, pair: e.target.value },
+                  })
+                }
+              />
+            </div>
+            <div className="form-group">
+              <label className="form-label">Single edition label</label>
+              <input
+                className="form-input"
+                value={value.editionLabels.individual}
+                disabled={disabled}
+                placeholder={DEFAULT_EDITION_LABELS.individual}
+                onChange={(e) =>
+                  applyChange({
+                    ...value,
+                    editionLabels: { ...value.editionLabels, individual: e.target.value },
+                  })
+                }
+              />
+            </div>
+            <div className="form-group">
+              <label className="form-label">Panel section label (storefront)</label>
+              <input
+                className="form-input"
+                value={value.panelSectionLabel}
+                disabled={disabled}
+                placeholder={DEFAULT_PANEL_SECTION_LABEL}
+                onChange={(e) =>
+                  applyChange({ ...value, panelSectionLabel: e.target.value })
+                }
+              />
+            </div>
+          </div>
+
+          <div className="admin-print-bundle-panels" style={{ marginBottom: 16 }}>
+            <div className="admin-print-bundle-panels-header">
+              <span className="form-label">Panels</span>
+              <button
+                type="button"
+                className="admin-button secondary"
+                disabled={disabled}
+                onClick={addPanel}
+              >
+                <Plus className="w-4 h-4" aria-hidden />
+                Add panel
+              </button>
+            </div>
+            {sortPanels(value.panels).map((panel, index, arr) => (
+              <div key={panel.id} className="admin-print-bundle-panel-row">
+                <div className="admin-print-size-catalog-item-order" aria-hidden>
+                  <button
+                    type="button"
+                    className="admin-print-size-catalog-order-btn"
+                    title="Move up"
+                    disabled={disabled || index === 0}
+                    onClick={() => movePanel(panel.id, -1)}
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    className="admin-print-size-catalog-order-btn"
+                    title="Move down"
+                    disabled={disabled || index === arr.length - 1}
+                    onClick={() => movePanel(panel.id, 1)}
+                  >
+                    ↓
+                  </button>
+                  <GripVertical className="admin-print-size-catalog-grip" strokeWidth={1.5} />
+                </div>
+                <input
+                  className="form-input"
+                  value={panel.label}
+                  disabled={disabled}
+                  placeholder="Panel label"
+                  aria-label="Panel label"
+                  onChange={(e) => updatePanel(panel.id, { label: e.target.value })}
+                />
+                <input
+                  className="form-input"
+                  value={panel.imageUrl ?? ''}
+                  disabled={disabled}
+                  placeholder="Image URL"
+                  aria-label="Panel image URL"
+                  onChange={(e) => updatePanel(panel.id, { imageUrl: e.target.value })}
+                />
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="form-input"
+                  disabled={disabled || uploadingPanelId === panel.id}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0]
+                    if (file) void handlePanelImageUpload(panel.id, file)
+                    e.target.value = ''
+                  }}
+                />
+                <button
+                  type="button"
+                  className="admin-print-size-catalog-icon-btn danger"
+                  title="Remove panel"
+                  disabled={disabled || value.panels.length <= 2}
+                  onClick={() => removePanel(panel.id)}
+                >
+                  <Trash2 size={16} aria-hidden />
+                </button>
+                {panel.imageUrl?.trim() ? (
+                  <div className="admin-new-product-image-preview admin-print-bundle-panel-preview">
+                    <img
+                      src={panel.imageUrl.trim()}
+                      alt={`${panel.label} preview`}
+                      className="admin-new-product-image-preview-img"
+                    />
+                  </div>
+                ) : null}
+              </div>
+            ))}
           </div>
 
           <div className="admin-settings-tablist" style={{ marginBottom: 16 }}>
@@ -464,7 +573,7 @@ export default function PrintBundleFormSection({
               aria-selected={activeEdition === 'pair'}
               onClick={() => setActiveEdition('pair')}
             >
-              Pair
+              {setLabel}
             </button>
             <button
               type="button"
@@ -472,7 +581,7 @@ export default function PrintBundleFormSection({
               aria-selected={activeEdition === 'individual'}
               onClick={() => setActiveEdition('individual')}
             >
-              Individual
+              {singleLabel}
             </button>
           </div>
           {renderEditionPanel(activeEdition)}

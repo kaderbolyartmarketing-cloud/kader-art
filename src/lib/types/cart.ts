@@ -20,9 +20,13 @@ export interface CartItem {
   frameType?: string;
   printMaterial?: string;
   sizeLabel?: string;
-  /** Pair or Individual edition for bundle print products. */
+  /** Set or Single edition for bundle print products. */
   printEdition?: 'pair' | 'individual';
-  /** Homme or Femme when edition is Individual. */
+  /** Panel id when edition is individual. */
+  printPanelId?: string;
+  /** Panel label snapshot at add-to-cart time. */
+  printPanelLabel?: string;
+  /** @deprecated legacy carts — use printPanelId */
   printSide?: 'homme' | 'femme';
   /** Public HTTPS URL of the print image asset (defaults to `image` at fulfillment if relative). */
   assetUrl?: string;

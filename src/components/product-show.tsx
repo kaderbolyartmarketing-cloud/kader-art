@@ -14,23 +14,30 @@ import {
   getAvailableFramesForEdition,
   getAvailablePrintMaterialsForBundle,
   getEditionLabel,
-  getSideLabel,
+  getPanelLabel,
   lookupPrintPriceCentsForEdition,
   materialHasSizesInEdition,
   printBundlePriceRangeCents,
   resolveBundleDisplayImage,
+  resolveDefaultPreviewSizeId,
   resolveEditionPrintOptions,
+  sortPanels,
   type PrintBundleConfig,
   type PrintEditionKey,
-  type PrintSideKey,
 } from '@/lib/products/print-bundle';
 import {
   getAvailableFrameTypes,
   getAvailablePrintMaterials,
   getFrameTypeLabel,
   type PrintFrameKey,
+  type PrintFrameOrder,
   type PrintMaterialKey,
 } from '@/lib/products/print-options-availability';
+import {
+  resolveSizeDisplay,
+  resolveSizeInches,
+  type PrintSizeDefinition,
+} from '@/lib/products/print-sizes';
 
 export interface Product {
   id: string | number;
@@ -59,6 +66,7 @@ export interface Product {
   printPrices?: PrintPricePayload;
   /** Pair / Individual bundle when `metadata.printBundle.enabled`. */
   printBundle?: PrintBundleConfig;
+  printFrameOrder?: PrintFrameOrder;
   /** Primary variant cents from DB; avoids lossy rounding on `price` string. */
   variantPriceCents?: number;
   /** When loaded from Supabase catalog */
@@ -69,6 +77,7 @@ export interface Product {
 
 interface ProductShowProps {
   product: Product;
+  printSizeCatalog?: PrintSizeDefinition[];
   breadcrumbPath: {
     artwork: string;
     category: string;
@@ -82,12 +91,13 @@ interface ProductShowProps {
 
 export default function ProductShow({
   product,
+  printSizeCatalog = [],
   breadcrumbPath
 }: ProductShowProps) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [selectedPrintOption, setSelectedPrintOption] = useState<PrintMaterialKey | null>(null);
   const [selectedEdition, setSelectedEdition] = useState<PrintEditionKey | null>(null);
-  const [selectedSide, setSelectedSide] = useState<PrintSideKey | null>(null);
+  const [selectedPanelId, setSelectedPanelId] = useState<string | null>(null);
   const [selectedFrameType, setSelectedFrameType] = useState<PrintFrameKey | null>(null);
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
   const { addItem, setIsOpen } = useCart();
@@ -128,7 +138,7 @@ export default function ProductShow({
     if (!selectedPrintOption) return false;
     if (bundleEnabled) {
       if (!selectedEdition) return false;
-      if (selectedEdition === 'individual' && !selectedSide) return false;
+      if (selectedEdition === 'individual' && !selectedPanelId) return false;
     }
     return Boolean(selectedFrameType && selectedSize);
   }, [
@@ -136,7 +146,7 @@ export default function ProductShow({
     bundleEnabled,
     selectedPrintOption,
     selectedEdition,
-    selectedSide,
+    selectedPanelId,
     selectedFrameType,
     selectedSize,
   ]);
@@ -155,7 +165,8 @@ export default function ProductShow({
         selectedEdition,
         selectedPrintOption,
         selectedFrameType,
-        selectedSize
+        selectedSize,
+        printSizeCatalog
       );
       if (typeof cents === 'number') return cents;
     }
@@ -171,7 +182,8 @@ export default function ProductShow({
         product.printPrices,
         selectedPrintOption,
         selectedFrameType,
-        selectedSize
+        selectedSize,
+        printSizeCatalog
       );
       if (typeof cents === 'number') return cents;
     }
@@ -216,10 +228,10 @@ export default function ProductShow({
       resolveBundleDisplayImage({
         bundle: activeBundle,
         edition: selectedEdition,
-        side: selectedSide,
+        panelId: selectedPanelId,
         fallbackUrl: product.mainImage,
       }),
-    [activeBundle, selectedEdition, selectedSide, product.mainImage]
+    [activeBundle, selectedEdition, selectedPanelId, product.mainImage]
   );
 
   const allImages = useMemo(
@@ -237,7 +249,7 @@ export default function ProductShow({
     if (bundleEnabled) {
       setCurrentImageIndex(0);
     }
-  }, [bundleEnabled, selectedEdition, selectedSide]);
+  }, [bundleEnabled, selectedEdition, selectedPanelId]);
 
   const availableMaterials = useMemo(() => {
     if (activeBundle) return getAvailablePrintMaterialsForBundle(activeBundle);
@@ -259,17 +271,17 @@ export default function ProductShow({
     if (activeBundle && selectedEdition) {
       return getAvailableFramesForEdition(activeBundle, selectedEdition, selectedPrintOption);
     }
-    return getAvailableFrameTypes(activePrintOptions, selectedPrintOption);
-  }, [activeBundle, selectedEdition, selectedPrintOption, activePrintOptions]);
+    return getAvailableFrameTypes(activePrintOptions, selectedPrintOption, product.printFrameOrder);
+  }, [activeBundle, selectedEdition, selectedPrintOption, activePrintOptions, product.printFrameOrder]);
 
-  const showSideSelection =
+  const showPanelSelection =
     bundleEnabled && selectedEdition === 'individual' && Boolean(selectedPrintOption);
 
   const showFrameSelection = useMemo(() => {
     if (!selectedPrintOption) return false;
     if (bundleEnabled) {
       if (!selectedEdition) return false;
-      if (selectedEdition === 'individual' && !selectedSide) return false;
+      if (selectedEdition === 'individual' && !selectedPanelId) return false;
       return availableFrameTypes.length > 0;
     }
     return availableFrameTypes.length > 0;
@@ -277,7 +289,7 @@ export default function ProductShow({
     selectedPrintOption,
     bundleEnabled,
     selectedEdition,
-    selectedSide,
+    selectedPanelId,
     availableFrameTypes.length,
   ]);
 
@@ -288,7 +300,7 @@ export default function ProductShow({
     if (selectedPrintOption && !availableMaterials.includes(selectedPrintOption)) {
       setSelectedPrintOption(null);
       setSelectedEdition(null);
-      setSelectedSide(null);
+      setSelectedPanelId(null);
       setSelectedFrameType(null);
       setSelectedSize(null);
       return;
@@ -298,7 +310,7 @@ export default function ProductShow({
 
     if (selectedEdition && !availableEditions.includes(selectedEdition)) {
       setSelectedEdition(null);
-      setSelectedSide(null);
+      setSelectedPanelId(null);
       setSelectedFrameType(null);
       setSelectedSize(null);
       return;
@@ -319,27 +331,49 @@ export default function ProductShow({
   ]);
   
   // --- Wall Mockup Helpers (for prints) ---
-  const parseDimensionsFromSize = (sizeLabel: string | null): { widthInches: number; heightInches: number } | null => {
-    if (!sizeLabel) return null;
-    // Expect formats like: Small (16" x 20") or Large (24" x 32")
-    const match = sizeLabel.match(/(\d+)["”]?\s*x\s*(\d+)["”]?/i);
-    if (!match) return null;
-    const widthInches = Number(match[1]);
-    const heightInches = Number(match[2]);
-    return { widthInches, heightInches };
-  };
-
-  // Map inches to percentage of mockup container width (approximate visual scale)
   const getWidthPercentForInches = (widthInches: number): number => {
-    // Assume the wall mockup represents ~160 inches width; scale accordingly
-    const referenceWallWidthInches = 160; // arbitrary reference
-    const pct = Math.min(85, Math.max(10, (widthInches / referenceWallWidthInches) * 100));
-    return pct;
+    const referenceWallWidthInches = 160;
+    return Math.min(85, Math.max(10, (widthInches / referenceWallWidthInches) * 100));
   };
 
-  const sizeDims = parseDimensionsFromSize(selectedSize);
+  const defaultPreviewSizeId = useMemo(() => {
+    if (!product.isPrint) return null;
+    const material = selectedPrintOption ?? availableMaterials[0];
+    if (!material) return null;
+
+    if (activeBundle) {
+      const edition = selectedEdition ?? (materialHasSizesInEdition(activeBundle, 'pair', material) ? 'pair' : 'individual');
+      const config = activeBundle[edition];
+      return resolveDefaultPreviewSizeId({
+        printOptions: config.printOptions,
+        allowedFrames: config.allowedFrames,
+        material,
+      });
+    }
+
+    if (product.printOptions) {
+      const frames = product.printFrameOrder?.[material] ?? [];
+      return resolveDefaultPreviewSizeId({
+        printOptions: product.printOptions,
+        allowedFrames: frames.length > 0 ? frames : ['fullFrame', 'scrollFrame', 'noFrame'],
+        material,
+      });
+    }
+    return null;
+  }, [
+    product.isPrint,
+    product.printOptions,
+    product.printFrameOrder,
+    selectedPrintOption,
+    availableMaterials,
+    activeBundle,
+    selectedEdition,
+  ]);
+
+  const effectiveSizeId = selectedSize ?? defaultPreviewSizeId;
+  const sizeDims = resolveSizeInches(effectiveSizeId ?? '', printSizeCatalog);
   const isIndividualPreview =
-    bundleEnabled && selectedEdition === 'individual' && Boolean(selectedSide);
+    bundleEnabled && selectedEdition === 'individual' && Boolean(selectedPanelId);
 
   const mockupArtworkLayout = useMemo(() => {
     if (sizeDims) {
@@ -352,7 +386,6 @@ export default function ProductShow({
     }
 
     if (isIndividualPreview) {
-      // Tall single-panel Homme/Femme art: scale by height so preview fills the wall scene.
       return {
         mode: 'preview-tall' as const,
         left: '36%',
@@ -362,7 +395,6 @@ export default function ProductShow({
       };
     }
 
-    // Standard prints and Pair bundle: original width-based default before frame/size pick.
     return {
       mode: 'preview-default' as const,
       left: '35%',
@@ -424,20 +456,20 @@ export default function ProductShow({
   const handlePrintOptionSelect = (option: PrintMaterialKey) => {
     setSelectedPrintOption(option);
     setSelectedEdition(null);
-    setSelectedSide(null);
+    setSelectedPanelId(null);
     setSelectedFrameType(null);
     setSelectedSize(null);
   };
 
   const handleEditionSelect = (edition: PrintEditionKey) => {
     setSelectedEdition(edition);
-    if (edition === 'pair') setSelectedSide(null);
+    if (edition === 'pair') setSelectedPanelId(null);
     setSelectedFrameType(null);
     setSelectedSize(null);
   };
 
-  const handleSideSelect = (side: PrintSideKey) => {
-    setSelectedSide(side);
+  const handlePanelSelect = (panelId: string) => {
+    setSelectedPanelId(panelId);
   };
 
   const handleFrameTypeSelect = (frameType: PrintFrameKey) => {
@@ -680,7 +712,7 @@ export default function ProductShow({
                               <span className="product-show-option-icon">
                                 {edition === 'pair' ? '👫' : '👤'}
                               </span>
-                              {getEditionLabel(edition)}
+                              {activeBundle ? getEditionLabel(activeBundle, edition) : edition}
                             </button>
                           ))}
                         </div>
@@ -688,9 +720,9 @@ export default function ProductShow({
                     )}
                   </AnimatePresence>
 
-                  {/* Side — Homme or Femme for Individual edition */}
+                  {/* Panel selection for Single edition */}
                   <AnimatePresence>
-                    {showSideSelection && (
+                    {showPanelSelection && activeBundle && (
                       <motion.div
                         initial={{ opacity: 0, height: 0 }}
                         animate={{ opacity: 1, height: 'auto' }}
@@ -698,16 +730,18 @@ export default function ProductShow({
                         transition={{ duration: 0.3 }}
                         className="product-show-option-group"
                       >
-                        <h4 className="product-show-option-title">Side</h4>
+                        <h4 className="product-show-option-title">
+                          {activeBundle.panelSectionLabel || 'Panel'}
+                        </h4>
                         <div className="product-show-option-buttons">
-                          {(['homme', 'femme'] as const).map((side) => (
+                          {sortPanels(activeBundle.panels).map((panel) => (
                             <button
-                              key={side}
+                              key={panel.id}
                               type="button"
-                              onClick={() => handleSideSelect(side)}
-                              className={`product-show-option-button ${selectedSide === side ? 'selected' : ''}`}
+                              onClick={() => handlePanelSelect(panel.id)}
+                              className={`product-show-option-button ${selectedPanelId === panel.id ? 'selected' : ''}`}
                             >
-                              {getSideLabel(side)}
+                              {panel.label}
                             </button>
                           ))}
                         </div>
@@ -763,13 +797,13 @@ export default function ProductShow({
                       >
                         <h4 className="product-show-option-title">Size</h4>
                         <div className="product-show-option-buttons">
-                          {getAvailableSizes().map((size) => (
+                          {getAvailableSizes().map((sizeId) => (
                             <button
-                              key={size}
-                              onClick={() => handleSizeSelect(size)}
-                              className={`product-show-option-button ${selectedSize === size ? 'selected' : ''}`}
+                              key={sizeId}
+                              onClick={() => handleSizeSelect(sizeId)}
+                              className={`product-show-option-button ${selectedSize === sizeId ? 'selected' : ''}`}
                             >
-                              {size}
+                              {resolveSizeDisplay(sizeId, printSizeCatalog)}
                             </button>
                           ))}
                         </div>
@@ -830,39 +864,50 @@ export default function ProductShow({
                       selectedSize
                     ) {
                       const suffix = formatBundleCartLineSuffix({
+                        bundle: activeBundle,
                         edition: selectedEdition,
-                        side: selectedEdition === 'individual' ? selectedSide : null,
+                        panelId: selectedEdition === 'individual' ? selectedPanelId : null,
                         material: selectedPrintOption,
                         frame: selectedFrameType,
-                        size: selectedSize,
+                        sizeKey: selectedSize,
                         frameLabel,
+                        catalog: printSizeCatalog,
                       });
                       lineName = `${product.name} — ${suffix}`;
                       cartId = buildBundleCartItemId({
                         productId: product.id,
                         edition: selectedEdition,
-                        side: selectedEdition === 'individual' ? selectedSide : null,
+                        panelId: selectedEdition === 'individual' ? selectedPanelId : null,
                         material: selectedPrintOption,
                         frame: selectedFrameType,
-                        size: selectedSize,
+                        sizeKey: selectedSize,
                       });
                     }
 
                     const selectedImage = allImages[currentImageIndex] ?? product.mainImage;
+                    const sizeDisplay = selectedSize
+                      ? resolveSizeDisplay(selectedSize, printSizeCatalog)
+                      : product.dimensions;
                     addItem({
                       id: cartId,
                       name: lineName,
                       price: priceValue,
                       image: selectedImage,
-                      size: selectedSize || product.dimensions,
+                      size: sizeDisplay,
                       material: selectedPrintOption || product.medium,
                       isPrint: Boolean(product.isPrint),
                       frameType: selectedFrameType || undefined,
                       printMaterial: selectedPrintOption || undefined,
-                      sizeLabel: selectedSize || undefined,
+                      sizeLabel: selectedSize
+                        ? resolveSizeDisplay(selectedSize, printSizeCatalog)
+                        : undefined,
                       printEdition: selectedEdition || undefined,
-                      printSide:
-                        selectedEdition === 'individual' ? selectedSide || undefined : undefined,
+                      printPanelId:
+                        selectedEdition === 'individual' ? selectedPanelId || undefined : undefined,
+                      printPanelLabel:
+                        selectedEdition === 'individual' && selectedPanelId && activeBundle
+                          ? getPanelLabel(activeBundle, selectedPanelId)
+                          : undefined,
                       assetUrl: selectedImage,
                       productId: product.dbProductId,
                       variantId: product.dbVariantId,

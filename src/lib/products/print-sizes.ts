@@ -1,6 +1,6 @@
 /**
  * Global print size catalog (stored in site_settings.print_size_catalog).
- * Product metadata uses size `label` strings in printOptions / printPrices keys.
+ * Product metadata uses catalog size IDs in printOptions / printPrices keys.
  */
 
 export const PRINT_SIZE_CATALOG_SETTING_KEY = 'print_size_catalog'
@@ -8,6 +8,8 @@ export const PRINT_SIZE_CATALOG_SETTING_KEY = 'print_size_catalog'
 export type PrintMaterialKey = 'canvas' | 'paper'
 /** Catalog / admin slot keys (paper uses unframe, not scrollFrame). */
 export type CatalogApplyToSlot = 'fullFrame' | 'scrollFrame' | 'unframe'
+
+export type PrintSizeUnit = 'in' | 'ft'
 
 export type PrintSizeApplyTo = {
   canvas: { fullFrame: boolean; scrollFrame: boolean; unframe: boolean }
@@ -47,9 +49,13 @@ export const ADMIN_PRINT_SLOTS: {
 
 export type PrintSizeDefinition = {
   id: string
-  label: string
+  width: number
+  height: number
+  unit: PrintSizeUnit
   sortOrder: number
   applyTo: PrintSizeApplyTo
+  /** @deprecated derived display; kept during migration */
+  label?: string
 }
 
 export const DEFAULT_PRINT_SIZE_APPLY_TO: PrintSizeApplyTo = {
@@ -74,12 +80,29 @@ export const PRINT_SIZE_APPLY_TO_OPTIONS: {
   { material: 'paper', slot: 'unframe', label: 'Paper · Unframe' },
 ]
 
+function catalogEntry(
+  id: string,
+  width: number,
+  height: number,
+  unit: PrintSizeUnit,
+  sortOrder: number
+): PrintSizeDefinition {
+  return {
+    id,
+    width,
+    height,
+    unit,
+    sortOrder,
+    applyTo: cloneApplyTo(DEFAULT_PRINT_SIZE_APPLY_TO),
+  }
+}
+
 export const DEFAULT_PRINT_SIZE_CATALOG: PrintSizeDefinition[] = [
-  { id: 'xs', label: 'XS (24" x 36")', sortOrder: 0, applyTo: { ...DEFAULT_PRINT_SIZE_APPLY_TO } },
-  { id: 'small', label: 'Small (36" x 48")', sortOrder: 1, applyTo: { ...DEFAULT_PRINT_SIZE_APPLY_TO } },
-  { id: 'medium', label: 'Medium (48" x 60")', sortOrder: 2, applyTo: { ...DEFAULT_PRINT_SIZE_APPLY_TO } },
-  { id: 'large', label: 'Large (40" x 60")', sortOrder: 3, applyTo: { ...DEFAULT_PRINT_SIZE_APPLY_TO } },
-  { id: 'xl', label: 'XL (43" x 79")', sortOrder: 4, applyTo: { ...DEFAULT_PRINT_SIZE_APPLY_TO } },
+  catalogEntry('xs', 24, 36, 'in', 0),
+  catalogEntry('small', 36, 48, 'in', 1),
+  catalogEntry('medium', 48, 60, 'in', 2),
+  catalogEntry('large', 40, 60, 'in', 3),
+  catalogEntry('xl', 43, 79, 'in', 4),
 ]
 
 function slugFromLabel(label: string): string {
@@ -94,6 +117,163 @@ function slugFromLabel(label: string): string {
 export function createPrintSizeId(label?: string): string {
   const base = label ? slugFromLabel(label) : 'size'
   return `${base || 'size'}-${crypto.randomUUID().slice(0, 8)}`
+}
+
+export function formatPrintSizeLabel(size: {
+  width: number
+  height: number
+  unit: PrintSizeUnit
+}): string {
+  const w = Number(size.width)
+  const h = Number(size.height)
+  if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) return ''
+  const suffix = size.unit === 'ft' ? "'" : '"'
+  return `${w}${suffix} x ${h}${suffix}`
+}
+
+export function parsePrintSizeLabel(
+  label: string
+): { width: number; height: number; unit: PrintSizeUnit } | null {
+  const t = label.trim()
+  if (!t) return null
+
+  const parenMatch = t.match(/\(([^)]+)\)\s*$/)
+  const dimensionPart = parenMatch ? parenMatch[1] : t
+
+  const feetMatch = dimensionPart.match(
+    /(\d+(?:\.\d+)?)\s*['′]\s*x\s*(\d+(?:\.\d+)?)\s*['′]?/i
+  )
+  if (feetMatch) {
+    const width = Number(feetMatch[1])
+    const height = Number(feetMatch[2])
+    if (Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0) {
+      return { width, height, unit: 'ft' }
+    }
+  }
+
+  const inchMatch = dimensionPart.match(
+    /(\d+(?:\.\d+)?)\s*["″]?\s*x\s*(\d+(?:\.\d+)?)\s*["″]?/i
+  )
+  if (inchMatch) {
+    const width = Number(inchMatch[1])
+    const height = Number(inchMatch[2])
+    if (Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0) {
+      return { width, height, unit: 'in' }
+    }
+  }
+
+  return null
+}
+
+export function printSizeToInches(size: {
+  width: number
+  height: number
+  unit: PrintSizeUnit
+}): { widthInches: number; heightInches: number } {
+  const factor = size.unit === 'ft' ? 12 : 1
+  return {
+    widthInches: size.width * factor,
+    heightInches: size.height * factor,
+  }
+}
+
+export function aspectRatioKey(size: {
+  width: number
+  height: number
+  unit: PrintSizeUnit
+}): string {
+  const { widthInches, heightInches } = printSizeToInches(size)
+  return `${widthInches}:${heightInches}`
+}
+
+export function sizeDimensionKey(size: {
+  width: number
+  height: number
+  unit: PrintSizeUnit
+}): string {
+  return `${size.width}x${size.height}:${size.unit}`
+}
+
+function backfillSizeDimensions(row: Record<string, unknown>, label: string): {
+  width: number
+  height: number
+  unit: PrintSizeUnit
+} | null {
+  const width = typeof row.width === 'number' ? row.width : Number(row.width)
+  const height = typeof row.height === 'number' ? row.height : Number(row.height)
+  const unit = row.unit === 'ft' || row.unit === 'in' ? row.unit : null
+  if (Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0 && unit) {
+    return { width, height, unit }
+  }
+  return parsePrintSizeLabel(label)
+}
+
+export function findSizeInCatalog(
+  key: string,
+  catalog: PrintSizeDefinition[]
+): PrintSizeDefinition | undefined {
+  const t = key.trim()
+  if (!t) return undefined
+
+  const byId = catalog.find((s) => s.id === t)
+  if (byId) return byId
+
+  const lower = t.toLowerCase()
+  for (const size of catalog) {
+    if (size.label?.trim().toLowerCase() === lower) return size
+    if (formatPrintSizeLabel(size).toLowerCase() === lower) return size
+  }
+
+  const parsed = parsePrintSizeLabel(t)
+  if (parsed) {
+    const key = sizeDimensionKey(parsed)
+    return catalog.find((s) => sizeDimensionKey(s) === key)
+  }
+
+  return undefined
+}
+
+export function resolveSizeId(key: string, catalog: PrintSizeDefinition[]): string {
+  return findSizeInCatalog(key, catalog)?.id ?? key.trim()
+}
+
+export function resolveSizeDisplay(key: string, catalog: PrintSizeDefinition[]): string {
+  const size = findSizeInCatalog(key, catalog)
+  if (size) return formatPrintSizeLabel(size)
+  const parsed = parsePrintSizeLabel(key)
+  if (parsed) return formatPrintSizeLabel(parsed)
+  return key.trim()
+}
+
+export function resolveSizeInches(
+  key: string,
+  catalog: PrintSizeDefinition[]
+): { widthInches: number; heightInches: number } | null {
+  const size = findSizeInCatalog(key, catalog)
+  if (size) return printSizeToInches(size)
+  const parsed = parsePrintSizeLabel(key)
+  if (parsed) return printSizeToInches(parsed)
+  return null
+}
+
+/** Resolve a price/options key against a map that may use ids or legacy labels. */
+export function resolveMapKey(
+  sizeKey: string,
+  map: Record<string, unknown>,
+  catalog: PrintSizeDefinition[] = []
+): string | undefined {
+  const t = sizeKey.trim()
+  if (!t) return undefined
+  if (t in map) return t
+
+  const resolvedId = resolveSizeId(t, catalog)
+  if (resolvedId !== t && resolvedId in map) return resolvedId
+
+  for (const key of Object.keys(map)) {
+    if (resolveSizeId(key, catalog) === resolvedId) return key
+  }
+
+  return undefined
 }
 
 export function cloneApplyTo(applyTo: PrintSizeApplyTo): PrintSizeApplyTo {
@@ -181,11 +361,17 @@ export function toggleApplyToSlot(
 }
 
 export function sortPrintSizes(sizes: PrintSizeDefinition[]): PrintSizeDefinition[] {
-  return [...sizes].sort((a, b) => a.sortOrder - b.sortOrder || a.label.localeCompare(b.label))
+  return [...sizes].sort(
+    (a, b) =>
+      a.sortOrder - b.sortOrder ||
+      formatPrintSizeLabel(a).localeCompare(formatPrintSizeLabel(b))
+  )
 }
 
 export function parsePrintSizeCatalog(raw: unknown): PrintSizeDefinition[] {
-  if (!raw) return DEFAULT_PRINT_SIZE_CATALOG.map((s) => ({ ...s, applyTo: cloneApplyTo(s.applyTo) }))
+  if (!raw) {
+    return DEFAULT_PRINT_SIZE_CATALOG.map((s) => ({ ...s, applyTo: cloneApplyTo(s.applyTo) }))
+  }
 
   let parsed: unknown = raw
   if (typeof raw === 'string') {
@@ -202,22 +388,24 @@ export function parsePrintSizeCatalog(raw: unknown): PrintSizeDefinition[] {
 
   const out: PrintSizeDefinition[] = []
   const seenIds = new Set<string>()
-  const seenLabels = new Set<string>()
+  const seenDimensions = new Set<string>()
 
   parsed.forEach((item, index) => {
     if (!item || typeof item !== 'object') return
     const row = item as Record<string, unknown>
     const label = typeof row.label === 'string' ? row.label.trim() : ''
-    if (!label) return
-    const labelKey = label.toLowerCase()
-    if (seenLabels.has(labelKey)) return
+    const dims = backfillSizeDimensions(row, label)
+    if (!dims) return
 
-    let id = typeof row.id === 'string' && row.id.trim() ? row.id.trim() : createPrintSizeId(label)
+    const dimKey = sizeDimensionKey(dims)
+    if (seenDimensions.has(dimKey)) return
+
+    let id = typeof row.id === 'string' && row.id.trim() ? row.id.trim() : createPrintSizeId()
     while (seenIds.has(id)) {
-      id = createPrintSizeId(label)
+      id = createPrintSizeId()
     }
     seenIds.add(id)
-    seenLabels.add(labelKey)
+    seenDimensions.add(dimKey)
 
     const sortOrder =
       typeof row.sortOrder === 'number' && Number.isFinite(row.sortOrder) ? row.sortOrder : index
@@ -225,9 +413,12 @@ export function parsePrintSizeCatalog(raw: unknown): PrintSizeDefinition[] {
     const hasApplyTo = row.applyTo != null
     out.push({
       id,
-      label,
+      width: dims.width,
+      height: dims.height,
+      unit: dims.unit,
       sortOrder,
       applyTo: hasApplyTo ? parseApplyTo(row.applyTo) : cloneApplyTo(DEFAULT_PRINT_SIZE_APPLY_TO),
+      ...(label ? { label } : {}),
     })
   })
 
@@ -240,18 +431,19 @@ export function parsePrintSizeCatalog(raw: unknown): PrintSizeDefinition[] {
 export function validatePrintSizeCatalog(sizes: PrintSizeDefinition[]): string | null {
   if (sizes.length === 0) return 'Add at least one print size.'
   const ids = new Set<string>()
-  const labels = new Set<string>()
+  const dimensions = new Set<string>()
   for (const s of sizes) {
     if (!s.id.trim()) return 'Each size needs an id.'
     if (ids.has(s.id)) return 'Duplicate size ids are not allowed.'
     ids.add(s.id)
-    const label = s.label.trim()
-    if (!label) return 'Each size needs a label (e.g. XS (24" x 36")).'
-    const labelKey = label.toLowerCase()
-    if (labels.has(labelKey)) return 'Size labels must be unique.'
-    labels.add(labelKey)
+    if (!Number.isFinite(s.width) || s.width <= 0) return 'Each size needs a positive width.'
+    if (!Number.isFinite(s.height) || s.height <= 0) return 'Each size needs a positive height.'
+    if (s.unit !== 'in' && s.unit !== 'ft') return 'Each size needs a unit (in or ft).'
+    const dimKey = sizeDimensionKey(s)
+    if (dimensions.has(dimKey)) return 'Duplicate size dimensions are not allowed.'
+    dimensions.add(dimKey)
     if (!applyToHasAnySlot(s.applyTo)) {
-      return `Select at least one apply-to option for "${label}".`
+      return `Select at least one apply-to option for "${formatPrintSizeLabel(s)}".`
     }
   }
   return null
@@ -261,60 +453,79 @@ export function normalizePrintSizeCatalogForSave(sizes: PrintSizeDefinition[]): 
   return sortPrintSizes(
     sizes.map((s, index) => ({
       id: s.id.trim(),
-      label: s.label.trim(),
+      width: s.width,
+      height: s.height,
+      unit: s.unit,
       sortOrder: index,
       applyTo: cloneApplyTo(s.applyTo),
     }))
   )
 }
 
-/** Labels eligible for a material/frame slot from the catalog (+ legacy extras already on the product). */
+/** Size IDs eligible for a material/frame slot from the catalog (+ legacy extras on the product). */
+export function printSizeIdsForSlot(
+  catalog: PrintSizeDefinition[],
+  material: PrintMaterialKey,
+  slot: CatalogApplyToSlot,
+  extraKeys: string[] = []
+): string[] {
+  const ids: string[] = []
+  const seen = new Set<string>()
+
+  for (const size of sortPrintSizes(catalog)) {
+    if (!sizeAppliesToSlot(size, material, slot)) continue
+    if (seen.has(size.id)) continue
+    seen.add(size.id)
+    ids.push(size.id)
+  }
+
+  for (const key of extraKeys) {
+    const t = key.trim()
+    if (!t) continue
+    const id = resolveSizeId(t, catalog)
+    if (seen.has(id)) continue
+    seen.add(id)
+    ids.push(id)
+  }
+
+  return ids
+}
+
+/** @deprecated use printSizeIdsForSlot */
 export function printSizeLabelsForSlot(
   catalog: PrintSizeDefinition[],
   material: PrintMaterialKey,
   slot: CatalogApplyToSlot,
   extraLabels: string[] = []
 ): string[] {
-  const labels: string[] = []
-  const seen = new Set<string>()
-
-  for (const size of sortPrintSizes(catalog)) {
-    if (!sizeAppliesToSlot(size, material, slot)) continue
-    const label = size.label.trim()
-    if (!label) continue
-    const key = label.toLowerCase()
-    if (seen.has(key)) continue
-    seen.add(key)
-    labels.push(label)
-  }
-
-  for (const label of extraLabels) {
-    const t = label.trim()
-    if (!t) continue
-    const key = t.toLowerCase()
-    if (seen.has(key)) continue
-    seen.add(key)
-    labels.push(t)
-  }
-
-  return labels
+  return printSizeIdsForSlot(catalog, material, slot, extraLabels).map((id) =>
+    resolveSizeDisplay(id, catalog)
+  )
 }
 
-/** Labels used on a product form's print options / prices. */
+/** Size keys used on a product form's print options / prices. */
+export function collectPrintSizeIdsFromForm(printOptions: {
+  canvas: { fullFrame: string[]; scrollFrame: string[]; noFrame: string[] }
+  paper: { fullFrame: string[]; scrollFrame: string[]; noFrame: string[] }
+}): string[] {
+  const ids = new Set<string>()
+  for (const material of ['canvas', 'paper'] as const) {
+    for (const frame of ['fullFrame', 'scrollFrame', 'noFrame'] as const) {
+      for (const key of printOptions[material][frame]) {
+        const t = String(key || '').trim()
+        if (t) ids.add(t)
+      }
+    }
+  }
+  return [...ids]
+}
+
+/** @deprecated use collectPrintSizeIdsFromForm */
 export function collectPrintSizeLabelsFromForm(printOptions: {
   canvas: { fullFrame: string[]; scrollFrame: string[]; noFrame: string[] }
   paper: { fullFrame: string[]; scrollFrame: string[]; noFrame: string[] }
 }): string[] {
-  const labels = new Set<string>()
-  for (const material of ['canvas', 'paper'] as const) {
-    for (const frame of ['fullFrame', 'scrollFrame', 'noFrame'] as const) {
-      for (const label of printOptions[material][frame]) {
-        const t = String(label || '').trim()
-        if (t) labels.add(t)
-      }
-    }
-  }
-  return [...labels]
+  return collectPrintSizeIdsFromForm(printOptions)
 }
 
 type PrintOptionsShape = {
@@ -343,8 +554,8 @@ function remapPriceMap(map: Record<string, string>, from: string, to: string): R
   return { ...rest, [to]: value }
 }
 
-/** Keep product form selections in sync when a catalog label is renamed or removed. */
-export function applyPrintSizeLabelChange(
+/** Keep product form selections in sync when a catalog size id is renamed or removed. */
+export function applyPrintSizeIdChange(
   printOptions: PrintOptionsShape,
   printPrices: PrintPricesShape,
   change: { from: string; to: string }
@@ -380,13 +591,22 @@ export function applyPrintSizeLabelChange(
   return { printOptions: nextOptions, printPrices: nextPrices }
 }
 
+/** @deprecated use applyPrintSizeIdChange */
+export function applyPrintSizeLabelChange(
+  printOptions: PrintOptionsShape,
+  printPrices: PrintPricesShape,
+  change: { from: string; to: string }
+): { printOptions: PrintOptionsShape; printPrices: PrintPricesShape } {
+  return applyPrintSizeIdChange(printOptions, printPrices, change)
+}
+
 /** Drop product selections that no longer match catalog apply-to rules. */
 export function syncFormPrintOptionsWithCatalog(
   printOptions: PrintOptionsShape,
   printPrices: PrintPricesShape,
   catalog: PrintSizeDefinition[]
 ): { printOptions: PrintOptionsShape; printPrices: PrintPricesShape } {
-  const catalogByLabel = new Map(catalog.map((s) => [s.label.trim().toLowerCase(), s]))
+  const catalogById = new Map(catalog.map((s) => [s.id, s]))
 
   const nextOptions: PrintOptionsShape = {
     canvas: { fullFrame: [], scrollFrame: [], noFrame: [] },
@@ -397,33 +617,99 @@ export function syncFormPrintOptionsWithCatalog(
     paper: { fullFrame: {}, unframe: {} },
   }
 
+  const resolveCatalogSize = (key: string): PrintSizeDefinition | undefined => {
+    const byId = catalogById.get(key)
+    if (byId) return byId
+    return findSizeInCatalog(key, catalog)
+  }
+
   for (const slot of ADMIN_PRINT_SLOTS.canvas) {
-    nextOptions.canvas[slot.optionsKey] = printOptions.canvas[slot.optionsKey].filter((label) => {
-      const cat = catalogByLabel.get(label.trim().toLowerCase())
+    nextOptions.canvas[slot.optionsKey] = printOptions.canvas[slot.optionsKey].filter((key) => {
+      const cat = resolveCatalogSize(key)
       if (!cat) return true
       return sizeAppliesToSlot(cat, 'canvas', slot.slot)
     })
-    for (const label of nextOptions.canvas[slot.optionsKey]) {
-      const price = printPrices.canvas[slot.priceKey][label]
+    for (const key of nextOptions.canvas[slot.optionsKey]) {
+      const mapKey = resolveMapKey(key, printPrices.canvas[slot.priceKey], catalog) ?? key
+      const price = printPrices.canvas[slot.priceKey][mapKey]
       if (price != null && price !== '') {
-        nextPrices.canvas[slot.priceKey][label] = price
+        nextPrices.canvas[slot.priceKey][key] = price
       }
     }
   }
 
   for (const slot of ADMIN_PRINT_SLOTS.paper) {
-    nextOptions.paper[slot.optionsKey] = printOptions.paper[slot.optionsKey].filter((label) => {
-      const cat = catalogByLabel.get(label.trim().toLowerCase())
+    nextOptions.paper[slot.optionsKey] = printOptions.paper[slot.optionsKey].filter((key) => {
+      const cat = resolveCatalogSize(key)
       if (!cat) return true
       return sizeAppliesToSlot(cat, 'paper', slot.slot)
     })
-    for (const label of nextOptions.paper[slot.optionsKey]) {
-      const price = printPrices.paper[slot.priceKey][label]
+    for (const key of nextOptions.paper[slot.optionsKey]) {
+      const mapKey = resolveMapKey(key, printPrices.paper[slot.priceKey], catalog) ?? key
+      const price = printPrices.paper[slot.priceKey][mapKey]
       if (price != null && price !== '') {
-        nextPrices.paper[slot.priceKey][label] = price
+        nextPrices.paper[slot.priceKey][key] = price
       }
     }
   }
 
   return { printOptions: nextOptions, printPrices: nextPrices }
+}
+
+/** Remap product printOptions / printPrices from legacy label keys to catalog size IDs. */
+export function migratePrintOptionsToSizeIds(
+  printOptions: PrintOptionsShape,
+  printPrices: PrintPricesShape,
+  catalog: PrintSizeDefinition[]
+): { printOptions: PrintOptionsShape; printPrices: PrintPricesShape } {
+  const remapList = (list: string[]) =>
+    list.map((key) => resolveSizeId(key, catalog)).filter(Boolean)
+
+  const remapMap = (map: Record<string, string>) => {
+    const out: Record<string, string> = {}
+    for (const [key, value] of Object.entries(map)) {
+      const id = resolveSizeId(key, catalog)
+      out[id] = value
+    }
+    return out
+  }
+
+  return {
+    printOptions: {
+      canvas: {
+        fullFrame: remapList(printOptions.canvas.fullFrame),
+        scrollFrame: remapList(printOptions.canvas.scrollFrame),
+        noFrame: remapList(printOptions.canvas.noFrame),
+      },
+      paper: {
+        fullFrame: remapList(printOptions.paper.fullFrame),
+        scrollFrame: remapList(printOptions.paper.scrollFrame),
+        noFrame: remapList(printOptions.paper.noFrame),
+      },
+    },
+    printPrices: {
+      canvas: {
+        fullFrame: remapMap(printPrices.canvas.fullFrame),
+        scrollFrame: remapMap(printPrices.canvas.scrollFrame),
+        unframe: remapMap(printPrices.canvas.unframe),
+      },
+      paper: {
+        fullFrame: remapMap(printPrices.paper.fullFrame),
+        unframe: remapMap(printPrices.paper.unframe),
+      },
+    },
+  }
+}
+
+export function backfillCatalogDimensions(
+  sizes: PrintSizeDefinition[]
+): PrintSizeDefinition[] {
+  return sizes.map((s) => {
+    if (s.width > 0 && s.height > 0 && (s.unit === 'in' || s.unit === 'ft')) {
+      return s
+    }
+    const parsed = parsePrintSizeLabel(s.label ?? formatPrintSizeLabel(s))
+    if (!parsed) return s
+    return { ...s, width: parsed.width, height: parsed.height, unit: parsed.unit }
+  })
 }

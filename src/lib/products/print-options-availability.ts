@@ -16,6 +16,11 @@ export type PrintOptionsShape = {
   }
 }
 
+export type PrintFrameOrder = {
+  canvas: PrintFrameKey[]
+  paper: PrintFrameKey[]
+}
+
 const MATERIALS: PrintMaterialKey[] = ['canvas', 'paper']
 const CANVAS_FRAMES: PrintFrameKey[] = ['fullFrame', 'scrollFrame', 'noFrame']
 const PAPER_FRAMES: PrintFrameKey[] = ['fullFrame', 'noFrame']
@@ -46,7 +51,6 @@ export function materialHasAnyPrintSelection(
   )
 }
 
-/** Admin product form: show frame section when it has sizes, or always for unframed/unframe. */
 export function shouldShowAdminPrintSlot(
   printOptions: PrintOptionsShape,
   material: PrintMaterialKey,
@@ -57,27 +61,112 @@ export function shouldShowAdminPrintSlot(
   return slot === 'unframe'
 }
 
-export function getAvailableFrameTypes(
-  printOptions: PrintOptionsShape | undefined,
+function frameValidForMaterial(frame: PrintFrameKey, material: PrintMaterialKey): boolean {
+  if (material === 'paper') return frame === 'fullFrame' || frame === 'noFrame'
+  return true
+}
+
+function framesWithSizes(
+  printOptions: PrintOptionsShape,
   material: PrintMaterialKey
 ): PrintFrameKey[] {
-  if (!printOptions) return []
   const opts = printOptions[material]
-  if (!opts) return []
-  const frames = material === 'paper' ? PAPER_FRAMES : CANVAS_FRAMES
-  return frames.filter((frame) => (opts[frame]?.length ?? 0) > 0)
+  const canonical = material === 'paper' ? PAPER_FRAMES : CANVAS_FRAMES
+  return canonical.filter((frame) => (opts[frame]?.length ?? 0) > 0)
+}
+
+export function derivePrintFrameOrder(printOptions: PrintOptionsShape): PrintFrameOrder {
+  return {
+    canvas: framesWithSizes(printOptions, 'canvas'),
+    paper: framesWithSizes(printOptions, 'paper'),
+  }
+}
+
+export function parsePrintFrameOrder(metadata: unknown): PrintFrameOrder | undefined {
+  if (!metadata || typeof metadata !== 'object') return undefined
+  const raw = (metadata as { printFrameOrder?: unknown }).printFrameOrder
+  if (!raw || typeof raw !== 'object') return undefined
+  const row = raw as Record<string, unknown>
+  const sanitize = (material: PrintMaterialKey, list: unknown): PrintFrameKey[] => {
+    if (!Array.isArray(list)) return []
+    const allowed = new Set(material === 'paper' ? PAPER_FRAMES : CANVAS_FRAMES)
+    const seen = new Set<PrintFrameKey>()
+    const out: PrintFrameKey[] = []
+    for (const item of list) {
+      if (typeof item !== 'string' || !allowed.has(item as PrintFrameKey)) continue
+      const frame = item as PrintFrameKey
+      if (seen.has(frame)) continue
+      seen.add(frame)
+      out.push(frame)
+    }
+    return out
+  }
+  const order: PrintFrameOrder = {
+    canvas: sanitize('canvas', row.canvas),
+    paper: sanitize('paper', row.paper),
+  }
+  if (order.canvas.length === 0 && order.paper.length === 0) return undefined
+  return order
+}
+
+export function getAvailableFrameTypes(
+  printOptions: PrintOptionsShape | undefined,
+  material: PrintMaterialKey,
+  frameOrder?: PrintFrameOrder | null
+): PrintFrameKey[] {
+  if (!printOptions) return []
+  const withSizes = framesWithSizes(printOptions, material)
+  if (withSizes.length === 0) return []
+
+  const ordered = frameOrder?.[material] ?? []
+  if (ordered.length === 0) return withSizes
+
+  const sizeSet = new Set(withSizes)
+  const result: PrintFrameKey[] = []
+  for (const frame of ordered) {
+    if (sizeSet.has(frame)) result.push(frame)
+  }
+  for (const frame of withSizes) {
+    if (!result.includes(frame)) result.push(frame)
+  }
+  return result
 }
 
 export function materialHasPrintSizes(
   printOptions: PrintOptionsShape | undefined,
-  material: PrintMaterialKey
+  material: PrintMaterialKey,
+  frameOrder?: PrintFrameOrder | null
 ): boolean {
-  return getAvailableFrameTypes(printOptions, material).length > 0
+  return getAvailableFrameTypes(printOptions, material, frameOrder).length > 0
 }
 
 export function getAvailablePrintMaterials(
-  printOptions: PrintOptionsShape | undefined
+  printOptions: PrintOptionsShape | undefined,
+  frameOrder?: PrintFrameOrder | null
 ): PrintMaterialKey[] {
   if (!printOptions) return []
-  return MATERIALS.filter((m) => materialHasPrintSizes(printOptions, m))
+  return MATERIALS.filter((m) => materialHasPrintSizes(printOptions, m, frameOrder))
+}
+
+export function sanitizePrintFrameOrder(
+  order: PrintFrameOrder,
+  printOptions: PrintOptionsShape
+): PrintFrameOrder {
+  const merge = (material: PrintMaterialKey, frames: PrintFrameKey[]): PrintFrameKey[] => {
+    const withSizes = new Set(framesWithSizes(printOptions, material))
+    const out: PrintFrameKey[] = []
+    for (const frame of frames) {
+      if (!frameValidForMaterial(frame, material)) continue
+      if (!withSizes.has(frame)) continue
+      if (!out.includes(frame)) out.push(frame)
+    }
+    for (const frame of withSizes) {
+      if (!out.includes(frame)) out.push(frame)
+    }
+    return out
+  }
+  return {
+    canvas: merge('canvas', order.canvas),
+    paper: merge('paper', order.paper),
+  }
 }

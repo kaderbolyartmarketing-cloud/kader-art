@@ -14,5 +14,5 @@ export async function StorefrontProductPage({
 }) {
   const data = await loadProductForShow(categorySlug, productSlug, subcategorySlug ?? undefined)
   if (!data) notFound()
-  return <ProductShow product={data.product} breadcrumbPath={data.breadcrumbPath} />
+  return <ProductShow product={data.product} printSizeCatalog={data.printSizeCatalog} breadcrumbPath={data.breadcrumbPath} />
 }

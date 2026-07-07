@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "test": "vitest run",
-    "migrate:squarespace": "tsx scripts/migrate-squarespace-products.ts"
+    "migrate:squarespace": "tsx scripts/migrate-squarespace-products.ts",
+    "migrate:print-sizes": "tsx scripts/migrate-print-sizes.ts"
   },
   "dependencies": {
     "@square/web-sdk": "^2.1.0",

@@ -12,6 +12,9 @@ import {
 } from './product-path'
 import { metadataToPrintPricePayload, resolveGalleryPriceLabel } from '@/lib/products/print-pricing'
 import { metadataToPrintBundle, printBundlePriceRangeCents } from '@/lib/products/print-bundle'
+import { parsePrintFrameOrder } from '@/lib/products/print-options-availability'
+import { fetchPrintSizeCatalog } from '@/lib/supabase/print-size-catalog'
+import type { PrintSizeDefinition } from '@/lib/products/print-sizes'
 
 export { ARTWORK_CATEGORY_LABELS } from './load-product-labels'
 
@@ -58,6 +61,7 @@ function metadataToPrintOptions(metadata: unknown): PrintOptions | undefined {
 
 export interface StorefrontProductPayload {
   product: Product
+  printSizeCatalog: PrintSizeDefinition[]
   breadcrumbPath: {
     artwork: string
     category: string
@@ -113,8 +117,9 @@ export async function loadProductForShow(
 ): Promise<StorefrontProductPayload | null> {
   const supabase = await createClient()
 
-  const [lookupRows, { data: row, error }] = await Promise.all([
+  const [lookupRows, printSizeCatalog, { data: row, error }] = await Promise.all([
     fetchCategoryLookupRows(supabase),
+    fetchPrintSizeCatalog(supabase),
     supabase
       .from('products')
       .select(
@@ -208,6 +213,8 @@ export async function loadProductForShow(
       printBundleRange: printBundle ? printBundlePriceRangeCents(printBundle) : null,
     }) || formatPriceDetail(amountCents)
 
+  const printFrameOrder = row.is_print ? parsePrintFrameOrder(row.metadata) : undefined
+
   const productForShow: Product = {
     id: row.id as string,
     name: row.title as string,
@@ -222,6 +229,7 @@ export async function loadProductForShow(
     printOptions,
     printPrices,
     printBundle,
+    printFrameOrder,
     variantPriceCents: amountCents,
     dbProductId: row.id as string,
     dbVariantId: primary?.id,
@@ -230,6 +238,7 @@ export async function loadProductForShow(
 
   return {
     product: productForShow,
+    printSizeCatalog,
     breadcrumbPath: {
       artwork: 'Artwork',
       category: crumb.category,

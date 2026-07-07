@@ -1,5 +1,5 @@
 /**
- * Pair / Individual bundle config for Homme & Femme-style print products.
+ * Set / Single bundle config for multi-panel print products (diptych, triptych, etc.).
  * Stored in `products.metadata.printBundle`.
  */
 
@@ -17,10 +17,23 @@ import {
   type PrintPricePayload,
   emptyPrintPriceFormMaps,
 } from '@/lib/products/print-pricing'
+import { resolveSizeDisplay } from '@/lib/products/print-sizes'
+import type { PrintSizeDefinition } from '@/lib/products/print-sizes'
 
 export type { PrintOptionsShape } from '@/lib/products/print-options-availability'
 export type PrintEditionKey = 'pair' | 'individual'
-export type PrintSideKey = 'homme' | 'femme'
+
+export type PrintBundlePanel = {
+  id: string
+  label: string
+  imageUrl?: string
+  sortOrder: number
+}
+
+export type PrintBundleEditionLabels = {
+  pair?: string
+  individual?: string
+}
 
 export type PrintBundleEditionConfig = {
   allowedFrames: PrintFrameKey[]
@@ -30,8 +43,9 @@ export type PrintBundleEditionConfig = {
 
 export type PrintBundleConfig = {
   enabled: boolean
-  hommeImageUrl?: string
-  femmeImageUrl?: string
+  editionLabels?: PrintBundleEditionLabels
+  panelSectionLabel?: string
+  panels: PrintBundlePanel[]
   pair: PrintBundleEditionConfig
   individual: PrintBundleEditionConfig
 }
@@ -44,8 +58,9 @@ export type PrintBundleEditionFormState = {
 
 export type PrintBundleFormState = {
   enabled: boolean
-  hommeImageUrl: string
-  femmeImageUrl: string
+  editionLabels: { pair: string; individual: string }
+  panelSectionLabel: string
+  panels: PrintBundlePanel[]
   pair: PrintBundleEditionFormState
   individual: PrintBundleEditionFormState
 }
@@ -53,6 +68,9 @@ export type PrintBundleFormState = {
 const ALL_FRAMES: PrintFrameKey[] = ['fullFrame', 'scrollFrame', 'noFrame']
 const CANVAS_FRAMES: PrintFrameKey[] = ['fullFrame', 'scrollFrame', 'noFrame']
 const PAPER_FRAMES: PrintFrameKey[] = ['fullFrame', 'noFrame']
+
+export const DEFAULT_EDITION_LABELS = { pair: 'Set', individual: 'Single' }
+export const DEFAULT_PANEL_SECTION_LABEL = 'Panel'
 
 export function emptyPrintOptionsShape(): PrintOptionsShape {
   return {
@@ -69,11 +87,19 @@ export function emptyPrintBundleEditionFormState(): PrintBundleEditionFormState 
   }
 }
 
+export function createDefaultPanels(): PrintBundlePanel[] {
+  return [
+    { id: 'panel-1', label: 'Panel 1', sortOrder: 0 },
+    { id: 'panel-2', label: 'Panel 2', sortOrder: 1 },
+  ]
+}
+
 export function emptyPrintBundleFormState(): PrintBundleFormState {
   return {
     enabled: false,
-    hommeImageUrl: '',
-    femmeImageUrl: '',
+    editionLabels: { ...DEFAULT_EDITION_LABELS },
+    panelSectionLabel: DEFAULT_PANEL_SECTION_LABEL,
+    panels: createDefaultPanels(),
     pair: emptyPrintBundleEditionFormState(),
     individual: emptyPrintBundleEditionFormState(),
   }
@@ -88,7 +114,16 @@ function sanitizeImageUrl(raw: unknown): string | undefined {
 function sanitizeAllowedFrames(raw: unknown): PrintFrameKey[] {
   if (!Array.isArray(raw)) return []
   const allowed = new Set(ALL_FRAMES)
-  return raw.filter((f): f is PrintFrameKey => typeof f === 'string' && allowed.has(f as PrintFrameKey))
+  const seen = new Set<PrintFrameKey>()
+  const out: PrintFrameKey[] = []
+  for (const f of raw) {
+    if (typeof f !== 'string' || !allowed.has(f as PrintFrameKey)) continue
+    const frame = f as PrintFrameKey
+    if (seen.has(frame)) continue
+    seen.add(frame)
+    out.push(frame)
+  }
+  return out
 }
 
 function parsePrintOptionsFromMetadata(raw: unknown): PrintOptionsShape {
@@ -141,6 +176,73 @@ function parseEditionConfig(raw: unknown): PrintBundleEditionConfig {
   }
 }
 
+function slugPanelId(label: string): string {
+  return label
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48) || 'panel'
+}
+
+export function createPanelId(label?: string): string {
+  return `${slugPanelId(label ?? 'panel')}-${crypto.randomUUID().slice(0, 8)}`
+}
+
+export function sortPanels(panels: PrintBundlePanel[]): PrintBundlePanel[] {
+  return [...panels].sort((a, b) => a.sortOrder - b.sortOrder || a.label.localeCompare(b.label))
+}
+
+function parsePanelsFromLegacy(row: Record<string, unknown>): PrintBundlePanel[] {
+  if (Array.isArray(row.panels)) {
+    const out: PrintBundlePanel[] = []
+    row.panels.forEach((item, index) => {
+      if (!item || typeof item !== 'object') return
+      const p = item as Record<string, unknown>
+      const label = typeof p.label === 'string' ? p.label.trim() : ''
+      if (!label) return
+      const id =
+        typeof p.id === 'string' && p.id.trim() ? p.id.trim() : createPanelId(label)
+      const sortOrder =
+        typeof p.sortOrder === 'number' && Number.isFinite(p.sortOrder) ? p.sortOrder : index
+      out.push({
+        id,
+        label,
+        sortOrder,
+        ...(sanitizeImageUrl(p.imageUrl) ? { imageUrl: sanitizeImageUrl(p.imageUrl) } : {}),
+      })
+    })
+    if (out.length >= 2) return sortPanels(out)
+  }
+
+  const hommeUrl = sanitizeImageUrl(row.hommeImageUrl)
+  const femmeUrl = sanitizeImageUrl(row.femmeImageUrl)
+  const panels: PrintBundlePanel[] = []
+  if (hommeUrl) {
+    panels.push({ id: 'panel-1', label: 'Panel 1', imageUrl: hommeUrl, sortOrder: 0 })
+  }
+  if (femmeUrl) {
+    panels.push({ id: 'panel-2', label: 'Panel 2', imageUrl: femmeUrl, sortOrder: 1 })
+  }
+  if (panels.length >= 2) return panels
+  return createDefaultPanels()
+}
+
+function parseEditionLabels(raw: unknown): PrintBundleEditionLabels {
+  if (!raw || typeof raw !== 'object') return { ...DEFAULT_EDITION_LABELS }
+  const row = raw as Record<string, unknown>
+  return {
+    pair:
+      typeof row.pair === 'string' && row.pair.trim()
+        ? row.pair.trim()
+        : DEFAULT_EDITION_LABELS.pair,
+    individual:
+      typeof row.individual === 'string' && row.individual.trim()
+        ? row.individual.trim()
+        : DEFAULT_EDITION_LABELS.individual,
+  }
+}
+
 export function metadataToPrintBundle(metadata: unknown): PrintBundleConfig | undefined {
   if (!metadata || typeof metadata !== 'object') return undefined
   const raw = (metadata as { printBundle?: unknown }).printBundle
@@ -150,8 +252,12 @@ export function metadataToPrintBundle(metadata: unknown): PrintBundleConfig | un
   if (!enabled) return undefined
   return {
     enabled: true,
-    hommeImageUrl: sanitizeImageUrl(row.hommeImageUrl),
-    femmeImageUrl: sanitizeImageUrl(row.femmeImageUrl),
+    editionLabels: parseEditionLabels(row.editionLabels),
+    panelSectionLabel:
+      typeof row.panelSectionLabel === 'string' && row.panelSectionLabel.trim()
+        ? row.panelSectionLabel.trim()
+        : DEFAULT_PANEL_SECTION_LABEL,
+    panels: parsePanelsFromLegacy(row),
     pair: parseEditionConfig(row.pair),
     individual: parseEditionConfig(row.individual),
   }
@@ -177,10 +283,15 @@ export function printBundleEditionFormFromConfig(
 export function printBundleFormFromMetadata(metadata: unknown): PrintBundleFormState {
   const bundle = metadataToPrintBundle(metadata)
   if (!bundle) return emptyPrintBundleFormState()
+  const labels = bundle.editionLabels ?? DEFAULT_EDITION_LABELS
   return {
     enabled: true,
-    hommeImageUrl: bundle.hommeImageUrl ?? '',
-    femmeImageUrl: bundle.femmeImageUrl ?? '',
+    editionLabels: {
+      pair: labels.pair ?? DEFAULT_EDITION_LABELS.pair,
+      individual: labels.individual ?? DEFAULT_EDITION_LABELS.individual,
+    },
+    panelSectionLabel: bundle.panelSectionLabel ?? DEFAULT_PANEL_SECTION_LABEL,
+    panels: sortPanels(bundle.panels),
     pair: printBundleEditionFormFromConfig(bundle.pair),
     individual: printBundleEditionFormFromConfig(bundle.individual),
   }
@@ -243,18 +354,28 @@ export function bundleFormToLegacyPrintForm(bundle: PrintBundleFormState): {
 export function resolveBundleDisplayImage(args: {
   bundle?: PrintBundleConfig | null
   edition?: PrintEditionKey | null
-  side?: PrintSideKey | null
+  panelId?: string | null
   fallbackUrl: string
 }): string {
-  const { bundle, edition, side, fallbackUrl } = args
+  const { bundle, edition, panelId, fallbackUrl } = args
   if (!bundle?.enabled) return fallbackUrl
-  if (edition === 'individual' && side === 'homme' && bundle.hommeImageUrl) {
-    return bundle.hommeImageUrl
-  }
-  if (edition === 'individual' && side === 'femme' && bundle.femmeImageUrl) {
-    return bundle.femmeImageUrl
+  if (edition === 'individual' && panelId) {
+    const panel = bundle.panels.find((p) => p.id === panelId)
+    if (panel?.imageUrl) return panel.imageUrl
   }
   return fallbackUrl
+}
+
+/** Map legacy cart printSide to panel id (read-only compat). */
+export function legacyPrintSideToPanelId(
+  side: 'homme' | 'femme' | string | null | undefined,
+  panels: PrintBundlePanel[]
+): string | null {
+  if (!side) return null
+  const sorted = sortPanels(panels)
+  if (side === 'homme') return sorted[0]?.id ?? null
+  if (side === 'femme') return sorted[1]?.id ?? null
+  return sorted.find((p) => p.id === side)?.id ?? null
 }
 
 export function resolveEditionPrintOptions(
@@ -275,16 +396,21 @@ export function getFramesForMaterial(material: PrintMaterialKey): PrintFrameKey[
   return material === 'paper' ? PAPER_FRAMES : CANVAS_FRAMES
 }
 
+function frameValidForMaterial(frame: PrintFrameKey, material: PrintMaterialKey): boolean {
+  if (material === 'paper') return frame === 'fullFrame' || frame === 'noFrame'
+  return true
+}
+
 export function getAvailableFramesForEdition(
   bundle: PrintBundleConfig,
   edition: PrintEditionKey,
   material: PrintMaterialKey
 ): PrintFrameKey[] {
   const config = bundle[edition]
-  const allowed = new Set(config.allowedFrames)
   const opts = config.printOptions[material]
-  return getFramesForMaterial(material).filter(
-    (frame) => allowed.has(frame) && (opts[frame]?.length ?? 0) > 0
+  return config.allowedFrames.filter(
+    (frame) =>
+      frameValidForMaterial(frame, material) && (opts[frame]?.length ?? 0) > 0
   )
 }
 
@@ -306,7 +432,6 @@ export function getAvailablePrintMaterialsForEdition(
   return materials
 }
 
-/** Union of materials configured across both editions. */
 export function getAvailablePrintMaterialsForBundle(bundle: PrintBundleConfig): PrintMaterialKey[] {
   const set = new Set<PrintMaterialKey>()
   for (const edition of ['pair', 'individual'] as const) {
@@ -338,9 +463,10 @@ export function lookupPrintPriceCentsForEdition(
   edition: PrintEditionKey,
   material: PrintMaterialKey,
   frame: PrintFrameKey,
-  sizeLabel: string
+  sizeKey: string,
+  catalog: PrintSizeDefinition[] = []
 ): number | undefined {
-  return lookupPrintPriceCents(bundle[edition].printPrices, material, frame, sizeLabel)
+  return lookupPrintPriceCents(bundle[edition].printPrices, material, frame, sizeKey, catalog)
 }
 
 export function buildPrintBundleEditionPayloadFromForm(
@@ -370,12 +496,23 @@ export function buildPrintBundlePayloadFromForm(
 ): PrintBundleConfig | undefined {
   if (!form.enabled) return undefined
   const normalized = normalizePrintBundleFormForSave(form)
-  const hommeUrl = normalized.hommeImageUrl.trim()
-  const femmeUrl = normalized.femmeImageUrl.trim()
   return {
     enabled: true,
-    ...(hommeUrl ? { hommeImageUrl: hommeUrl } : {}),
-    ...(femmeUrl ? { femmeImageUrl: femmeUrl } : {}),
+    editionLabels: {
+      pair: normalized.editionLabels.pair.trim() || DEFAULT_EDITION_LABELS.pair,
+      individual:
+        normalized.editionLabels.individual.trim() || DEFAULT_EDITION_LABELS.individual,
+    },
+    panelSectionLabel:
+      normalized.panelSectionLabel.trim() || DEFAULT_PANEL_SECTION_LABEL,
+    panels: sortPanels(
+      normalized.panels.map((p, index) => ({
+        id: p.id.trim(),
+        label: p.label.trim(),
+        sortOrder: index,
+        ...(p.imageUrl?.trim() ? { imageUrl: p.imageUrl.trim() } : {}),
+      }))
+    ),
     pair: buildPrintBundleEditionPayloadFromForm(normalized.pair),
     individual: buildPrintBundleEditionPayloadFromForm(normalized.individual),
   }
@@ -397,18 +534,11 @@ function editionIsPristine(edition: PrintBundleEditionFormState): boolean {
   return edition.allowedFrames.length === 0 && !editionHasConfiguredSizes(edition)
 }
 
-/**
- * Before validate/save: copy Pair allowed frames to Individual when Individual
- * has not been configured yet (common first-time admin workflow).
- */
 export function normalizePrintBundleFormForSave(
   form: PrintBundleFormState
 ): PrintBundleFormState {
   if (!form.enabled) return form
-  if (
-    editionIsPristine(form.individual) &&
-    form.pair.allowedFrames.length > 0
-  ) {
+  if (editionIsPristine(form.individual) && form.pair.allowedFrames.length > 0) {
     return {
       ...form,
       individual: {
@@ -423,13 +553,7 @@ export function normalizePrintBundleFormForSave(
 export function validatePrintBundleConfig(
   bundle: PrintBundleConfig
 ): { ok: true } | { ok: false; message: string } {
-  return validatePrintBundleForm({
-    enabled: true,
-    hommeImageUrl: bundle.hommeImageUrl ?? '',
-    femmeImageUrl: bundle.femmeImageUrl ?? '',
-    pair: printBundleEditionFormFromConfig(bundle.pair),
-    individual: printBundleEditionFormFromConfig(bundle.individual),
-  })
+  return validatePrintBundleForm(printBundleFormFromMetadata({ printBundle: bundle }))
 }
 
 export function validatePrintBundleForm(
@@ -438,27 +562,39 @@ export function validatePrintBundleForm(
   if (!form.enabled) return { ok: true }
 
   const normalized = normalizePrintBundleFormForSave(form)
+  const setLabel = normalized.editionLabels.pair.trim() || DEFAULT_EDITION_LABELS.pair
+  const singleLabel =
+    normalized.editionLabels.individual.trim() || DEFAULT_EDITION_LABELS.individual
 
-  if (!normalized.hommeImageUrl.trim()) {
-    return { ok: false, message: 'Upload or paste a Homme print image for Individual orders.' }
+  if (normalized.panels.length < 2) {
+    return { ok: false, message: 'Add at least two panels for the set bundle.' }
   }
-  if (!normalized.femmeImageUrl.trim()) {
-    return { ok: false, message: 'Upload or paste a Femme print image for Individual orders.' }
+  for (const panel of normalized.panels) {
+    if (!panel.label.trim()) {
+      return { ok: false, message: 'Each panel needs a label.' }
+    }
+  }
+  const missingImage = normalized.panels.find((p) => !p.imageUrl?.trim())
+  if (missingImage) {
+    return {
+      ok: false,
+      message: `Upload an image for "${missingImage.label.trim()}" (used for Single edition).`,
+    }
   }
 
   for (const edition of ['pair', 'individual'] as const) {
-    const label = edition === 'pair' ? 'Pair' : 'Individual'
+    const label = edition === 'pair' ? setLabel : singleLabel
     const state = normalized[edition]
     if (state.allowedFrames.length === 0) {
       return {
         ok: false,
-        message: `${label}: select at least one allowed frame type${edition === 'individual' ? ' on the Individual tab' : ''}.`,
+        message: `${label}: select at least one allowed frame type${edition === 'individual' ? ` on the ${singleLabel} tab` : ''}.`,
       }
     }
     if (!editionHasConfiguredSizes(state)) {
       return {
         ok: false,
-        message: `${label}: enable at least one print size${edition === 'individual' ? ' on the Individual tab (Homme/Femme share these prices)' : ''}.`,
+        message: `${label}: enable at least one print size${edition === 'individual' ? ` on the ${singleLabel} tab` : ''}.`,
       }
     }
     const optsCheck = {
@@ -480,48 +616,78 @@ export function validatePrintBundleForm(
   return { ok: true }
 }
 
-export function getEditionLabel(edition: PrintEditionKey): string {
-  return edition === 'pair' ? 'Pair' : 'Individual'
+export function getEditionLabel(
+  bundle: PrintBundleConfig | PrintBundleFormState,
+  edition: PrintEditionKey
+): string {
+  const labels = bundle.editionLabels ?? DEFAULT_EDITION_LABELS
+  if (edition === 'pair') {
+    return labels.pair?.trim() || DEFAULT_EDITION_LABELS.pair
+  }
+  return labels.individual?.trim() || DEFAULT_EDITION_LABELS.individual
 }
 
-export function getSideLabel(side: PrintSideKey): string {
-  return side === 'homme' ? 'Homme' : 'Femme'
+export function getPanelLabel(
+  bundle: PrintBundleConfig | PrintBundleFormState,
+  panelId: string
+): string {
+  const panel = bundle.panels.find((p) => p.id === panelId)
+  return panel?.label?.trim() ?? panelId
 }
 
 export function formatBundleCartLineSuffix(args: {
+  bundle: PrintBundleConfig | PrintBundleFormState
   edition: PrintEditionKey
-  side?: PrintSideKey | null
+  panelId?: string | null
   material: PrintMaterialKey
   frame: PrintFrameKey
-  size: string
+  sizeKey: string
   frameLabel: string
+  catalog?: PrintSizeDefinition[]
 }): string {
-  const parts = [getEditionLabel(args.edition)]
-  if (args.edition === 'individual' && args.side) {
-    parts.push(getSideLabel(args.side))
+  const parts = [getEditionLabel(args.bundle, args.edition)]
+  if (args.edition === 'individual' && args.panelId) {
+    parts.push(getPanelLabel(args.bundle, args.panelId))
   }
-  parts.push(args.material === 'canvas' ? 'Canvas' : 'Paper', args.frameLabel, args.size)
+  const sizeDisplay = args.catalog?.length
+    ? resolveSizeDisplay(args.sizeKey, args.catalog)
+    : args.sizeKey
+  parts.push(args.material === 'canvas' ? 'Canvas' : 'Paper', args.frameLabel, sizeDisplay)
   return parts.join(', ')
 }
 
 export function buildBundleCartItemId(args: {
   productId: string | number
   edition: PrintEditionKey
-  side?: PrintSideKey | null
+  panelId?: string | null
   material: PrintMaterialKey
   frame: PrintFrameKey
-  size: string
+  sizeKey: string
 }): string {
-  const sidePart = args.edition === 'individual' && args.side ? `-${args.side}` : ''
-  return `${args.productId}-${args.edition}${sidePart}-${args.material}-${args.frame}-${args.size}`
+  const panelPart = args.edition === 'individual' && args.panelId ? `-${args.panelId}` : ''
+  return `${args.productId}-${args.edition}${panelPart}-${args.material}-${args.frame}-${args.sizeKey}`
 }
 
-/** Persist print metadata: bundle OR legacy printOptions/printPrices. */
+/** First size id for mockup default when nothing selected. */
+export function resolveDefaultPreviewSizeId(args: {
+  printOptions: PrintOptionsShape
+  allowedFrames: PrintFrameKey[]
+  material: PrintMaterialKey
+}): string | null {
+  for (const frame of args.allowedFrames) {
+    if (!frameValidForMaterial(frame, args.material)) continue
+    const sizes = args.printOptions[args.material][frame]
+    if (sizes?.length) return sizes[0]
+  }
+  return null
+}
+
 export function buildProductPrintMetadata(args: {
   isPrint: boolean
   printBundle?: PrintBundleConfig | null
   printOptions?: PrintOptionsShape
   printPrices?: PrintPricePayload
+  printFrameOrder?: { canvas: PrintFrameKey[]; paper: PrintFrameKey[] }
 }): Record<string, unknown> | null {
   if (!args.isPrint) return null
   if (args.printBundle?.enabled) {
@@ -531,6 +697,7 @@ export function buildProductPrintMetadata(args: {
     return {
       printOptions: args.printOptions,
       ...(args.printPrices ? { printPrices: args.printPrices } : {}),
+      ...(args.printFrameOrder ? { printFrameOrder: args.printFrameOrder } : {}),
     }
   }
   return null

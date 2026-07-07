@@ -12,16 +12,22 @@ import {
 } from '@/lib/products/print-pricing'
 import {
   ADMIN_PRINT_SLOTS,
-  applyPrintSizeLabelChange,
+  applyPrintSizeIdChange,
+  formatPrintSizeLabel,
   normalizePrintSizeCatalogForSave,
-  printSizeLabelsForSlot,
+  printSizeIdsForSlot,
   type AdminPrintSlotConfig,
   type CanvasAdminPrintSlot,
   type PaperAdminPrintSlot,
   type PrintSizeDefinition,
 } from '@/lib/products/print-sizes'
 import {
+  derivePrintFrameOrder,
   materialHasAnyPrintSelection,
+  parsePrintFrameOrder,
+  sanitizePrintFrameOrder,
+  type PrintFrameKey,
+  type PrintFrameOrder,
 } from '@/lib/products/print-options-availability'
 import {
   buildPrintBundlePayloadFromForm,
@@ -32,6 +38,9 @@ import {
 } from '@/lib/products/print-bundle'
 import PrintBundleFormSection from '@/app/admin/(dashboard)/products/new/print-bundle-form-section'
 import PrintSizeCatalogEditor from '@/app/admin/(dashboard)/products/new/print-size-catalog-editor'
+import ReorderableFrameList, {
+  type FrameOption,
+} from '@/app/admin/(dashboard)/products/new/reorderable-frame-list'
 import {
   ProductFormHelpButton,
   ProductFormWalkthrough,
@@ -82,6 +91,7 @@ export interface ProductFormState {
   /** USD string per size; canvas No Frame prices are derived on save. Paper Unframe uses `unframe`. */
   printPrices: PrintPriceFormMaps
   printBundle: PrintBundleFormState
+  printFrameOrder: PrintFrameOrder
 }
 
 const initialState: ProductFormState = {
@@ -110,7 +120,14 @@ const initialState: ProductFormState = {
   },
   printPrices: emptyPrintPriceFormMaps(),
   printBundle: emptyPrintBundleFormState(),
+  printFrameOrder: { canvas: [], paper: [] },
 }
+
+const LEGACY_FRAME_OPTIONS: FrameOption[] = [
+  { key: 'fullFrame', label: 'Full Frame' },
+  { key: 'scrollFrame', label: 'Scroll Frame' },
+  { key: 'noFrame', label: 'Unframed / Unframe' },
+]
 
 function uniqueSizes(values: string[]) {
   return Array.from(
@@ -167,18 +184,25 @@ export default function ProductForm({
         ? bundleFormToLegacyPrintForm(printBundle)
         : null
 
+    const printOptions =
+      legacyFromBundle?.printOptions ??
+      initialForm?.printOptions ??
+      initialState.printOptions
+    const frameOrder =
+      parsePrintFrameOrder(initialMetadata) ??
+      initialForm?.printFrameOrder ??
+      derivePrintFrameOrder(printOptions)
+
     return {
       ...initialState,
       ...initialForm,
-      printOptions:
-        legacyFromBundle?.printOptions ??
-        initialForm?.printOptions ??
-        initialState.printOptions,
+      printOptions,
       printPrices:
         legacyFromBundle?.printPrices ??
         initialForm?.printPrices ??
         emptyPrintPriceFormMaps(),
       printBundle,
+      printFrameOrder: frameOrder,
     }
   })
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>(initialCategoryIds ?? [])
@@ -213,8 +237,31 @@ export default function ProductForm({
     if (!rename?.from) return
 
     setForm((prev) => {
-      const remapped = applyPrintSizeLabelChange(prev.printOptions, prev.printPrices, rename)
-      return { ...prev, printOptions: remapped.printOptions, printPrices: remapped.printPrices }
+      const remapped = applyPrintSizeIdChange(prev.printOptions, prev.printPrices, rename)
+      const remapBundleEdition = (edition: typeof prev.printBundle.pair) => {
+        const editionRemapped = applyPrintSizeIdChange(
+          edition.printOptions,
+          edition.printPrices,
+          rename
+        )
+        return {
+          ...edition,
+          printOptions: editionRemapped.printOptions,
+          printPrices: editionRemapped.printPrices,
+        }
+      }
+      return {
+        ...prev,
+        printOptions: remapped.printOptions,
+        printPrices: remapped.printPrices,
+        printBundle: prev.printBundle.enabled
+          ? {
+              ...prev.printBundle,
+              pair: remapBundleEdition(prev.printBundle.pair),
+              individual: remapBundleEdition(prev.printBundle.individual),
+            }
+          : prev.printBundle,
+      }
     })
   }
 
@@ -515,6 +562,10 @@ export default function ProductForm({
           printOptions: printOptionsPayload,
           printPrices: printPricesPayload,
           printBundle: printBundlePayload,
+          printFrameOrder:
+            printOptionsPayload && !printBundlePayload?.enabled
+              ? sanitizePrintFrameOrder(form.printFrameOrder, printOptionsPayload)
+              : undefined,
           categoryIds: selectedCategoryIds,
         }),
       })
@@ -973,10 +1024,27 @@ export default function ProductForm({
                 </label>
                 <FieldError field="printOptions" />
                 <p className="form-help" style={{ marginBottom: 12 }}>
-                  Set prices for each size you offer. Each frame type shows sizes from the print
-                  size catalog. The storefront only shows materials and frame types you configure
-                  here.
+                  Set prices for each size you offer. Reorder frame types to control storefront display
+                  order. The storefront only shows materials and frame types you configure here.
                 </p>
+
+                <div className="admin-print-bundle-allowed-frames" style={{ marginBottom: 16 }}>
+                  <span className="form-label" style={{ marginBottom: 6, display: 'block' }}>
+                    Frame display order (canvas)
+                  </span>
+                  <ReorderableFrameList
+                    frames={LEGACY_FRAME_OPTIONS}
+                    order={form.printFrameOrder.canvas}
+                    disabled={isSubmitting}
+                    onChange={(canvas) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        printFrameOrder: { ...prev.printFrameOrder, canvas },
+                      }))
+                    }
+                  />
+                </div>
+
                 <div className="admin-new-product-print-size-grid">
                   {(['canvas', 'paper'] as const)
                     .filter(
@@ -997,7 +1065,7 @@ export default function ProductForm({
                           </p>
                           <div className="admin-new-product-size-checkbox-list">
                             {(() => {
-                              const slotChoices = printSizeLabelsForSlot(
+                              const slotChoices = printSizeIdsForSlot(
                                 printSizeCatalog,
                                 material,
                                 slot.slot,
@@ -1011,39 +1079,49 @@ export default function ProductForm({
                                   </p>
                                 )
                               }
-                              return slotChoices.map((size) => {
-                              const checked = form.printOptions[material][slot.optionsKey].includes(size)
+                              return slotChoices.map((sizeId) => {
+                              const catalogSize = printSizeCatalog.find((s) => s.id === sizeId)
+                              const sizeLabel = catalogSize
+                                ? formatPrintSizeLabel(catalogSize)
+                                : sizeId
+                              const checked = form.printOptions[material][slot.optionsKey].some(
+                                (k) => k === sizeId || k === sizeLabel
+                              )
                               const priceMap =
                                 material === 'canvas'
                                   ? form.printPrices.canvas[(slot as CanvasAdminPrintSlot).priceKey]
                                   : form.printPrices.paper[(slot as PaperAdminPrintSlot).priceKey]
                               return (
                                 <div
-                                  key={`${material}-${slot.slot}-${size}`}
+                                  key={`${material}-${slot.slot}-${sizeId}`}
                                   className="admin-new-product-size-row"
                                 >
                                   <label className="admin-new-product-checkbox">
                                     <input
                                       type="checkbox"
                                       checked={checked}
-                                      onChange={() => togglePrintSize(material, slot, size)}
+                                      onChange={() => togglePrintSize(material, slot, sizeId)}
                                     />
-                                    <span>{size}</span>
+                                    <span>{sizeLabel}</span>
                                   </label>
                                   {checked ? (
                                     <div className="admin-new-product-print-price-field">
-                                      <label className="admin-new-product-print-price-label" htmlFor={`pp-${material}-${slot.slot}-${size}`}>
+                                      <label className="admin-new-product-print-price-label" htmlFor={`pp-${material}-${slot.slot}-${sizeId}`}>
                                         Price
                                       </label>
                                       <input
-                                        id={`pp-${material}-${slot.slot}-${size}`}
+                                        id={`pp-${material}-${slot.slot}-${sizeId}`}
                                         type="number"
                                         min="0"
                                         step="0.01"
                                         className="form-input admin-new-product-print-price-input"
-                                        value={priceMap[size] ?? ''}
+                                        value={
+                                          priceMap[sizeId] ??
+                                          Object.entries(priceMap).find(([k]) => k === sizeLabel)?.[1] ??
+                                          ''
+                                        }
                                         onChange={(e) =>
-                                          setPrintPriceUsd(material, slot, size, e.target.value)
+                                          setPrintPriceUsd(material, slot, sizeId, e.target.value)
                                         }
                                         placeholder="0.00"
                                       />

@@ -23,9 +23,12 @@ const applyToSchema = z.object({
 
 const sizeSchema = z.object({
   id: z.string().trim().min(1),
-  label: z.string().trim().min(1),
+  width: z.number().positive(),
+  height: z.number().positive(),
+  unit: z.enum(['in', 'ft']),
   sortOrder: z.number().int().nonnegative().optional(),
   applyTo: applyToSchema,
+  label: z.string().trim().optional(),
 })
 
 const bodySchema = z.object({
@@ -60,9 +63,12 @@ export async function PUT(request: NextRequest) {
 
     const sizes: PrintSizeDefinition[] = parsed.data.sizes.map((s, index) => ({
       id: s.id,
-      label: s.label,
+      width: s.width,
+      height: s.height,
+      unit: s.unit,
       sortOrder: s.sortOrder ?? index,
       applyTo: s.applyTo,
+      ...(s.label ? { label: s.label } : {}),
     }))
 
     const validationError = validatePrintSizeCatalog(sizes)
