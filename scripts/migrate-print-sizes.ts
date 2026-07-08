@@ -1,27 +1,71 @@
 /**
  * Backfill print size catalog dimensions and remap product metadata to size IDs.
  *
- * Usage: npx tsx scripts/migrate-print-sizes.ts
+ * Usage: npm run migrate:print-sizes
  *
- * Requires SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in the environment.
+ * Loads `.env.local` when present. Requires:
+ * - SUPABASE_URL or NEXT_PUBLIC_SUPABASE_URL
+ * - SUPABASE_SERVICE_ROLE_KEY
  */
 
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { createClient } from '@supabase/supabase-js'
 import {
   backfillCatalogDimensions,
+  findSizeInCatalog,
+  mergeDiscoveredSizesIntoCatalog,
   migratePrintOptionsToSizeIds,
+  normalizePrintSizeCatalogForSave,
   parsePrintSizeCatalog,
   PRINT_SIZE_CATALOG_SETTING_KEY,
   type PrintSizeDefinition,
 } from '../src/lib/products/print-sizes'
-import { metadataToPrintPricePayload, printPricePayloadToFormMaps } from '../src/lib/products/print-pricing'
+import {
+  metadataToPrintPricePayload,
+  printPricePayloadToFormMaps,
+  type PrintPricePayload,
+} from '../src/lib/products/print-pricing'
 import { metadataToPrintBundle } from '../src/lib/products/print-bundle'
 import type { PrintOptionsShape } from '../src/lib/products/print-options-availability'
 
-function requireEnv(name: string): string {
-  const value = process.env[name]
-  if (!value) throw new Error(`Missing env: ${name}`)
-  return value
+function loadEnvLocal() {
+  try {
+    const envPath = resolve(process.cwd(), '.env.local')
+    const content = readFileSync(envPath, 'utf8')
+    for (const line of content.split('\n')) {
+      const trimmed = line.trim()
+      if (!trimmed || trimmed.startsWith('#')) continue
+      const eq = trimmed.indexOf('=')
+      if (eq === -1) continue
+      const key = trimmed.slice(0, eq).trim()
+      let value = trimmed.slice(eq + 1).trim()
+      if (
+        (value.startsWith('"') && value.endsWith('"')) ||
+        (value.startsWith("'") && value.endsWith("'"))
+      ) {
+        value = value.slice(1, -1)
+      }
+      if (process.env[key] === undefined) {
+        process.env[key] = value
+      }
+    }
+  } catch {
+    // .env.local is optional when vars are exported in the shell
+  }
+}
+
+function resolveSupabaseConfig(): { url: string; serviceKey: string } {
+  loadEnvLocal()
+  const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!url) {
+    throw new Error('Missing SUPABASE_URL or NEXT_PUBLIC_SUPABASE_URL')
+  }
+  if (!serviceKey) {
+    throw new Error('Missing SUPABASE_SERVICE_ROLE_KEY')
+  }
+  return { url, serviceKey }
 }
 
 function parsePrintOptions(raw: unknown): PrintOptionsShape {
@@ -52,7 +96,8 @@ function parsePrintOptions(raw: unknown): PrintOptionsShape {
 }
 
 async function main() {
-  const supabase = createClient(requireEnv('SUPABASE_URL'), requireEnv('SUPABASE_SERVICE_ROLE_KEY'))
+  const { url, serviceKey } = resolveSupabaseConfig()
+  const supabase = createClient(url, serviceKey)
 
   const { data: setting, error: settingError } = await supabase
     .from('site_settings')
@@ -62,25 +107,33 @@ async function main() {
 
   if (settingError) throw settingError
 
-  const catalog = backfillCatalogDimensions(parsePrintSizeCatalog(setting?.setting_value))
-  const { error: catalogSaveError } = await supabase
-    .from('site_settings')
-    .upsert({
-      setting_key: PRINT_SIZE_CATALOG_SETTING_KEY,
-      setting_value: catalog,
-      setting_type: 'json',
-      description: 'Global print size catalog with structured width/height/unit',
-    })
-
-  if (catalogSaveError) throw catalogSaveError
-  console.log(`Catalog: saved ${catalog.length} sizes with structured dimensions.`)
-
   const { data: products, error: productsError } = await supabase
     .from('products')
     .select('id, slug, title, metadata')
     .eq('is_print', true)
 
   if (productsError) throw productsError
+
+  const discoveredKeys = collectSizeKeysFromProducts(products ?? [])
+  const catalogWithDiscovered = mergeDiscoveredSizesIntoCatalog(
+    backfillCatalogDimensions(parsePrintSizeCatalog(setting?.setting_value)),
+    discoveredKeys
+  )
+  const normalizedCatalog = normalizePrintSizeCatalogForSave(catalogWithDiscovered)
+  const { error: catalogSaveError } = await supabase.from('site_settings').upsert(
+    {
+      setting_key: PRINT_SIZE_CATALOG_SETTING_KEY,
+      setting_value: JSON.stringify(normalizedCatalog),
+      setting_type: 'json',
+      description: 'Global print size catalog with structured width/height/unit',
+    },
+    { onConflict: 'setting_key' }
+  )
+
+  if (catalogSaveError) throw catalogSaveError
+  console.log(
+    `Catalog: saved ${normalizedCatalog.length} sizes (${discoveredKeys.length} keys scanned from products).`
+  )
 
   const unmatched = new Set<string>()
   let updated = 0
@@ -101,7 +154,7 @@ async function main() {
         const migrated = migratePrintOptionsToSizeIds(
           config.printOptions,
           formPrices,
-          catalog
+          normalizedCatalog
         )
         const before = JSON.stringify(config.printOptions)
         const after = JSON.stringify(migrated.printOptions)
@@ -123,12 +176,12 @@ async function main() {
           bundleRaw[edition] = editionRaw
           metadata.printBundle = bundleRaw
         }
-        collectUnmatched(config.printOptions, catalog, unmatched)
+        collectUnmatched(config.printOptions, normalizedCatalog, unmatched)
       }
     } else if (metadata.printOptions) {
       const printOptions = parsePrintOptions(metadata.printOptions)
       const formPrices = printPricePayloadToFormMaps(metadataToPrintPricePayload(metadata))
-      const migrated = migratePrintOptionsToSizeIds(printOptions, formPrices, catalog)
+      const migrated = migratePrintOptionsToSizeIds(printOptions, formPrices, normalizedCatalog)
       const before = JSON.stringify(printOptions)
       const after = JSON.stringify(migrated.printOptions)
       if (before !== after) {
@@ -137,7 +190,7 @@ async function main() {
         const payload = metadataToPrintPricePayload({ printPrices: buildPricesFromForm(migrated.printPrices) })
         if (payload) metadata.printPrices = payload
       }
-      collectUnmatched(printOptions, catalog, unmatched)
+      collectUnmatched(printOptions, normalizedCatalog, unmatched)
     }
 
     if (changed) {
@@ -179,6 +232,54 @@ function buildPricesFromForm(form: ReturnType<typeof printPricePayloadToFormMaps
   }
 }
 
+function collectSizeKeysFromProducts(
+  products: { metadata?: unknown }[]
+): string[] {
+  const keys = new Set<string>()
+
+  const addFromPrintOptions = (raw: unknown) => {
+    const options = parsePrintOptions(raw)
+    for (const material of ['canvas', 'paper'] as const) {
+      for (const frame of ['fullFrame', 'scrollFrame', 'noFrame'] as const) {
+        for (const key of options[material][frame]) keys.add(key)
+      }
+    }
+  }
+
+  const addFromPrintPrices = (payload: PrintPricePayload | undefined) => {
+    if (!payload) return
+    for (const material of ['canvas', 'paper'] as const) {
+      for (const frame of ['fullFrame', 'scrollFrame', 'noFrame'] as const) {
+        for (const key of Object.keys(payload[material][frame])) keys.add(key)
+      }
+    }
+  }
+
+  for (const product of products) {
+    const metadata =
+      product.metadata && typeof product.metadata === 'object'
+        ? (product.metadata as Record<string, unknown>)
+        : null
+    if (!metadata) continue
+
+    if (metadata.printOptions) addFromPrintOptions(metadata.printOptions)
+    addFromPrintPrices(metadataToPrintPricePayload(metadata))
+
+    const bundle = metadata.printBundle
+    if (bundle && typeof bundle === 'object') {
+      for (const edition of ['pair', 'individual'] as const) {
+        const config = (bundle as Record<string, unknown>)[edition]
+        if (!config || typeof config !== 'object') continue
+        const row = config as Record<string, unknown>
+        if (row.printOptions) addFromPrintOptions(row.printOptions)
+        addFromPrintPrices(metadataToPrintPricePayload(row))
+      }
+    }
+  }
+
+  return Array.from(keys)
+}
+
 function collectUnmatched(
   printOptions: PrintOptionsShape,
   catalog: PrintSizeDefinition[],
@@ -187,10 +288,7 @@ function collectUnmatched(
   for (const material of ['canvas', 'paper'] as const) {
     for (const frame of ['fullFrame', 'scrollFrame', 'noFrame'] as const) {
       for (const key of printOptions[material][frame]) {
-        const found = catalog.some(
-          (s) => s.id === key || s.label?.toLowerCase() === key.toLowerCase()
-        )
-        if (!found) unmatched.add(key)
+        if (!findSizeInCatalog(key, catalog)) unmatched.add(key)
       }
     }
   }

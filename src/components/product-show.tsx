@@ -331,9 +331,55 @@ export default function ProductShow({
   ]);
   
   // --- Wall Mockup Helpers (for prints) ---
-  const getWidthPercentForInches = (widthInches: number): number => {
-    const referenceWallWidthInches = 160;
-    return Math.min(85, Math.max(10, (widthInches / referenceWallWidthInches) * 100));
+  // Calibrated to prints-background.jpg: hung art sits in the back-wall band.
+  // Drive by BOTH inches so 24x48 and 24x68 render different shapes/sizes.
+  const MOCKUP_CONTAINER_ASPECT = 16 / 9;
+  const MOCKUP_REF_WALL_HEIGHT_INCHES = 96; // ~8 ft of hangable wall
+  const MOCKUP_WALL_TOP_PCT = 12;
+  const MOCKUP_WALL_BOTTOM_PCT = 76;
+  const MOCKUP_WALL_CENTER_X_PCT = 40;
+  const MOCKUP_MAX_WIDTH_PCT = 40;
+  const MOCKUP_MAX_HEIGHT_PCT = MOCKUP_WALL_BOTTOM_PCT - MOCKUP_WALL_TOP_PCT;
+  const MOCKUP_PANEL_GAP_PCT = 1.2;
+
+  const resolveSizedMockupLayout = (
+    dims: { widthInches: number; heightInches: number },
+    panelCount = 1
+  ) => {
+    const count = Math.max(1, panelCount);
+    const wallBandPct = MOCKUP_MAX_HEIGHT_PCT;
+    let heightPct =
+      (dims.heightInches / MOCKUP_REF_WALL_HEIGHT_INCHES) * wallBandPct;
+    let panelWidthPct =
+      heightPct *
+      (dims.widthInches / dims.heightInches) *
+      (1 / MOCKUP_CONTAINER_ASPECT);
+
+    const totalWidthPct =
+      panelWidthPct * count + MOCKUP_PANEL_GAP_PCT * Math.max(0, count - 1);
+    const maxGroupWidthPct = count > 1 ? Math.min(62, MOCKUP_MAX_WIDTH_PCT + 22) : MOCKUP_MAX_WIDTH_PCT;
+
+    const widthScale = totalWidthPct > maxGroupWidthPct ? maxGroupWidthPct / totalWidthPct : 1;
+    const heightScale = heightPct > MOCKUP_MAX_HEIGHT_PCT ? MOCKUP_MAX_HEIGHT_PCT / heightPct : 1;
+    const scale = Math.min(widthScale, heightScale);
+    heightPct *= scale;
+    panelWidthPct *= scale;
+
+    const topPct =
+      MOCKUP_WALL_TOP_PCT + (MOCKUP_MAX_HEIGHT_PCT - heightPct) / 2;
+    const scaledTotalWidth =
+      panelWidthPct * count + MOCKUP_PANEL_GAP_PCT * Math.max(0, count - 1);
+
+    return {
+      mode: 'sized' as const,
+      groupLeftPct: MOCKUP_WALL_CENTER_X_PCT - scaledTotalWidth / 2,
+      topPct,
+      panelWidthPct,
+      heightPct,
+      aspectRatio: `${dims.widthInches} / ${dims.heightInches}`,
+      panelCount: count,
+      gapPct: MOCKUP_PANEL_GAP_PCT,
+    };
   };
 
   const defaultPreviewSizeId = useMemo(() => {
@@ -348,6 +394,7 @@ export default function ProductShow({
         printOptions: config.printOptions,
         allowedFrames: config.allowedFrames,
         material,
+        catalog: printSizeCatalog,
       });
     }
 
@@ -357,6 +404,7 @@ export default function ProductShow({
         printOptions: product.printOptions,
         allowedFrames: frames.length > 0 ? frames : ['fullFrame', 'scrollFrame', 'noFrame'],
         material,
+        catalog: printSizeCatalog,
       });
     }
     return null;
@@ -368,40 +416,88 @@ export default function ProductShow({
     availableMaterials,
     activeBundle,
     selectedEdition,
+    printSizeCatalog,
   ]);
 
   const effectiveSizeId = selectedSize ?? defaultPreviewSizeId;
   const sizeDims = resolveSizeInches(effectiveSizeId ?? '', printSizeCatalog);
   const isIndividualPreview =
     bundleEnabled && selectedEdition === 'individual' && Boolean(selectedPanelId);
+  const isSetPreview = bundleEnabled && selectedEdition === 'pair';
+  const useUnframedDefaultPreview =
+    isIndividualPreview && !selectedFrameType && !selectedSize;
+
+  const setPanelImages = useMemo(() => {
+    if (!isSetPreview || !activeBundle) return [];
+    return sortPanels(activeBundle.panels)
+      .map((panel) => ({
+        id: panel.id,
+        label: panel.label,
+        imageUrl: panel.imageUrl?.trim() || '',
+      }))
+      .filter((panel) => Boolean(panel.imageUrl));
+  }, [isSetPreview, activeBundle]);
+
+  const mockupPanelImages = useMemo(() => {
+    if (isSetPreview && setPanelImages.length > 0) {
+      return setPanelImages;
+    }
+    return [
+      {
+        id: 'main',
+        label: product.name,
+        imageUrl: allImages[currentImageIndex] ?? product.mainImage,
+      },
+    ];
+  }, [isSetPreview, setPanelImages, allImages, currentImageIndex, product.name, product.mainImage]);
 
   const mockupArtworkLayout = useMemo(() => {
     if (sizeDims) {
-      return {
-        mode: 'sized' as const,
-        left: '35%',
-        top: '18%',
-        widthPct: getWidthPercentForInches(sizeDims.widthInches),
-      };
+      return resolveSizedMockupLayout(sizeDims, mockupPanelImages.length);
     }
 
     if (isIndividualPreview) {
+      const heightPct = 70;
+      const panelWidthPct = 18;
       return {
         mode: 'preview-tall' as const,
-        left: '36%',
-        top: '12%',
-        heightPct: 74,
-        maxWidthPct: 48,
+        groupLeftPct: MOCKUP_WALL_CENTER_X_PCT - panelWidthPct / 2,
+        topPct: 12,
+        panelWidthPct,
+        heightPct,
+        panelCount: 1,
+        gapPct: MOCKUP_PANEL_GAP_PCT,
       };
     }
 
+    if (isSetPreview && mockupPanelImages.length > 1) {
+      const count = mockupPanelImages.length;
+      const heightPct = 62;
+      const panelWidthPct = 16;
+      const totalWidth =
+        panelWidthPct * count + MOCKUP_PANEL_GAP_PCT * Math.max(0, count - 1);
+      return {
+        mode: 'preview-set' as const,
+        groupLeftPct: MOCKUP_WALL_CENTER_X_PCT - totalWidth / 2,
+        topPct: 14,
+        panelWidthPct,
+        heightPct,
+        panelCount: count,
+        gapPct: MOCKUP_PANEL_GAP_PCT,
+      };
+    }
+
+    const widthPct = 18;
     return {
       mode: 'preview-default' as const,
-      left: '35%',
-      top: '18%',
-      widthPct: 20,
+      groupLeftPct: MOCKUP_WALL_CENTER_X_PCT - widthPct / 2,
+      topPct: 18,
+      panelWidthPct: widthPct,
+      heightPct: undefined as number | undefined,
+      panelCount: 1,
+      gapPct: MOCKUP_PANEL_GAP_PCT,
     };
-  }, [sizeDims, isIndividualPreview]);
+  }, [sizeDims, isIndividualPreview, isSetPreview, mockupPanelImages.length]);
 
   const getFrameStyle = (): { 
     borderWidth: number; 
@@ -422,6 +518,11 @@ export default function ProductShow({
     const sizeMultiplier = sizeDims ? Math.max(0.5, Math.min(1.5, sizeDims.widthInches / 20)) : 1;
     const frameThickness = Math.round(baseFrameThickness * sizeMultiplier);
     
+    // Default mockup for Single + panel (no frame/size yet) uses Unframed styling.
+    if (useUnframedDefaultPreview || selectedFrameType === 'noFrame' || !selectedFrameType) {
+      return { borderWidth: 0, borderColor: 'transparent', backgroundColor: 'transparent' };
+    }
+
     if (selectedFrameType === 'fullFrame') {
       // Keep full-frame border visually thin across sizes.
       // Slightly scales by artwork width, but clamps to a narrow range.
@@ -447,7 +548,6 @@ export default function ProductShow({
         backgroundColor: isCanvas ? '#fafafa' : '#ffffff' 
       };
     }
-    // noFrame
     return { borderWidth: 0, borderColor: 'transparent', backgroundColor: 'transparent' };
   };
 
@@ -555,62 +655,81 @@ export default function ProductShow({
                 >
                   {/* Artwork overlay with frame simulation */}
                   {/**
-                   * NOTE: Wall placement controls
-                   * - Adjust `left` and `top` below to position the artwork over the mockup scene.
-                   * - `width` is determined by the selected size via `artworkWidthPct`.
-                   * - This is the primary spot to tweak placement for different background scenes.
+                   * Wall placement: sized prints use catalog width×height so ratios differ
+                   * (e.g. 24x48 vs 24x68). Set edition hangs each panel image side-by-side.
                    */}
-                  <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5 }}
-                    className="absolute shadow-xl"
-                    style={{
-                      left: mockupArtworkLayout.left,
-                      top: mockupArtworkLayout.top,
-                      ...(mockupArtworkLayout.mode === 'preview-tall'
-                        ? {
-                            height: `${mockupArtworkLayout.heightPct}%`,
-                            maxWidth: `${mockupArtworkLayout.maxWidthPct}%`,
-                            width: 'auto',
+                  {mockupPanelImages.map((panel, index) => {
+                    const leftPct =
+                      mockupArtworkLayout.groupLeftPct +
+                      index *
+                        (mockupArtworkLayout.panelWidthPct +
+                          (mockupArtworkLayout.gapPct ?? MOCKUP_PANEL_GAP_PCT));
+
+                    return (
+                      <motion.div
+                        key={panel.id}
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.5, delay: index * 0.05 }}
+                        className="absolute shadow-xl"
+                        style={{
+                          left: `${leftPct}%`,
+                          top: `${mockupArtworkLayout.topPct}%`,
+                          ...(mockupArtworkLayout.mode === 'sized'
+                            ? {
+                                width: `${mockupArtworkLayout.panelWidthPct}%`,
+                                height: `${mockupArtworkLayout.heightPct}%`,
+                                aspectRatio: mockupArtworkLayout.aspectRatio,
+                              }
+                            : mockupArtworkLayout.mode === 'preview-tall' ||
+                                mockupArtworkLayout.mode === 'preview-set'
+                              ? {
+                                  width: `${mockupArtworkLayout.panelWidthPct}%`,
+                                  height: `${mockupArtworkLayout.heightPct}%`,
+                                }
+                              : {
+                                  width: `${mockupArtworkLayout.panelWidthPct}%`,
+                                }),
+                          backgroundColor: frameStyle.backgroundColor,
+                          borderTopWidth: `${frameStyle.borderTopWidth ?? frameStyle.borderWidth}px`,
+                          borderBottomWidth: `${frameStyle.borderBottomWidth ?? frameStyle.borderWidth}px`,
+                          borderLeftWidth: `${frameStyle.borderLeftWidth ?? frameStyle.borderWidth}px`,
+                          borderRightWidth: `${frameStyle.borderRightWidth ?? frameStyle.borderWidth}px`,
+                          borderColor: frameStyle.borderColor,
+                          borderStyle: 'solid',
+                          boxShadow:
+                            selectedPrintOption === 'canvas'
+                              ? '0 8px 24px rgba(0,0,0,0.35)'
+                              : '0 10px 30px rgba(0,0,0,0.35)',
+                          overflow: 'hidden',
+                        }}
+                      >
+                        <Image
+                          src={panel.imageUrl}
+                          alt={panel.label}
+                          width={400}
+                          height={300}
+                          style={
+                            mockupArtworkLayout.mode === 'sized' ||
+                            mockupArtworkLayout.mode === 'preview-tall' ||
+                            mockupArtworkLayout.mode === 'preview-set'
+                              ? {
+                                  display: 'block',
+                                  width: '100%',
+                                  height: '100%',
+                                  objectFit: 'cover',
+                                  objectPosition: 'center',
+                                }
+                              : {
+                                  display: 'block',
+                                  width: '100%',
+                                  height: 'auto',
+                                }
                           }
-                        : {
-                            width: `${mockupArtworkLayout.widthPct}%`,
-                          }),
-                      backgroundColor: frameStyle.backgroundColor,
-                      // Use only longhand border properties (no shorthand) to avoid
-                      // React warnings when switching frame modes.
-                      borderTopWidth: `${frameStyle.borderTopWidth ?? frameStyle.borderWidth}px`,
-                      borderBottomWidth: `${frameStyle.borderBottomWidth ?? frameStyle.borderWidth}px`,
-                      borderLeftWidth: `${frameStyle.borderLeftWidth ?? frameStyle.borderWidth}px`,
-                      borderRightWidth: `${frameStyle.borderRightWidth ?? frameStyle.borderWidth}px`,
-                      borderColor: frameStyle.borderColor,
-                      borderStyle: 'solid',
-                      boxShadow: selectedPrintOption === 'canvas' ? '0 8px 24px rgba(0,0,0,0.35)' : '0 10px 30px rgba(0,0,0,0.35)',
-                    }}
-                  >
-                    <Image
-                      src={allImages[currentImageIndex] ?? product.mainImage}
-                      alt={product.name}
-                      width={400}
-                      height={300}
-                      style={
-                        mockupArtworkLayout.mode === 'preview-tall'
-                          ? {
-                              display: 'block',
-                              height: '100%',
-                              width: 'auto',
-                              maxWidth: '100%',
-                              objectFit: 'contain',
-                            }
-                          : {
-                              display: 'block',
-                              width: '100%',
-                              height: 'auto',
-                            }
-                      }
-                    />
-                  </motion.div>
+                        />
+                      </motion.div>
+                    );
+                  })}
                 </div>
               ) : (
                 <div className="product-show-main-image">

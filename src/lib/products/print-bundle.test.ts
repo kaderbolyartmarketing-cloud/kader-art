@@ -11,6 +11,7 @@ import {
   normalizePrintBundleFormForSave,
   printBundlePriceRangeCents,
   resolveBundleDisplayImage,
+  resolveDefaultPreviewSizeId,
   resolveEditionPrintOptions,
   resolveEditionPrintPrices,
   validatePrintBundleForm,
@@ -276,5 +277,59 @@ describe('print-bundle', () => {
     expect(legacy.printOptions.canvas.fullFrame).toEqual(['a'])
     expect(legacy.printOptions.canvas.scrollFrame).toEqual(['b'])
     expect(legacy.printOptions.canvas.noFrame).toEqual(['c'])
+  })
+
+  it('defaults preview to largest unframed size', () => {
+    const catalog = [
+      {
+        id: 'size-small',
+        width: 16,
+        height: 24,
+        unit: 'in' as const,
+        sortOrder: 0,
+        applyTo: {
+          canvas: { fullFrame: true, scrollFrame: true, unframe: true },
+          paper: { fullFrame: true, unframe: true },
+        },
+      },
+      {
+        id: 'size-medium',
+        width: 24,
+        height: 36,
+        unit: 'in' as const,
+        sortOrder: 1,
+        applyTo: {
+          canvas: { fullFrame: true, scrollFrame: true, unframe: true },
+          paper: { fullFrame: true, unframe: true },
+        },
+      },
+      {
+        id: 'size-xl',
+        width: 40,
+        height: 60,
+        unit: 'in' as const,
+        sortOrder: 2,
+        applyTo: {
+          canvas: { fullFrame: true, scrollFrame: true, unframe: true },
+          paper: { fullFrame: true, unframe: true },
+        },
+      },
+    ]
+
+    expect(
+      resolveDefaultPreviewSizeId({
+        printOptions: {
+          canvas: {
+            fullFrame: ['size-medium'],
+            scrollFrame: [],
+            noFrame: ['size-small', 'size-xl'],
+          },
+          paper: { fullFrame: [], scrollFrame: [], noFrame: [] },
+        },
+        allowedFrames: ['fullFrame', 'noFrame'],
+        material: 'canvas',
+        catalog,
+      })
+    ).toBe('size-xl')
   })
 })

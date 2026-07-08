@@ -3,6 +3,7 @@ import {
   aspectRatioKey,
   backfillCatalogDimensions,
   formatPrintSizeLabel,
+  mergeDiscoveredSizesIntoCatalog,
   migratePrintOptionsToSizeIds,
   parsePrintSizeCatalog,
   parsePrintSizeLabel,
@@ -57,6 +58,11 @@ describe('parsePrintSizeLabel', () => {
 
   it('parses feet labels', () => {
     expect(parsePrintSizeLabel("3' x 7'")).toEqual({ width: 3, height: 7, unit: 'ft' })
+  })
+
+  it('parses curly quote labels', () => {
+    expect(parsePrintSizeLabel('16” x 24”')).toEqual({ width: 16, height: 24, unit: 'in' })
+    expect(parsePrintSizeLabel('4’ x 6’')).toEqual({ width: 4, height: 6, unit: 'ft' })
   })
 })
 
@@ -157,5 +163,13 @@ describe('backfillCatalogDimensions', () => {
       },
     ])
     expect(out[0]).toMatchObject({ width: 43, height: 79, unit: 'in' })
+  })
+})
+
+describe('mergeDiscoveredSizesIntoCatalog', () => {
+  it('adds parsed legacy labels not already in catalog', () => {
+    const merged = mergeDiscoveredSizesIntoCatalog(sampleCatalog, ['16” x 24”', 'size-24x48'])
+    expect(merged).toHaveLength(3)
+    expect(resolveSizeId('16” x 24”', merged)).toBe('size-16x24-in')
   })
 })

@@ -17,7 +17,7 @@ import {
   type PrintPricePayload,
   emptyPrintPriceFormMaps,
 } from '@/lib/products/print-pricing'
-import { resolveSizeDisplay } from '@/lib/products/print-sizes'
+import { resolveSizeDisplay, resolveSizeInches } from '@/lib/products/print-sizes'
 import type { PrintSizeDefinition } from '@/lib/products/print-sizes'
 
 export type { PrintOptionsShape } from '@/lib/products/print-options-availability'
@@ -668,16 +668,45 @@ export function buildBundleCartItemId(args: {
   return `${args.productId}-${args.edition}${panelPart}-${args.material}-${args.frame}-${args.sizeKey}`
 }
 
-/** First size id for mockup default when nothing selected. */
+/** Prefer largest Unframed size for mockup default; fall back across other frames. */
 export function resolveDefaultPreviewSizeId(args: {
   printOptions: PrintOptionsShape
   allowedFrames: PrintFrameKey[]
   material: PrintMaterialKey
+  catalog?: PrintSizeDefinition[]
 }): string | null {
-  for (const frame of args.allowedFrames) {
+  const catalog = args.catalog ?? []
+
+  const pickLargest = (sizes: string[]): string | null => {
+    if (!sizes.length) return null
+    let best: string | null = null
+    let bestArea = -1
+    for (const sizeId of sizes) {
+      const dims = resolveSizeInches(sizeId, catalog)
+      const area = dims ? dims.widthInches * dims.heightInches : 0
+      if (area > bestArea) {
+        bestArea = area
+        best = sizeId
+      } else if (best == null) {
+        best = sizeId
+      }
+    }
+    return best
+  }
+
+  const framePriority: PrintFrameKey[] = [
+    'noFrame',
+    ...args.allowedFrames.filter((f) => f !== 'noFrame'),
+  ]
+
+  const seen = new Set<PrintFrameKey>()
+  for (const frame of framePriority) {
+    if (seen.has(frame)) continue
+    seen.add(frame)
     if (!frameValidForMaterial(frame, args.material)) continue
     const sizes = args.printOptions[args.material][frame]
-    if (sizes?.length) return sizes[0]
+    const picked = pickLargest(sizes ?? [])
+    if (picked) return picked
   }
   return null
 }

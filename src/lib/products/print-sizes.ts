@@ -119,6 +119,13 @@ export function createPrintSizeId(label?: string): string {
   return `${base || 'size'}-${crypto.randomUUID().slice(0, 8)}`
 }
 
+export function normalizePrintSizeLabelInput(label: string): string {
+  return label
+    .trim()
+    .replace(/[\u201C\u201D\u201E\u201F\u2033]/g, '"')
+    .replace(/[\u2018\u2019\u201A\u2032]/g, "'")
+}
+
 export function formatPrintSizeLabel(size: {
   width: number
   height: number
@@ -134,7 +141,7 @@ export function formatPrintSizeLabel(size: {
 export function parsePrintSizeLabel(
   label: string
 ): { width: number; height: number; unit: PrintSizeUnit } | null {
-  const t = label.trim()
+  const t = normalizePrintSizeLabelInput(label)
   if (!t) return null
 
   const parenMatch = t.match(/\(([^)]+)\)\s*$/)
@@ -212,7 +219,7 @@ export function findSizeInCatalog(
   key: string,
   catalog: PrintSizeDefinition[]
 ): PrintSizeDefinition | undefined {
-  const t = key.trim()
+  const t = normalizePrintSizeLabelInput(key)
   if (!t) return undefined
 
   const byId = catalog.find((s) => s.id === t)
@@ -712,4 +719,56 @@ export function backfillCatalogDimensions(
     if (!parsed) return s
     return { ...s, width: parsed.width, height: parsed.height, unit: parsed.unit }
   })
+}
+
+function deterministicSizeId(dims: {
+  width: number
+  height: number
+  unit: PrintSizeUnit
+}): string {
+  const w = Number.isInteger(dims.width) ? String(dims.width) : String(dims.width).replace('.', '-')
+  const h = Number.isInteger(dims.height) ? String(dims.height) : String(dims.height).replace('.', '-')
+  return `size-${w}x${h}-${dims.unit}`
+}
+
+/** Add catalog entries for legacy label keys found on products. */
+export function mergeDiscoveredSizesIntoCatalog(
+  catalog: PrintSizeDefinition[],
+  keys: string[]
+): PrintSizeDefinition[] {
+  const out = catalog.map((s) => ({ ...s, applyTo: cloneApplyTo(s.applyTo) }))
+  const seenDimensions = new Set(out.map(sizeDimensionKey))
+  const seenIds = new Set(out.map((s) => s.id))
+  let sortOrder =
+    out.length > 0 ? Math.max(...out.map((s) => s.sortOrder), -1) + 1 : 0
+
+  for (const rawKey of keys) {
+    const key = normalizePrintSizeLabelInput(rawKey)
+    if (!key) continue
+    if (findSizeInCatalog(key, out)) continue
+
+    const parsed = parsePrintSizeLabel(key)
+    if (!parsed) continue
+
+    const dimKey = sizeDimensionKey(parsed)
+    if (seenDimensions.has(dimKey)) continue
+
+    let id = deterministicSizeId(parsed)
+    while (seenIds.has(id)) {
+      id = createPrintSizeId()
+    }
+    seenIds.add(id)
+    seenDimensions.add(dimKey)
+
+    out.push({
+      id,
+      width: parsed.width,
+      height: parsed.height,
+      unit: parsed.unit,
+      sortOrder: sortOrder++,
+      applyTo: cloneApplyTo(DEFAULT_PRINT_SIZE_APPLY_TO),
+    })
+  }
+
+  return sortPrintSizes(out)
 }
