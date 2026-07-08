@@ -423,9 +423,11 @@ export default function ProductShow({
   const sizeDims = resolveSizeInches(effectiveSizeId ?? '', printSizeCatalog);
   const isIndividualPreview =
     bundleEnabled && selectedEdition === 'individual' && Boolean(selectedPanelId);
-  // Default / Pair: show all panel images side-by-side on load so shoppers see the full set.
+  // Show all panels side-by-side on load, for Pair, and for Single before a panel is picked.
   const showPairMockup =
-    bundleEnabled && Boolean(activeBundle) && selectedEdition !== 'individual';
+    bundleEnabled &&
+    Boolean(activeBundle) &&
+    (selectedEdition !== 'individual' || !selectedPanelId);
   const useUnframedDefaultPreview =
     (isIndividualPreview || showPairMockup) && !selectedFrameType && !selectedSize;
 
