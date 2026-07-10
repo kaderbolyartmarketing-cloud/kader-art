@@ -92,8 +92,9 @@ function breadcrumbFromCategories(cats: LinkedCategory[], topLevelSlug: string):
   subcategory?: string
   subcategorySlug?: string
 } {
+  const topRoot = cats.find((c) => c.slug === topLevelSlug && !c.parent_id)
+  const topLabel = topRoot?.name || ARTWORK_CATEGORY_LABELS[topLevelSlug] || topLevelSlug
   const childUnderTop = cats.find((c) => c.parent?.slug === topLevelSlug)
-  const topLabel = ARTWORK_CATEGORY_LABELS[topLevelSlug] || topLevelSlug
 
   if (childUnderTop?.parent) {
     return {

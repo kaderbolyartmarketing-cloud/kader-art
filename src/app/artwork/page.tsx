@@ -1,5 +1,6 @@
 import { getPageContent } from '../../lib/supabase/content';
 import { getSEOMetadata, generateMetadata as genMeta, generateStructuredData } from '../../lib/supabase/seo';
+import { loadArtworkIndexCategories } from '@/lib/storefront/load-artwork-index-categories';
 import JsonLd from '../../components/json-ld';
 import ArtworkClient from './artwork-client';
 
@@ -28,6 +29,8 @@ export default async function ArtworkPage() {
     console.error('Error fetching page content:', error);
   }
 
+  const categories = await loadArtworkIndexCategories(content);
+
   try {
     const seo = await getSEOMetadata('artwork');
     structuredData = generateStructuredData(seo);
@@ -38,7 +41,7 @@ export default async function ArtworkPage() {
   return (
     <>
       {structuredData && <JsonLd data={structuredData} />}
-      <ArtworkClient content={content} />
+      <ArtworkClient content={content} categories={categories} />
     </>
   );
 }

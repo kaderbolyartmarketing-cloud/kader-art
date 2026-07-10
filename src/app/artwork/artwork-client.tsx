@@ -4,13 +4,14 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import Header from '../../components/header';
 import Footer from '../../components/footer';
-import { categories, Category } from './artwork-data';
+import type { ArtworkIndexCategory } from '@/lib/storefront/load-artwork-index-categories';
 
 interface ArtworkClientProps {
   content: Record<string, string>;
+  categories: ArtworkIndexCategory[];
 }
 
-export default function ArtworkClient({ content }: ArtworkClientProps) {
+export default function ArtworkClient({ content, categories }: ArtworkClientProps) {
   const [hoveredCategory, setHoveredCategory] = useState<string | null>(null);
   const [hoverImageIndex, setHoverImageIndex] = useState(0);
 
@@ -18,9 +19,8 @@ export default function ArtworkClient({ content }: ArtworkClientProps) {
   const pageTitle = content.artwork_page_title || 'ARTWORK';
   const pageDescription = content.artwork_page_description || 'Explore our collection of contemporary artworks and unique pieces';
 
-  // Update categories with content from database
-  const updatedCategories: Category[] = categories.map((category) => {
-    const descriptionKey = `${category.id}_description`;
+  const displayCategories = categories.map((category) => {
+    const descriptionKey = `${category.slug}_description`;
     return {
       ...category,
       description: content[descriptionKey] || category.description,
@@ -57,7 +57,7 @@ export default function ArtworkClient({ content }: ArtworkClientProps) {
           {/* Categories Grid - Perfectly centered */}
           <div className="artwork-categories-container">
             <div className="artwork-categories-grid">
-              {updatedCategories.map((category, index) => (
+              {displayCategories.map((category, index) => (
                 <motion.div
                   key={category.id}
                   initial={{ opacity: 0, y: 30 }}
@@ -74,14 +74,14 @@ export default function ArtworkClient({ content }: ArtworkClientProps) {
                       );
                     }, 2000);
                     // Store interval for cleanup
-                    category.interval = interval;
+                    (category as ArtworkIndexCategory & { interval?: ReturnType<typeof setInterval> }).interval = interval;
                   }}
                   onMouseLeave={() => {
                     setHoveredCategory(null);
                     setHoverImageIndex(0);
-                    // Clear interval
-                    if (category.interval) {
-                      clearInterval(category.interval);
+                    const withInterval = category as ArtworkIndexCategory & { interval?: ReturnType<typeof setInterval> };
+                    if (withInterval.interval) {
+                      clearInterval(withInterval.interval);
                     }
                   }}
                   onClick={() => {

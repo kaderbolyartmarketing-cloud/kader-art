@@ -52,7 +52,7 @@ const STATIC_PRINTS_HUB: SubcategoryHubCard[] = [
   },
 ]
 
-async function collectPublishedImageUrlsForCategory(
+export async function collectPublishedImageUrlsForCategory(
   supabase: Awaited<ReturnType<typeof createClient>>,
   categoryId: string,
   max: number
