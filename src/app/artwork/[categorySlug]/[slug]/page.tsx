@@ -1,4 +1,3 @@
-import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import ProductGallery from '@/components/product-gallery'
 import { StorefrontProductPage } from '@/app/artwork/_components/storefront-product-page'

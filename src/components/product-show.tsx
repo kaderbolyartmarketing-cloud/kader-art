@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
+import Link from 'next/link';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
 import Header from './header';
@@ -619,23 +620,23 @@ export default function ProductShow({
           {/* Breadcrumb */}
           <div className="animal-migrations-breadcrumb">
             <nav className="animal-migrations-breadcrumb-nav">
-              <a href="/artwork" className="animal-migrations-breadcrumb-link">{breadcrumbPath.artwork}</a>
+              <Link href="/artwork" className="animal-migrations-breadcrumb-link">{breadcrumbPath.artwork}</Link>
               <span className="animal-migrations-breadcrumb-separator">/</span>
-              <a
+              <Link
                 href={`/artwork/${breadcrumbPath.categorySlug ?? breadcrumbPath.category.toLowerCase().replace(/\s+/g, '-')}`}
                 className="animal-migrations-breadcrumb-link"
               >
                 {breadcrumbPath.category}
-              </a>
+              </Link>
               {breadcrumbPath.subcategory && (
                 <>
                   <span className="animal-migrations-breadcrumb-separator">/</span>
-                  <a
+                  <Link
                     href={`/artwork/${breadcrumbPath.categorySlug ?? breadcrumbPath.category.toLowerCase().replace(/\s+/g, '-')}/${breadcrumbPath.subcategorySlug ?? breadcrumbPath.subcategory.toLowerCase().replace(/\s+/g, '-')}`}
                     className="animal-migrations-breadcrumb-link"
                   >
                     {breadcrumbPath.subcategory}
-                  </a>
+                  </Link>
                 </>
               )}
               <span className="animal-migrations-breadcrumb-separator">/</span>

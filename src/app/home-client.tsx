@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { useState, useEffect } from 'react';
 import Carousel from '../components/carousel';
@@ -110,12 +111,12 @@ export default function HomeClient({ content, artworkItems }: HomeClientProps) {
               transition={{ duration: 1, delay: 1.1 }}
               className="mt-12"
             >
-              <a
+              <Link
                 href="/artwork"
                 className="welcome-overlay-button"
               >
                 Explore Artwork
-              </a>
+              </Link>
             </motion.div>
           </div>
         </div>

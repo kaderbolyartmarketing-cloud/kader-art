@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import type { GalleryProduct } from '@/lib/storefront/gallery-product';
@@ -45,9 +46,9 @@ export default function ProductGallery({
           {/* Breadcrumb */}
           <div className="animal-migrations-breadcrumb">
             <nav className="animal-migrations-breadcrumb-nav">
-              <a href="/artwork" className="animal-migrations-breadcrumb-link">{breadcrumbPath.artwork}</a>
+              <Link href="/artwork" className="animal-migrations-breadcrumb-link">{breadcrumbPath.artwork}</Link>
               <span className="animal-migrations-breadcrumb-separator">/</span>
-              <a href={`/artwork/${baseUrl.split('/')[2]}`} className="animal-migrations-breadcrumb-link">{breadcrumbPath.category}</a>
+              <Link href={`/artwork/${baseUrl.split('/')[2]}`} className="animal-migrations-breadcrumb-link">{breadcrumbPath.category}</Link>
               <span className="animal-migrations-breadcrumb-separator">/</span>
               <span className="animal-migrations-breadcrumb-current">{breadcrumbPath.current}</span>
             </nav>

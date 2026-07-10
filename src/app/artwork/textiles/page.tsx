@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import Header from '../../../components/header';
@@ -56,7 +57,7 @@ export default function TextilesPage() {
           {/* Breadcrumb */}
           <div className="prints-breadcrumb">
             <nav className="prints-breadcrumb-nav">
-              <a href="/artwork" className="prints-breadcrumb-link">Artwork</a>
+              <Link href="/artwork" className="prints-breadcrumb-link">Artwork</Link>
               <span className="prints-breadcrumb-separator">/</span>
               <span className="prints-breadcrumb-current">Textiles</span>
             </nav>
