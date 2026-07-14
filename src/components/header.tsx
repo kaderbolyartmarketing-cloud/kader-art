@@ -7,6 +7,7 @@ import { Menu, X, ShoppingBag, Instagram, Facebook } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useCart } from '../lib/contexts/CartContext';
 import ShoppingCart from './shopping-cart';
+import HeaderSearch from './header-search';
 
 const navigationItems = [
   // { name: 'Home', href: '/' },
@@ -64,54 +65,55 @@ export default function Header() {
             ))}
           </div>
 
-          {/* Desktop Social & Shop - Right */}
-          <div className="header-desktop-actions">
-            {/* Social Links */}
-            {socialLinks.map((social) => {
-              const Icon = social.icon;
-              return (
-                <Link
-                  key={social.name}
-                  href={social.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="header-social-link"
-                  aria-label={social.name}
-                >
-                  <Icon className="w-4 h-4" />
-                </Link>
-              );
-            })}
-            
-            {/* Shop Icon */}
-            <button
-              onClick={toggleCart}
-              className="header-shop-link"
-              aria-label="Shopping Cart"
-            >
-              <div className="relative">
-                <ShoppingBag className="w-5 h-5" />
-                {cart.itemCount > 0 && (
-                  <motion.span
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    className="cart-badge"
+          {/* Right actions: search + desktop social/cart + mobile menu */}
+          <div className="header-actions-right">
+            <HeaderSearch onNavigate={() => setIsMenuOpen(false)} />
+
+            <div className="header-desktop-actions">
+              {socialLinks.map((social) => {
+                const Icon = social.icon;
+                return (
+                  <Link
+                    key={social.name}
+                    href={social.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="header-social-link"
+                    aria-label={social.name}
                   >
-                    {cart.itemCount}
-                  </motion.span>
-                )}
-              </div>
+                    <Icon className="w-4 h-4" />
+                  </Link>
+                );
+              })}
+
+              <button
+                onClick={toggleCart}
+                className="header-shop-link"
+                aria-label="Shopping Cart"
+              >
+                <div className="relative">
+                  <ShoppingBag className="w-5 h-5" />
+                  {cart.itemCount > 0 && (
+                    <motion.span
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      className="cart-badge"
+                    >
+                      {cart.itemCount}
+                    </motion.span>
+                  )}
+                </div>
+              </button>
+            </div>
+
+            <button
+              onClick={toggleMenu}
+              className="header-mobile-button"
+              aria-label="Toggle menu"
+            >
+              {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
           </div>
-
-          {/* Mobile Menu Button */}
-          <button
-            onClick={toggleMenu}
-            className="header-mobile-button"
-            aria-label="Toggle menu"
-          >
-            {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-          </button>
         </div>
 
         {/* Mobile Navigation */}
