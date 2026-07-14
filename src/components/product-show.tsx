@@ -504,59 +504,54 @@ export default function ProductShow({
     };
   }, [sizeDims, isIndividualPreview, showPairMockup, mockupPanelImages.length]);
 
-  const getFrameStyle = (): { 
-    borderWidth: number; 
-    borderColor: string; 
-    backgroundColor: string;
-    borderTopWidth?: number;
-    borderBottomWidth?: number;
-    borderLeftWidth?: number;
-    borderRightWidth?: number;
+  const getFrameStyle = (): {
+    backgroundColor: string
+    frameShadow: string
   } => {
+    const depthShadow =
+      selectedPrintOption === 'canvas'
+        ? '0 8px 24px rgba(0,0,0,0.35)'
+        : '0 10px 30px rgba(0,0,0,0.35)'
+
     if (!selectedPrintOption) {
-      return { borderWidth: 0, borderColor: 'transparent', backgroundColor: 'transparent' };
+      return { backgroundColor: 'transparent', frameShadow: depthShadow }
     }
-    const isCanvas = selectedPrintOption === 'canvas';
-    
-    // Calculate frame thickness based on artwork size for better proportion
-    const baseFrameThickness = 6; // Base thickness in pixels
-    const sizeMultiplier = sizeDims ? Math.max(0.5, Math.min(1.5, sizeDims.widthInches / 20)) : 1;
-    const frameThickness = Math.round(baseFrameThickness * sizeMultiplier);
-    
+    const isCanvas = selectedPrintOption === 'canvas'
+
+    // Frame thickness based on artwork size for better proportion.
+    // Drawn with box-shadow *outside* the image so borders never clip the print.
+    const baseFrameThickness = 6
+    const sizeMultiplier = sizeDims ? Math.max(0.5, Math.min(1.5, sizeDims.widthInches / 20)) : 1
+    const frameThickness = Math.round(baseFrameThickness * sizeMultiplier)
+
     // Default mockup for Single + panel (no frame/size yet) uses Unframed styling.
     if (useUnframedDefaultPreview || selectedFrameType === 'noFrame' || !selectedFrameType) {
-      return { borderWidth: 0, borderColor: 'transparent', backgroundColor: 'transparent' };
+      return {
+        backgroundColor: 'transparent',
+        frameShadow: depthShadow,
+      }
     }
 
     if (selectedFrameType === 'fullFrame') {
-      // Keep full-frame border visually thin across sizes.
-      // Slightly scales by artwork width, but clamps to a narrow range.
-      const widthInches = sizeDims?.widthInches ?? 24;
-      const fullFrameThickness = Math.min(
-        3,
-        Math.max(2, Math.round(1.8 + widthInches / 80))
-      );
+      const widthInches = sizeDims?.widthInches ?? 24
+      const fullFrameThickness = Math.min(3, Math.max(2, Math.round(1.8 + widthInches / 80)))
       return {
-        borderWidth: fullFrameThickness,
-        borderColor: '#111827',
         backgroundColor: isCanvas ? '#fafafa' : '#ffffff',
-      };
+        frameShadow: `0 0 0 ${fullFrameThickness}px #111827, ${depthShadow}`,
+      }
     }
     if (selectedFrameType === 'scrollFrame') {
-      return { 
-        borderWidth: 0,
-        borderTopWidth: Math.round(frameThickness * 0.7), 
-        borderBottomWidth: Math.round(frameThickness * 0.7),
-        borderLeftWidth: 0,
-        borderRightWidth: 0,
-        borderColor: '#1f2937', 
-        backgroundColor: isCanvas ? '#fafafa' : '#ffffff' 
-      };
+      const rail = Math.round(frameThickness * 0.7)
+      return {
+        backgroundColor: isCanvas ? '#fafafa' : '#ffffff',
+        // Top + bottom rails only, outside the artwork bounds.
+        frameShadow: `0 -${rail}px 0 0 #1f2937, 0 ${rail}px 0 0 #1f2937, ${depthShadow}`,
+      }
     }
-    return { borderWidth: 0, borderColor: 'transparent', backgroundColor: 'transparent' };
-  };
+    return { backgroundColor: 'transparent', frameShadow: depthShadow }
+  }
 
-  const frameStyle = getFrameStyle();
+  const frameStyle = getFrameStyle()
   
   const handlePrintOptionSelect = (option: PrintMaterialKey) => {
     setSelectedPrintOption(option);
@@ -650,14 +645,21 @@ export default function ProductShow({
             <div className="product-show-gallery">
               {product.isPrint ? (
                 <div
-                  className="relative w-full overflow-hidden rounded-lg"
+                  className="relative w-full rounded-lg"
                   style={{
                     aspectRatio: '16 / 9',
-                    backgroundImage: `url('/images/prints-background.jpg')`,
-                    backgroundSize: 'cover',
-                    backgroundPosition: 'center',
                   }}
                 >
+                  {/* Background clipped for rounded corners; artwork sits above so frames aren't cut */}
+                  <div
+                    className="absolute inset-0 overflow-hidden rounded-lg"
+                    style={{
+                      backgroundImage: `url('/images/prints-background.jpg')`,
+                      backgroundSize: 'cover',
+                      backgroundPosition: 'center',
+                    }}
+                    aria-hidden
+                  />
                   {/* Artwork overlay with frame simulation */}
                   {/**
                    * Wall placement: sized prints use catalog width×height so ratios differ
@@ -676,7 +678,7 @@ export default function ProductShow({
                         initial={{ opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.5, delay: index * 0.05 }}
-                        className="absolute shadow-xl"
+                        className="absolute shadow-xl z-[1]"
                         style={{
                           left: `${leftPct}%`,
                           top: `${mockupArtworkLayout.topPct}%`,
@@ -696,17 +698,7 @@ export default function ProductShow({
                                   width: `${mockupArtworkLayout.panelWidthPct}%`,
                                 }),
                           backgroundColor: frameStyle.backgroundColor,
-                          borderTopWidth: `${frameStyle.borderTopWidth ?? frameStyle.borderWidth}px`,
-                          borderBottomWidth: `${frameStyle.borderBottomWidth ?? frameStyle.borderWidth}px`,
-                          borderLeftWidth: `${frameStyle.borderLeftWidth ?? frameStyle.borderWidth}px`,
-                          borderRightWidth: `${frameStyle.borderRightWidth ?? frameStyle.borderWidth}px`,
-                          borderColor: frameStyle.borderColor,
-                          borderStyle: 'solid',
-                          boxShadow:
-                            selectedPrintOption === 'canvas'
-                              ? '0 8px 24px rgba(0,0,0,0.35)'
-                              : '0 10px 30px rgba(0,0,0,0.35)',
-                          overflow: 'hidden',
+                          boxShadow: frameStyle.frameShadow,
                         }}
                       >
                         <Image
@@ -714,19 +706,18 @@ export default function ProductShow({
                           alt={panel.label}
                           width={400}
                           height={300}
+                          className="block max-w-none"
                           style={
                             mockupArtworkLayout.mode === 'sized' ||
                             mockupArtworkLayout.mode === 'preview-tall' ||
                             mockupArtworkLayout.mode === 'preview-set'
                               ? {
-                                  display: 'block',
                                   width: '100%',
                                   height: '100%',
                                   objectFit: 'cover',
                                   objectPosition: 'center',
                                 }
                               : {
-                                  display: 'block',
                                   width: '100%',
                                   height: 'auto',
                                 }
