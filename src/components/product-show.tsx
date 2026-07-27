@@ -514,7 +514,7 @@ export default function ProductShow({
     };
   }, [mockupSizeDims, isIndividualPreview, showPairMockup, mockupPanelImages.length]);
 
-  /** Accurate print-size preview: contain + mat. Default wall preview: cover, no letterboxing. */
+  /** Sized preview: fill print height (mat on sides or crop sides). Default: cover. */
   const useSizedContainMat = mockupArtworkLayout.mode === 'sized';
 
   const getFrameStyle = (): {
@@ -719,8 +719,10 @@ export default function ProductShow({
                       >
                         {/**
                          * Default / on-load: cover fills the panel (no mat bars).
-                         * After a size is selected: contain + mat so the full image
-                         * shows inside the true print aspect (24x48, 24x68, etc.).
+                         * After a size is selected: always fill print *height*.
+                         * - Art narrower than print → mat on the sides
+                         * - Art wider than print → crop left/right (no top/bottom mats)
+                         * Keeps 24x48 / 24x68 looking consistent across products.
                          */}
                         {useSizedContainMat ? (
                           <div
@@ -739,11 +741,11 @@ export default function ProductShow({
                               alt={panel.label}
                               width={400}
                               height={300}
-                              className="block"
+                              className="block max-w-none"
                               style={{
-                                width: '100%',
                                 height: '100%',
-                                objectFit: 'contain',
+                                width: 'auto',
+                                maxHeight: '100%',
                                 objectPosition: 'center',
                               }}
                             />
