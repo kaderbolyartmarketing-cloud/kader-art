@@ -342,6 +342,8 @@ export default function ProductShow({
   const MOCKUP_MAX_WIDTH_PCT = 40;
   const MOCKUP_MAX_HEIGHT_PCT = MOCKUP_WALL_BOTTOM_PCT - MOCKUP_WALL_TOP_PCT;
   const MOCKUP_PANEL_GAP_PCT = 1.2;
+  /** Soft mat behind artwork when photo aspect ≠ print size (contain letterboxing). */
+  const MOCKUP_MAT_COLOR = '#f7f4ef';
 
   const resolveSizedMockupLayout = (
     dims: { widthInches: number; heightInches: number },
@@ -508,6 +510,7 @@ export default function ProductShow({
     backgroundColor: string
     frameShadow: string
   } => {
+    const matColor = MOCKUP_MAT_COLOR
     const depthShadow =
       selectedPrintOption === 'canvas'
         ? '0 8px 24px rgba(0,0,0,0.35)'
@@ -516,7 +519,6 @@ export default function ProductShow({
     if (!selectedPrintOption) {
       return { backgroundColor: 'transparent', frameShadow: depthShadow }
     }
-    const isCanvas = selectedPrintOption === 'canvas'
 
     // Frame thickness based on artwork size for better proportion.
     // Drawn with box-shadow *outside* the image so borders never clip the print.
@@ -536,14 +538,14 @@ export default function ProductShow({
       const widthInches = sizeDims?.widthInches ?? 24
       const fullFrameThickness = Math.min(3, Math.max(2, Math.round(1.8 + widthInches / 80)))
       return {
-        backgroundColor: isCanvas ? '#fafafa' : '#ffffff',
+        backgroundColor: matColor,
         frameShadow: `0 0 0 ${fullFrameThickness}px #111827, ${depthShadow}`,
       }
     }
     if (selectedFrameType === 'scrollFrame') {
       const rail = Math.round(frameThickness * 0.7)
       return {
-        backgroundColor: isCanvas ? '#fafafa' : '#ffffff',
+        backgroundColor: matColor,
         // Top + bottom rails only, outside the artwork bounds.
         frameShadow: `0 -${rail}px 0 0 #1f2937, 0 ${rail}px 0 0 #1f2937, ${depthShadow}`,
       }
@@ -697,69 +699,54 @@ export default function ProductShow({
                               : {
                                   width: `${mockupArtworkLayout.panelWidthPct}%`,
                                 }),
-                          backgroundColor: frameStyle.backgroundColor || '#ffffff',
+                          backgroundColor: frameStyle.backgroundColor || MOCKUP_MAT_COLOR,
                           boxShadow: frameStyle.frameShadow,
                         }}
                       >
                         {/**
-                         * Pair sets: fill each panel edge-to-edge (cover) — no side bars.
-                         * Single / individual: fit height and letterbox with white sides
-                         * when the photo aspect ratio doesn't match the print size.
+                         * Panel aspect = catalog print size. Artwork always uses contain
+                         * so nothing is cropped; mat letterboxing appears on the sides
+                         * or top/bottom when photo ratio ≠ print size (pairs and singles).
                          */}
-                        {showPairMockup && mockupPanelImages.length > 1 ? (
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            width: '100%',
+                            height:
+                              mockupArtworkLayout.mode === 'sized' ||
+                              mockupArtworkLayout.mode === 'preview-tall' ||
+                              mockupArtworkLayout.mode === 'preview-set'
+                                ? '100%'
+                                : 'auto',
+                            backgroundColor: MOCKUP_MAT_COLOR,
+                            overflow: 'hidden',
+                          }}
+                        >
                           <Image
                             src={panel.imageUrl}
                             alt={panel.label}
                             width={400}
                             height={300}
                             className="block"
-                            style={{
-                              width: '100%',
-                              height: '100%',
-                              objectFit: 'cover',
-                              objectPosition: 'center',
-                            }}
+                            style={
+                              mockupArtworkLayout.mode === 'sized' ||
+                              mockupArtworkLayout.mode === 'preview-tall' ||
+                              mockupArtworkLayout.mode === 'preview-set'
+                                ? {
+                                    width: '100%',
+                                    height: '100%',
+                                    objectFit: 'contain',
+                                    objectPosition: 'center',
+                                  }
+                                : {
+                                    width: '100%',
+                                    height: 'auto',
+                                  }
+                            }
                           />
-                        ) : (
-                          <div
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              width: '100%',
-                              height:
-                                mockupArtworkLayout.mode === 'sized' ||
-                                mockupArtworkLayout.mode === 'preview-tall'
-                                  ? '100%'
-                                  : 'auto',
-                              backgroundColor: '#ffffff',
-                              overflow: 'hidden',
-                            }}
-                          >
-                            <Image
-                              src={panel.imageUrl}
-                              alt={panel.label}
-                              width={400}
-                              height={300}
-                              className="block"
-                              style={
-                                mockupArtworkLayout.mode === 'sized' ||
-                                mockupArtworkLayout.mode === 'preview-tall'
-                                  ? {
-                                      height: '100%',
-                                      width: 'auto',
-                                      maxWidth: '100%',
-                                      objectFit: 'contain',
-                                      objectPosition: 'center',
-                                    }
-                                  : {
-                                      width: '100%',
-                                      height: 'auto',
-                                    }
-                              }
-                            />
-                          </div>
-                        )}
+                        </div>
                       </motion.div>
                     );
                   })}
