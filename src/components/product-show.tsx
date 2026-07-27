@@ -701,50 +701,65 @@ export default function ProductShow({
                           boxShadow: frameStyle.frameShadow,
                         }}
                       >
-                        {/*
-                          When photo aspect ≠ print size, fill the print height and
-                          leave white space on the sides (no cropping).
-                        */}
-                        <div
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            width: '100%',
-                            height:
-                              mockupArtworkLayout.mode === 'sized' ||
-                              mockupArtworkLayout.mode === 'preview-tall' ||
-                              mockupArtworkLayout.mode === 'preview-set'
-                                ? '100%'
-                                : 'auto',
-                            backgroundColor: '#ffffff',
-                            overflow: 'hidden',
-                          }}
-                        >
+                        {/**
+                         * Pair sets: fill each panel edge-to-edge (cover) — no side bars.
+                         * Single / individual: fit height and letterbox with white sides
+                         * when the photo aspect ratio doesn't match the print size.
+                         */}
+                        {showPairMockup && mockupPanelImages.length > 1 ? (
                           <Image
                             src={panel.imageUrl}
                             alt={panel.label}
                             width={400}
                             height={300}
                             className="block"
-                            style={
-                              mockupArtworkLayout.mode === 'sized' ||
-                              mockupArtworkLayout.mode === 'preview-tall' ||
-                              mockupArtworkLayout.mode === 'preview-set'
-                                ? {
-                                    height: '100%',
-                                    width: 'auto',
-                                    maxWidth: '100%',
-                                    objectFit: 'contain',
-                                    objectPosition: 'center',
-                                  }
-                                : {
-                                    width: '100%',
-                                    height: 'auto',
-                                  }
-                            }
+                            style={{
+                              width: '100%',
+                              height: '100%',
+                              objectFit: 'cover',
+                              objectPosition: 'center',
+                            }}
                           />
-                        </div>
+                        ) : (
+                          <div
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              width: '100%',
+                              height:
+                                mockupArtworkLayout.mode === 'sized' ||
+                                mockupArtworkLayout.mode === 'preview-tall'
+                                  ? '100%'
+                                  : 'auto',
+                              backgroundColor: '#ffffff',
+                              overflow: 'hidden',
+                            }}
+                          >
+                            <Image
+                              src={panel.imageUrl}
+                              alt={panel.label}
+                              width={400}
+                              height={300}
+                              className="block"
+                              style={
+                                mockupArtworkLayout.mode === 'sized' ||
+                                mockupArtworkLayout.mode === 'preview-tall'
+                                  ? {
+                                      height: '100%',
+                                      width: 'auto',
+                                      maxWidth: '100%',
+                                      objectFit: 'contain',
+                                      objectPosition: 'center',
+                                    }
+                                  : {
+                                      width: '100%',
+                                      height: 'auto',
+                                    }
+                              }
+                            />
+                          </div>
+                        )}
                       </motion.div>
                     );
                   })}
