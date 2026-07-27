@@ -18,8 +18,17 @@ import type { PrintSizeDefinition } from '@/lib/products/print-sizes'
 
 export { ARTWORK_CATEGORY_LABELS } from './load-product-labels'
 
-function stripHtml(html: string): string {
-  return html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+/** Strip tags but keep paragraph / line breaks for storefront description display. */
+function stripHtmlPreserveParagraphs(html: string): string {
+  return html
+    .replace(/\r\n/g, '\n')
+    .replace(/<\s*br\s*\/?>/gi, '\n')
+    .replace(/<\/\s*(p|div|h[1-6]|li|tr)\s*>/gi, '\n\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/[^\S\n]+/g, ' ')
+    .replace(/ *\n */g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
 }
 
 function formatPriceDetail(amountCents: number): string {
@@ -201,7 +210,7 @@ export async function loadProductForShow(
   const primary = variants[0]
   const amountCents = primary?.prices?.[0]?.amount_cents ?? 0
 
-  const description = stripHtml((row.description as string) || '')
+  const description = stripHtmlPreserveParagraphs((row.description as string) || '')
 
   const printOptions = row.is_print ? metadataToPrintOptions(row.metadata) : undefined
   const printPrices = row.is_print ? metadataToPrintPricePayload(row.metadata) : undefined

@@ -2256,6 +2256,11 @@ main {
   margin: 0;
   word-break: break-word;
   overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.product-show-description p + p {
+  margin-top: 1rem;
 }
 
 .product-show-purchase {

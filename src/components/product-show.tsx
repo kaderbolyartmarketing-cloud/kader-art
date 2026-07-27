@@ -697,32 +697,54 @@ export default function ProductShow({
                               : {
                                   width: `${mockupArtworkLayout.panelWidthPct}%`,
                                 }),
-                          backgroundColor: frameStyle.backgroundColor,
+                          backgroundColor: frameStyle.backgroundColor || '#ffffff',
                           boxShadow: frameStyle.frameShadow,
                         }}
                       >
-                        <Image
-                          src={panel.imageUrl}
-                          alt={panel.label}
-                          width={400}
-                          height={300}
-                          className="block max-w-none"
-                          style={
-                            mockupArtworkLayout.mode === 'sized' ||
-                            mockupArtworkLayout.mode === 'preview-tall' ||
-                            mockupArtworkLayout.mode === 'preview-set'
-                              ? {
-                                  width: '100%',
-                                  height: '100%',
-                                  objectFit: 'cover',
-                                  objectPosition: 'center',
-                                }
-                              : {
-                                  width: '100%',
-                                  height: 'auto',
-                                }
-                          }
-                        />
+                        {/*
+                          When photo aspect ≠ print size, fill the print height and
+                          leave white space on the sides (no cropping).
+                        */}
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            width: '100%',
+                            height:
+                              mockupArtworkLayout.mode === 'sized' ||
+                              mockupArtworkLayout.mode === 'preview-tall' ||
+                              mockupArtworkLayout.mode === 'preview-set'
+                                ? '100%'
+                                : 'auto',
+                            backgroundColor: '#ffffff',
+                            overflow: 'hidden',
+                          }}
+                        >
+                          <Image
+                            src={panel.imageUrl}
+                            alt={panel.label}
+                            width={400}
+                            height={300}
+                            className="block"
+                            style={
+                              mockupArtworkLayout.mode === 'sized' ||
+                              mockupArtworkLayout.mode === 'preview-tall' ||
+                              mockupArtworkLayout.mode === 'preview-set'
+                                ? {
+                                    height: '100%',
+                                    width: 'auto',
+                                    maxWidth: '100%',
+                                    objectFit: 'contain',
+                                    objectPosition: 'center',
+                                  }
+                                : {
+                                    width: '100%',
+                                    height: 'auto',
+                                  }
+                            }
+                          />
+                        </div>
                       </motion.div>
                     );
                   })}
@@ -947,7 +969,13 @@ export default function ProductShow({
               {/* Description */}
               <div className="product-show-description">
                 <h3 className="product-show-section-title">Description</h3>
-                <p>{product.description}</p>
+                {product.description
+                  .split(/\n\s*\n/)
+                  .map((para) => para.trim())
+                  .filter(Boolean)
+                  .map((para, index) => (
+                    <p key={index}>{para}</p>
+                  ))}
               </div>
 
               {/* Price and Purchase */}
