@@ -423,7 +423,15 @@ export default function ProductShow({
   ]);
 
   const effectiveSizeId = selectedSize ?? defaultPreviewSizeId;
+  /** Used for price / frame thickness — may fall back to a default catalog size. */
   const sizeDims = resolveSizeInches(effectiveSizeId ?? '', printSizeCatalog);
+  /**
+   * Mockup panel aspect only when the shopper picks a size. Default/on-load preview
+   * should fill edge-to-edge (no mat letterboxing).
+   */
+  const mockupSizeDims = selectedSize
+    ? resolveSizeInches(selectedSize, printSizeCatalog)
+    : null;
   const isIndividualPreview =
     bundleEnabled && selectedEdition === 'individual' && Boolean(selectedPanelId);
   // Show all panels side-by-side on load, for Pair, and for Single before a panel is picked.
@@ -459,8 +467,8 @@ export default function ProductShow({
   }, [showPairMockup, setPanelImages, allImages, currentImageIndex, product.name, product.mainImage]);
 
   const mockupArtworkLayout = useMemo(() => {
-    if (sizeDims) {
-      return resolveSizedMockupLayout(sizeDims, mockupPanelImages.length);
+    if (mockupSizeDims) {
+      return resolveSizedMockupLayout(mockupSizeDims, mockupPanelImages.length);
     }
 
     if (isIndividualPreview) {
@@ -504,7 +512,10 @@ export default function ProductShow({
       panelCount: 1,
       gapPct: MOCKUP_PANEL_GAP_PCT,
     };
-  }, [sizeDims, isIndividualPreview, showPairMockup, mockupPanelImages.length]);
+  }, [mockupSizeDims, isIndividualPreview, showPairMockup, mockupPanelImages.length]);
+
+  /** Accurate print-size preview: contain + mat. Default wall preview: cover, no letterboxing. */
+  const useSizedContainMat = mockupArtworkLayout.mode === 'sized';
 
   const getFrameStyle = (): {
     backgroundColor: string
@@ -699,31 +710,45 @@ export default function ProductShow({
                               : {
                                   width: `${mockupArtworkLayout.panelWidthPct}%`,
                                 }),
-                          backgroundColor: frameStyle.backgroundColor || MOCKUP_MAT_COLOR,
+                          backgroundColor: useSizedContainMat
+                            ? frameStyle.backgroundColor || MOCKUP_MAT_COLOR
+                            : frameStyle.backgroundColor || 'transparent',
                           boxShadow: frameStyle.frameShadow,
+                          overflow: useSizedContainMat ? undefined : 'hidden',
                         }}
                       >
                         {/**
-                         * Panel aspect = catalog print size. Artwork always uses contain
-                         * so nothing is cropped; mat letterboxing appears on the sides
-                         * or top/bottom when photo ratio ≠ print size (pairs and singles).
+                         * Default / on-load: cover fills the panel (no mat bars).
+                         * After a size is selected: contain + mat so the full image
+                         * shows inside the true print aspect (24x48, 24x68, etc.).
                          */}
-                        <div
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            width: '100%',
-                            height:
-                              mockupArtworkLayout.mode === 'sized' ||
-                              mockupArtworkLayout.mode === 'preview-tall' ||
-                              mockupArtworkLayout.mode === 'preview-set'
-                                ? '100%'
-                                : 'auto',
-                            backgroundColor: MOCKUP_MAT_COLOR,
-                            overflow: 'hidden',
-                          }}
-                        >
+                        {useSizedContainMat ? (
+                          <div
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              width: '100%',
+                              height: '100%',
+                              backgroundColor: MOCKUP_MAT_COLOR,
+                              overflow: 'hidden',
+                            }}
+                          >
+                            <Image
+                              src={panel.imageUrl}
+                              alt={panel.label}
+                              width={400}
+                              height={300}
+                              className="block"
+                              style={{
+                                width: '100%',
+                                height: '100%',
+                                objectFit: 'contain',
+                                objectPosition: 'center',
+                              }}
+                            />
+                          </div>
+                        ) : (
                           <Image
                             src={panel.imageUrl}
                             alt={panel.label}
@@ -731,13 +756,12 @@ export default function ProductShow({
                             height={300}
                             className="block"
                             style={
-                              mockupArtworkLayout.mode === 'sized' ||
                               mockupArtworkLayout.mode === 'preview-tall' ||
                               mockupArtworkLayout.mode === 'preview-set'
                                 ? {
                                     width: '100%',
                                     height: '100%',
-                                    objectFit: 'contain',
+                                    objectFit: 'cover',
                                     objectPosition: 'center',
                                   }
                                 : {
@@ -746,7 +770,7 @@ export default function ProductShow({
                                   }
                             }
                           />
-                        </div>
+                        )}
                       </motion.div>
                     );
                   })}
