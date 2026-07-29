@@ -21,9 +21,95 @@ export type PrintFrameOrder = {
   paper: PrintFrameKey[]
 }
 
+/** Admin-chosen size id used for the wall mockup per material + frame (not customer size). */
+export type PrintMockupDisplaySizes = {
+  canvas: Partial<Record<PrintFrameKey, string>>
+  paper: Partial<Record<PrintFrameKey, string>>
+}
+
 const MATERIALS: PrintMaterialKey[] = ['canvas', 'paper']
 const CANVAS_FRAMES: PrintFrameKey[] = ['fullFrame', 'scrollFrame', 'noFrame']
 const PAPER_FRAMES: PrintFrameKey[] = ['fullFrame', 'noFrame']
+
+export function emptyPrintMockupDisplaySizes(): PrintMockupDisplaySizes {
+  return { canvas: {}, paper: {} }
+}
+
+export function parsePrintMockupDisplaySizes(raw: unknown): PrintMockupDisplaySizes {
+  const empty = emptyPrintMockupDisplaySizes()
+  if (!raw || typeof raw !== 'object') return empty
+  const row = raw as Record<string, unknown>
+  const readMaterial = (mat: PrintMaterialKey): Partial<Record<PrintFrameKey, string>> => {
+    const block = row[mat]
+    if (!block || typeof block !== 'object') return {}
+    const src = block as Record<string, unknown>
+    const frames = mat === 'paper' ? PAPER_FRAMES : CANVAS_FRAMES
+    const out: Partial<Record<PrintFrameKey, string>> = {}
+    for (const frame of frames) {
+      const v = src[frame]
+      if (typeof v === 'string' && v.trim()) out[frame] = v.trim()
+    }
+    return out
+  }
+  return {
+    canvas: readMaterial('canvas'),
+    paper: readMaterial('paper'),
+  }
+}
+
+/** Keep mockup display ids that remain enabled on each frame slot. */
+export function sanitizePrintMockupDisplaySizes(
+  display: PrintMockupDisplaySizes | undefined | null,
+  printOptions: PrintOptionsShape
+): PrintMockupDisplaySizes {
+  const empty = emptyPrintMockupDisplaySizes()
+  if (!display) return empty
+  const sanitizeMaterial = (
+    mat: PrintMaterialKey
+  ): Partial<Record<PrintFrameKey, string>> => {
+    const frames = mat === 'paper' ? PAPER_FRAMES : CANVAS_FRAMES
+    const out: Partial<Record<PrintFrameKey, string>> = {}
+    for (const frame of frames) {
+      const id = display[mat]?.[frame]
+      if (!id) continue
+      const allowed = printOptions[mat][frame] ?? []
+      if (allowed.includes(id)) out[frame] = id
+    }
+    return out
+  }
+  return {
+    canvas: sanitizeMaterial('canvas'),
+    paper: sanitizeMaterial('paper'),
+  }
+}
+
+export function remapPrintMockupDisplaySizes(
+  display: PrintMockupDisplaySizes | undefined | null,
+  change: { from: string; to: string }
+): PrintMockupDisplaySizes {
+  const empty = emptyPrintMockupDisplaySizes()
+  if (!display || !change.from) return display ?? empty
+  const remapMaterial = (
+    mat: PrintMaterialKey
+  ): Partial<Record<PrintFrameKey, string>> => {
+    const frames = mat === 'paper' ? PAPER_FRAMES : CANVAS_FRAMES
+    const out: Partial<Record<PrintFrameKey, string>> = {}
+    for (const frame of frames) {
+      const id = display[mat]?.[frame]
+      if (!id) continue
+      if (id === change.from) {
+        if (change.to) out[frame] = change.to
+        continue
+      }
+      out[frame] = id
+    }
+    return out
+  }
+  return {
+    canvas: remapMaterial('canvas'),
+    paper: remapMaterial('paper'),
+  }
+}
 
 const FRAME_LABELS: Record<PrintFrameKey, string> = {
   fullFrame: 'Full Frame',

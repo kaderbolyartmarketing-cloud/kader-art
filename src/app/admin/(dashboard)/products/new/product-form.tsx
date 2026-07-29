@@ -26,8 +26,13 @@ import {
   materialHasAnyPrintSelection,
   parsePrintFrameOrder,
   sanitizePrintFrameOrder,
+  emptyPrintMockupDisplaySizes,
+  sanitizePrintMockupDisplaySizes,
+  remapPrintMockupDisplaySizes,
+  parsePrintMockupDisplaySizes,
   type PrintFrameKey,
   type PrintFrameOrder,
+  type PrintMockupDisplaySizes,
 } from '@/lib/products/print-options-availability'
 import {
   buildPrintBundlePayloadFromForm,
@@ -92,6 +97,8 @@ export interface ProductFormState {
   printPrices: PrintPriceFormMaps
   printBundle: PrintBundleFormState
   printFrameOrder: PrintFrameOrder
+  /** Wall mockup size per material + frame (legacy non-bundle prints). */
+  printMockupDisplaySizes: PrintMockupDisplaySizes
 }
 
 const initialState: ProductFormState = {
@@ -121,6 +128,7 @@ const initialState: ProductFormState = {
   printPrices: emptyPrintPriceFormMaps(),
   printBundle: emptyPrintBundleFormState(),
   printFrameOrder: { canvas: [], paper: [] },
+  printMockupDisplaySizes: emptyPrintMockupDisplaySizes(),
 }
 
 const LEGACY_FRAME_OPTIONS: FrameOption[] = [
@@ -192,6 +200,15 @@ export default function ProductForm({
       parsePrintFrameOrder(initialMetadata) ??
       initialForm?.printFrameOrder ??
       derivePrintFrameOrder(printOptions)
+    const mockupDisplaySizes = sanitizePrintMockupDisplaySizes(
+      initialForm?.printMockupDisplaySizes ??
+        parsePrintMockupDisplaySizes(
+          initialMetadata && typeof initialMetadata === 'object'
+            ? (initialMetadata as { printMockupDisplaySizes?: unknown }).printMockupDisplaySizes
+            : undefined
+        ),
+      printOptions
+    )
 
     return {
       ...initialState,
@@ -203,6 +220,7 @@ export default function ProductForm({
         emptyPrintPriceFormMaps(),
       printBundle,
       printFrameOrder: frameOrder,
+      printMockupDisplaySizes: mockupDisplaySizes,
     }
   })
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>(initialCategoryIds ?? [])
@@ -248,12 +266,14 @@ export default function ProductForm({
           ...edition,
           printOptions: editionRemapped.printOptions,
           printPrices: editionRemapped.printPrices,
+          mockupDisplaySizes: remapPrintMockupDisplaySizes(edition.mockupDisplaySizes, rename),
         }
       }
       return {
         ...prev,
         printOptions: remapped.printOptions,
         printPrices: remapped.printPrices,
+        printMockupDisplaySizes: remapPrintMockupDisplaySizes(prev.printMockupDisplaySizes, rename),
         printBundle: prev.printBundle.enabled
           ? {
               ...prev.printBundle,
@@ -385,6 +405,28 @@ export default function ProductForm({
               [canvasSlot.priceKey]: nextPriceMap,
             },
           },
+          printMockupDisplaySizes: (() => {
+            const frameKey = canvasSlot.optionsKey
+            const currentDisplay = prev.printMockupDisplaySizes.canvas[frameKey]
+            if (adding) {
+              if (!currentDisplay) {
+                return {
+                  ...prev.printMockupDisplaySizes,
+                  canvas: { ...prev.printMockupDisplaySizes.canvas, [frameKey]: size },
+                }
+              }
+              return prev.printMockupDisplaySizes
+            }
+            if (currentDisplay === size) {
+              const { [frameKey]: _removed, ...rest } = prev.printMockupDisplaySizes.canvas
+              const nextFrameDisplay = nextList[0]
+              return {
+                ...prev.printMockupDisplaySizes,
+                canvas: nextFrameDisplay ? { ...rest, [frameKey]: nextFrameDisplay } : rest,
+              }
+            }
+            return prev.printMockupDisplaySizes
+          })(),
         }
       }
 
@@ -417,6 +459,28 @@ export default function ProductForm({
             [paperSlot.priceKey]: nextPriceMap,
           },
         },
+        printMockupDisplaySizes: (() => {
+          const frameKey = paperSlot.optionsKey
+          const currentDisplay = prev.printMockupDisplaySizes.paper[frameKey]
+          if (adding) {
+            if (!currentDisplay) {
+              return {
+                ...prev.printMockupDisplaySizes,
+                paper: { ...prev.printMockupDisplaySizes.paper, [frameKey]: size },
+              }
+            }
+            return prev.printMockupDisplaySizes
+          }
+          if (currentDisplay === size) {
+            const { [frameKey]: _removed, ...rest } = prev.printMockupDisplaySizes.paper
+            const nextFrameDisplay = nextList[0]
+            return {
+              ...prev.printMockupDisplaySizes,
+              paper: nextFrameDisplay ? { ...rest, [frameKey]: nextFrameDisplay } : rest,
+            }
+          }
+          return prev.printMockupDisplaySizes
+        })(),
       }
     })
   }
@@ -565,6 +629,10 @@ export default function ProductForm({
           printFrameOrder:
             printOptionsPayload && !printBundlePayload?.enabled
               ? sanitizePrintFrameOrder(form.printFrameOrder, printOptionsPayload)
+              : undefined,
+          printMockupDisplaySizes:
+            printOptionsPayload && !printBundlePayload?.enabled
+              ? sanitizePrintMockupDisplaySizes(form.printMockupDisplaySizes, printOptionsPayload)
               : undefined,
           categoryIds: selectedCategoryIds,
         }),
@@ -1025,7 +1093,9 @@ export default function ProductForm({
                 <FieldError field="printOptions" />
                 <p className="form-help" style={{ marginBottom: 12 }}>
                   Set prices for each size you offer. Reorder frame types to control storefront display
-                  order. The storefront only shows materials and frame types you configure here.
+                  order. For each frame type, pick which size drives the wall mockup (customer size
+                  selection still changes price only). The storefront only shows materials and frame
+                  types you configure here.
                 </p>
 
                 <div className="admin-print-bundle-allowed-frames" style={{ marginBottom: 16 }}>
@@ -1132,6 +1202,58 @@ export default function ProductForm({
                             })
                             })()}
                           </div>
+                          {(() => {
+                            const enabledSizes = form.printOptions[material][slot.optionsKey]
+                            if (enabledSizes.length === 0) return null
+                            const frameKey = slot.optionsKey as PrintFrameKey
+                            const selectedDisplay =
+                              form.printMockupDisplaySizes[material][frameKey] ?? ''
+                            return (
+                              <div style={{ marginTop: 8 }}>
+                                <label
+                                  className="form-help"
+                                  style={{ display: 'block', marginBottom: 4 }}
+                                  htmlFor={`mockup-display-${material}-${slot.slot}`}
+                                >
+                                  Wall mockup display size
+                                </label>
+                                <select
+                                  id={`mockup-display-${material}-${slot.slot}`}
+                                  className="form-input"
+                                  value={selectedDisplay}
+                                  disabled={isSubmitting}
+                                  onChange={(e) => {
+                                    const nextId = e.target.value
+                                    setForm((prev) => {
+                                      const nextMaterial = { ...prev.printMockupDisplaySizes[material] }
+                                      if (!nextId) {
+                                        delete nextMaterial[frameKey]
+                                      } else {
+                                        nextMaterial[frameKey] = nextId
+                                      }
+                                      return {
+                                        ...prev,
+                                        printMockupDisplaySizes: {
+                                          ...prev.printMockupDisplaySizes,
+                                          [material]: nextMaterial,
+                                        },
+                                      }
+                                    })
+                                  }}
+                                >
+                                  <option value="">Largest enabled (default)</option>
+                                  {enabledSizes.map((sizeId) => {
+                                    const catalogSize = printSizeCatalog.find((s) => s.id === sizeId)
+                                    return (
+                                      <option key={sizeId} value={sizeId}>
+                                        {catalogSize ? formatPrintSizeLabel(catalogSize) : sizeId}
+                                      </option>
+                                    )
+                                  })}
+                                </select>
+                              </div>
+                            )
+                          })()}
                         </div>
                       ))}
                     </div>

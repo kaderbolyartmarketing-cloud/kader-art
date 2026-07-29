@@ -10,7 +10,7 @@ import {
   printPricePayloadToFormMaps,
 } from '@/lib/products/print-pricing'
 import { fetchPrintSizeCatalog } from '@/lib/supabase/print-size-catalog'
-import { parsePrintFrameOrder, derivePrintFrameOrder } from '@/lib/products/print-options-availability'
+import { parsePrintFrameOrder, derivePrintFrameOrder, parsePrintMockupDisplaySizes, sanitizePrintMockupDisplaySizes } from '@/lib/products/print-options-availability'
 import { printBundleFormFromMetadata } from '@/lib/products/print-bundle'
 
 export const dynamic = 'force-dynamic'
@@ -95,6 +95,8 @@ function buildInitialForm(product: ProductRow): ProductFormState {
   const priceRow = primaryVariant?.prices?.[0]
   const invRow = getVariantInventory(primaryVariant?.inventory)
 
+  const printOptions = metadataToPrintOptions(product.metadata)
+
   return {
     title: product.title || '',
     slug: product.slug || '',
@@ -105,7 +107,7 @@ function buildInitialForm(product: ProductRow): ProductFormState {
     medium: product.medium ?? '',
     year: product.year ?? '',
     isPrint: !!product.is_print,
-    printOptions: metadataToPrintOptions(product.metadata),
+    printOptions,
     sku: primaryVariant?.sku ?? '',
     option1: primaryVariant?.option1 ?? '',
     option2: primaryVariant?.option2 ?? '',
@@ -120,7 +122,15 @@ function buildInitialForm(product: ProductRow): ProductFormState {
     printBundle: printBundleFormFromMetadata(product.metadata),
     printFrameOrder:
       parsePrintFrameOrder(product.metadata) ??
-      derivePrintFrameOrder(metadataToPrintOptions(product.metadata)),
+      derivePrintFrameOrder(printOptions),
+    printMockupDisplaySizes: sanitizePrintMockupDisplaySizes(
+      parsePrintMockupDisplaySizes(
+        product.metadata && typeof product.metadata === 'object'
+          ? (product.metadata as { printMockupDisplaySizes?: unknown }).printMockupDisplaySizes
+          : undefined
+      ),
+      printOptions
+    ),
   }
 }
 

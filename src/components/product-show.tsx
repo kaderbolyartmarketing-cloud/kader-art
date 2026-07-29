@@ -20,7 +20,7 @@ import {
   materialHasSizesInEdition,
   printBundlePriceRangeCents,
   resolveBundleDisplayImage,
-  resolveDefaultPreviewSizeId,
+  resolveMockupDisplaySizeId,
   resolveEditionPrintOptions,
   sortPanels,
   type PrintBundleConfig,
@@ -33,6 +33,7 @@ import {
   type PrintFrameKey,
   type PrintFrameOrder,
   type PrintMaterialKey,
+  type PrintMockupDisplaySizes,
 } from '@/lib/products/print-options-availability';
 import {
   resolveSizeDisplay,
@@ -68,6 +69,8 @@ export interface Product {
   /** Pair / Individual bundle when `metadata.printBundle.enabled`. */
   printBundle?: PrintBundleConfig;
   printFrameOrder?: PrintFrameOrder;
+  /** Admin wall-mockup size per material + frame (legacy prints). */
+  printMockupDisplaySizes?: PrintMockupDisplaySizes;
   /** Primary variant cents from DB; avoids lossy rounding on `price` string. */
   variantPriceCents?: number;
   /** When loaded from Supabase catalog */
@@ -385,52 +388,58 @@ export default function ProductShow({
     };
   };
 
-  const defaultPreviewSizeId = useMemo(() => {
-    if (!product.isPrint) return null;
+  const mockupLayoutSizeId = useMemo(() => {
+    // Mockup aspect follows admin display size for the selected frame type only —
+    // shopper size selection drives price/cart, not the wall preview.
+    if (!product.isPrint || !selectedFrameType) return null;
     const material = selectedPrintOption ?? availableMaterials[0];
-    if (!material) return null;
+    if (!material || !activePrintOptions) return null;
 
     if (activeBundle) {
-      const edition = selectedEdition ?? (materialHasSizesInEdition(activeBundle, 'pair', material) ? 'pair' : 'individual');
+      const edition =
+        selectedEdition ??
+        (materialHasSizesInEdition(activeBundle, 'pair', material) ? 'pair' : 'individual');
       const config = activeBundle[edition];
-      return resolveDefaultPreviewSizeId({
+      return resolveMockupDisplaySizeId({
         printOptions: config.printOptions,
+        mockupDisplaySizes: config.mockupDisplaySizes,
         allowedFrames: config.allowedFrames,
         material,
+        frame: selectedFrameType,
         catalog: printSizeCatalog,
       });
     }
 
-    if (product.printOptions) {
-      const frames = product.printFrameOrder?.[material] ?? [];
-      return resolveDefaultPreviewSizeId({
-        printOptions: product.printOptions,
-        allowedFrames: frames.length > 0 ? frames : ['fullFrame', 'scrollFrame', 'noFrame'],
-        material,
-        catalog: printSizeCatalog,
-      });
-    }
-    return null;
+    const frames = product.printFrameOrder?.[material] ?? [];
+    return resolveMockupDisplaySizeId({
+      printOptions: activePrintOptions,
+      mockupDisplaySizes: product.printMockupDisplaySizes,
+      allowedFrames: frames.length > 0 ? frames : ['fullFrame', 'scrollFrame', 'noFrame'],
+      material,
+      frame: selectedFrameType,
+      catalog: printSizeCatalog,
+    });
   }, [
     product.isPrint,
-    product.printOptions,
+    product.printMockupDisplaySizes,
     product.printFrameOrder,
     selectedPrintOption,
+    selectedFrameType,
     availableMaterials,
+    activePrintOptions,
     activeBundle,
     selectedEdition,
     printSizeCatalog,
   ]);
 
-  const effectiveSizeId = selectedSize ?? defaultPreviewSizeId;
-  /** Used for price / frame thickness — may fall back to a default catalog size. */
-  const sizeDims = resolveSizeInches(effectiveSizeId ?? '', printSizeCatalog);
+  /** Frame thickness / mockup proportions — fixed per frame type display size. */
+  const sizeDims = resolveSizeInches(mockupLayoutSizeId ?? '', printSizeCatalog);
   /**
-   * Mockup panel aspect only when the shopper picks a size. Default/on-load preview
-   * should fill edge-to-edge (no mat letterboxing).
+   * Mockup panel aspect when a frame type is chosen (admin display size).
+   * Default/on-load (no frame) fills edge-to-edge without forcing a catalog aspect.
    */
-  const mockupSizeDims = selectedSize
-    ? resolveSizeInches(selectedSize, printSizeCatalog)
+  const mockupSizeDims = mockupLayoutSizeId
+    ? resolveSizeInches(mockupLayoutSizeId, printSizeCatalog)
     : null;
   const isIndividualPreview =
     bundleEnabled && selectedEdition === 'individual' && Boolean(selectedPanelId);
@@ -440,7 +449,7 @@ export default function ProductShow({
     Boolean(activeBundle) &&
     (selectedEdition !== 'individual' || !selectedPanelId);
   const useUnframedDefaultPreview =
-    (isIndividualPreview || showPairMockup) && !selectedFrameType && !selectedSize;
+    (isIndividualPreview || showPairMockup) && !selectedFrameType;
 
   const setPanelImages = useMemo(() => {
     if (!showPairMockup || !activeBundle) return [];

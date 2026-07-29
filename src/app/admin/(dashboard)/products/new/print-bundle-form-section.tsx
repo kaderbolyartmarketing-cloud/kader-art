@@ -22,7 +22,7 @@ import {
   type PrintBundlePanel,
   type PrintEditionKey,
 } from '@/lib/products/print-bundle'
-import type { PrintFrameKey } from '@/lib/products/print-pricing'
+import type { PrintFrameKey } from '@/lib/products/print-options-availability'
 import ReorderableFrameList, { type FrameOption } from '@/app/admin/(dashboard)/products/new/reorderable-frame-list'
 
 const ALL_FRAME_OPTIONS: FrameOption[] = [
@@ -201,6 +201,28 @@ export default function PrintBundleFormSection({
             [canvasSlot.priceKey]: nextPriceMap,
           },
         },
+        mockupDisplaySizes: (() => {
+          const frameKey = canvasSlot.optionsKey
+          const currentDisplay = state.mockupDisplaySizes.canvas[frameKey]
+          if (adding) {
+            if (!currentDisplay) {
+              return {
+                ...state.mockupDisplaySizes,
+                canvas: { ...state.mockupDisplaySizes.canvas, [frameKey]: sizeId },
+              }
+            }
+            return state.mockupDisplaySizes
+          }
+          if (currentDisplay === sizeId) {
+            const { [frameKey]: _removed, ...rest } = state.mockupDisplaySizes.canvas
+            const nextFrameDisplay = nextList[0]
+            return {
+              ...state.mockupDisplaySizes,
+              canvas: nextFrameDisplay ? { ...rest, [frameKey]: nextFrameDisplay } : rest,
+            }
+          }
+          return state.mockupDisplaySizes
+        })(),
       })
       return
     }
@@ -229,6 +251,28 @@ export default function PrintBundleFormSection({
           [paperSlot.priceKey]: nextPriceMap,
         },
       },
+      mockupDisplaySizes: (() => {
+        const frameKey = paperSlot.optionsKey
+        const currentDisplay = state.mockupDisplaySizes.paper[frameKey]
+        if (adding) {
+          if (!currentDisplay) {
+            return {
+              ...state.mockupDisplaySizes,
+              paper: { ...state.mockupDisplaySizes.paper, [frameKey]: sizeId },
+            }
+          }
+          return state.mockupDisplaySizes
+        }
+        if (currentDisplay === sizeId) {
+          const { [frameKey]: _removed, ...rest } = state.mockupDisplaySizes.paper
+          const nextFrameDisplay = nextList[0]
+          return {
+            ...state.mockupDisplaySizes,
+            paper: nextFrameDisplay ? { ...rest, [frameKey]: nextFrameDisplay } : rest,
+          }
+        }
+        return state.mockupDisplaySizes
+      })(),
     })
   }
 
@@ -279,8 +323,8 @@ export default function PrintBundleFormSection({
       <div className="admin-print-bundle-edition-panel">
         <p className="form-help" style={{ marginBottom: 12 }}>
           {edition === 'pair'
-            ? `Sizes and prices when customers buy the full set. Choose which frame types the ${editionLabel} edition can use.`
-            : `Shared sizes and prices for each panel when customers buy a single panel.`}
+            ? `Sizes and prices when customers buy the full set. Choose which frame types the ${editionLabel} edition can use. For each frame, pick which size drives the wall mockup (customer size still sets price).`
+            : `Shared sizes and prices for each panel when customers buy a single panel. For each frame, pick which size drives the wall mockup.`}
         </p>
 
         <div className="admin-print-bundle-allowed-frames">
@@ -375,6 +419,54 @@ export default function PrintBundleFormSection({
                         })
                       })()}
                     </div>
+                    {(() => {
+                      const enabledSizes = state.printOptions[material][slot.optionsKey]
+                      if (enabledSizes.length === 0) return null
+                      const frameKey = slot.optionsKey as PrintFrameKey
+                      const selectedDisplay = state.mockupDisplaySizes[material][frameKey] ?? ''
+                      return (
+                        <div style={{ marginTop: 8 }}>
+                          <label
+                            className="form-help"
+                            style={{ display: 'block', marginBottom: 4 }}
+                            htmlFor={`bundle-mockup-${edition}-${material}-${slot.slot}`}
+                          >
+                            Wall mockup display size
+                          </label>
+                          <select
+                            id={`bundle-mockup-${edition}-${material}-${slot.slot}`}
+                            className="form-input"
+                            value={selectedDisplay}
+                            disabled={disabled}
+                            onChange={(e) => {
+                              const nextId = e.target.value
+                              const nextMaterial = { ...state.mockupDisplaySizes[material] }
+                              if (!nextId) {
+                                delete nextMaterial[frameKey]
+                              } else {
+                                nextMaterial[frameKey] = nextId
+                              }
+                              updateEdition(edition, {
+                                mockupDisplaySizes: {
+                                  ...state.mockupDisplaySizes,
+                                  [material]: nextMaterial,
+                                },
+                              })
+                            }}
+                          >
+                            <option value="">Largest enabled (default)</option>
+                            {enabledSizes.map((sizeId) => {
+                              const catalogSize = printSizeCatalog.find((s) => s.id === sizeId)
+                              return (
+                                <option key={sizeId} value={sizeId}>
+                                  {catalogSize ? formatPrintSizeLabel(catalogSize) : sizeId}
+                                </option>
+                              )
+                            })}
+                          </select>
+                        </div>
+                      )
+                    })()}
                   </div>
                 ))}
               {state.allowedFrames.length === 0 ? (

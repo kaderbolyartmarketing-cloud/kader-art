@@ -12,12 +12,14 @@ import {
   printBundlePriceRangeCents,
   resolveBundleDisplayImage,
   resolveDefaultPreviewSizeId,
+  resolveMockupDisplaySizeId,
   resolveEditionPrintOptions,
   resolveEditionPrintPrices,
   validatePrintBundleForm,
   type PrintBundleConfig,
   type PrintBundleFormState,
 } from './print-bundle'
+import { emptyPrintMockupDisplaySizes } from './print-options-availability'
 import type { PrintPricePayload } from './print-pricing'
 import { emptyPrintPricePayload } from './print-pricing'
 
@@ -137,6 +139,7 @@ describe('print-bundle', () => {
           canvas: { fullFrame: { 'size-large': '120.00' }, scrollFrame: {}, unframe: {} },
           paper: { fullFrame: {}, unframe: {} },
         },
+        mockupDisplaySizes: emptyPrintMockupDisplaySizes(),
       },
       individual: {
         allowedFrames: ['fullFrame'],
@@ -145,6 +148,7 @@ describe('print-bundle', () => {
           canvas: { fullFrame: { 'size-medium': '80.00' }, scrollFrame: {}, unframe: {} },
           paper: { fullFrame: {}, unframe: {} },
         },
+        mockupDisplaySizes: emptyPrintMockupDisplaySizes(),
       },
     }
     form.panels[0].imageUrl = 'https://cdn.example.com/panel-1.jpg'
@@ -252,6 +256,7 @@ describe('print-bundle', () => {
           canvas: { fullFrame: { a: '1403.00' }, scrollFrame: {}, unframe: {} },
           paper: { fullFrame: {}, unframe: {} },
         },
+        mockupDisplaySizes: emptyPrintMockupDisplaySizes(),
       },
       individual: {
         allowedFrames: ['scrollFrame', 'noFrame'],
@@ -271,6 +276,7 @@ describe('print-bundle', () => {
           },
           paper: { fullFrame: {}, unframe: {} },
         },
+        mockupDisplaySizes: emptyPrintMockupDisplaySizes(),
       },
     }
     const legacy = bundleFormToLegacyPrintForm(form)
@@ -328,6 +334,85 @@ describe('print-bundle', () => {
         },
         allowedFrames: ['fullFrame', 'noFrame'],
         material: 'canvas',
+        catalog,
+      })
+    ).toBe('size-xl')
+  })
+
+  it('resolveMockupDisplaySizeId uses admin pick for the active frame', () => {
+    const catalog = [
+      {
+        id: 'size-small',
+        width: 12,
+        height: 16,
+        unit: 'in' as const,
+        sortOrder: 0,
+        applyTo: {
+          canvas: { fullFrame: true, scrollFrame: true, unframe: true },
+          paper: { fullFrame: true, unframe: true },
+        },
+      },
+      {
+        id: 'size-xl',
+        width: 40,
+        height: 60,
+        unit: 'in' as const,
+        sortOrder: 1,
+        applyTo: {
+          canvas: { fullFrame: true, scrollFrame: true, unframe: true },
+          paper: { fullFrame: true, unframe: true },
+        },
+      },
+    ]
+
+    const printOptions = {
+      canvas: {
+        fullFrame: ['size-small', 'size-xl'],
+        scrollFrame: [],
+        noFrame: ['size-xl'],
+      },
+      paper: { fullFrame: [], scrollFrame: [], noFrame: [] },
+    }
+
+    expect(
+      resolveMockupDisplaySizeId({
+        printOptions,
+        mockupDisplaySizes: {
+          canvas: { fullFrame: 'size-small' },
+          paper: {},
+        },
+        allowedFrames: ['fullFrame', 'noFrame'],
+        material: 'canvas',
+        frame: 'fullFrame',
+        catalog,
+      })
+    ).toBe('size-small')
+
+    expect(
+      resolveMockupDisplaySizeId({
+        printOptions,
+        mockupDisplaySizes: {
+          canvas: { fullFrame: 'size-small' },
+          paper: {},
+        },
+        allowedFrames: ['fullFrame', 'noFrame'],
+        material: 'canvas',
+        frame: 'fullFrame',
+        catalog,
+      })
+    ).not.toBe('size-xl')
+
+    // Invalid admin pick falls back to largest enabled for that frame
+    expect(
+      resolveMockupDisplaySizeId({
+        printOptions,
+        mockupDisplaySizes: {
+          canvas: { fullFrame: 'missing' },
+          paper: {},
+        },
+        allowedFrames: ['fullFrame'],
+        material: 'canvas',
+        frame: 'fullFrame',
         catalog,
       })
     ).toBe('size-xl')

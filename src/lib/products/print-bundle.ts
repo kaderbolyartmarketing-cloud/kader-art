@@ -3,7 +3,17 @@
  * Stored in `products.metadata.printBundle`.
  */
 
-import type { PrintOptionsShape, PrintMaterialKey, PrintFrameKey } from '@/lib/products/print-options-availability'
+import type {
+  PrintOptionsShape,
+  PrintMaterialKey,
+  PrintFrameKey,
+  PrintMockupDisplaySizes,
+} from '@/lib/products/print-options-availability'
+import {
+  emptyPrintMockupDisplaySizes,
+  parsePrintMockupDisplaySizes,
+  sanitizePrintMockupDisplaySizes,
+} from '@/lib/products/print-options-availability'
 import {
   buildPrintPricePayloadFromForm,
   emptyPrintPricePayload,
@@ -39,6 +49,8 @@ export type PrintBundleEditionConfig = {
   allowedFrames: PrintFrameKey[]
   printOptions: PrintOptionsShape
   printPrices: PrintPricePayload
+  /** Wall mockup size per material + frame; shopper size selection does not change the mockup. */
+  mockupDisplaySizes?: PrintMockupDisplaySizes
 }
 
 export type PrintBundleConfig = {
@@ -54,6 +66,7 @@ export type PrintBundleEditionFormState = {
   allowedFrames: PrintFrameKey[]
   printOptions: PrintOptionsShape
   printPrices: PrintPriceFormMaps
+  mockupDisplaySizes: PrintMockupDisplaySizes
 }
 
 export type PrintBundleFormState = {
@@ -84,6 +97,7 @@ export function emptyPrintBundleEditionFormState(): PrintBundleEditionFormState 
     allowedFrames: [],
     printOptions: emptyPrintOptionsShape(),
     printPrices: emptyPrintPriceFormMaps(),
+    mockupDisplaySizes: emptyPrintMockupDisplaySizes(),
   }
 }
 
@@ -163,16 +177,22 @@ function parseEditionConfig(raw: unknown): PrintBundleEditionConfig {
     allowedFrames: [],
     printOptions: emptyPrintOptionsShape(),
     printPrices: emptyPrintPricePayload(),
+    mockupDisplaySizes: emptyPrintMockupDisplaySizes(),
   }
   if (!raw || typeof raw !== 'object') return empty
   const row = raw as Record<string, unknown>
   const printOptions = parsePrintOptionsFromMetadata(row.printOptions)
   const printPrices =
     metadataToPrintPricePayload({ printPrices: row.printPrices }) ?? emptyPrintPricePayload()
+  const mockupDisplaySizes = sanitizePrintMockupDisplaySizes(
+    parsePrintMockupDisplaySizes(row.mockupDisplaySizes),
+    printOptions
+  )
   return {
     allowedFrames: sanitizeAllowedFrames(row.allowedFrames),
     printOptions,
     printPrices,
+    mockupDisplaySizes,
   }
 }
 
@@ -277,6 +297,10 @@ export function printBundleEditionFormFromConfig(
       },
     },
     printPrices: printPricePayloadToFormMaps(config.printPrices),
+    mockupDisplaySizes: sanitizePrintMockupDisplaySizes(
+      config.mockupDisplaySizes ?? emptyPrintMockupDisplaySizes(),
+      config.printOptions
+    ),
   }
 }
 
@@ -484,10 +508,15 @@ export function buildPrintBundleEditionPayloadFromForm(
       noFrame: edition.printOptions.paper.noFrame,
     },
   }
+  const mockupDisplaySizes = sanitizePrintMockupDisplaySizes(
+    edition.mockupDisplaySizes,
+    printOptions
+  )
   return {
     allowedFrames: [...edition.allowedFrames],
     printOptions,
     printPrices: buildPrintPricePayloadFromForm(printOptions, edition.printPrices),
+    mockupDisplaySizes,
   }
 }
 
@@ -668,6 +697,26 @@ export function buildBundleCartItemId(args: {
   return `${args.productId}-${args.edition}${panelPart}-${args.material}-${args.frame}-${args.sizeKey}`
 }
 
+function pickLargestSizeId(
+  sizes: string[],
+  catalog: PrintSizeDefinition[]
+): string | null {
+  if (!sizes.length) return null
+  let best: string | null = null
+  let bestArea = -1
+  for (const sizeId of sizes) {
+    const dims = resolveSizeInches(sizeId, catalog)
+    const area = dims ? dims.widthInches * dims.heightInches : 0
+    if (area > bestArea) {
+      bestArea = area
+      best = sizeId
+    } else if (best == null) {
+      best = sizeId
+    }
+  }
+  return best
+}
+
 /** Prefer largest Unframed size for mockup default; fall back across other frames. */
 export function resolveDefaultPreviewSizeId(args: {
   printOptions: PrintOptionsShape
@@ -676,23 +725,6 @@ export function resolveDefaultPreviewSizeId(args: {
   catalog?: PrintSizeDefinition[]
 }): string | null {
   const catalog = args.catalog ?? []
-
-  const pickLargest = (sizes: string[]): string | null => {
-    if (!sizes.length) return null
-    let best: string | null = null
-    let bestArea = -1
-    for (const sizeId of sizes) {
-      const dims = resolveSizeInches(sizeId, catalog)
-      const area = dims ? dims.widthInches * dims.heightInches : 0
-      if (area > bestArea) {
-        bestArea = area
-        best = sizeId
-      } else if (best == null) {
-        best = sizeId
-      }
-    }
-    return best
-  }
 
   const framePriority: PrintFrameKey[] = [
     'noFrame',
@@ -705,10 +737,45 @@ export function resolveDefaultPreviewSizeId(args: {
     seen.add(frame)
     if (!frameValidForMaterial(frame, args.material)) continue
     const sizes = args.printOptions[args.material][frame]
-    const picked = pickLargest(sizes ?? [])
+    const picked = pickLargestSizeId(sizes ?? [], catalog)
     if (picked) return picked
   }
   return null
+}
+
+/**
+ * Size id that drives wall mockup aspect / frame proportions.
+ * Uses the admin display size for the active frame; never the shopper's cart size.
+ */
+export function resolveMockupDisplaySizeId(args: {
+  printOptions: PrintOptionsShape
+  mockupDisplaySizes?: PrintMockupDisplaySizes | null
+  material: PrintMaterialKey
+  frame: PrintFrameKey | null | undefined
+  allowedFrames: PrintFrameKey[]
+  catalog?: PrintSizeDefinition[]
+}): string | null {
+  const catalog = args.catalog ?? []
+  if (args.frame) {
+    if (!frameValidForMaterial(args.frame, args.material)) return null
+    const sizes = args.printOptions[args.material][args.frame] ?? []
+    const configured = args.mockupDisplaySizes?.[args.material]?.[args.frame]
+    if (configured && sizes.includes(configured)) return configured
+    return pickLargestSizeId(sizes, catalog)
+  }
+
+  const noFrameSizes = args.printOptions[args.material].noFrame ?? []
+  const noFrameConfigured = args.mockupDisplaySizes?.[args.material]?.noFrame
+  if (noFrameConfigured && noFrameSizes.includes(noFrameConfigured)) {
+    return noFrameConfigured
+  }
+
+  return resolveDefaultPreviewSizeId({
+    printOptions: args.printOptions,
+    allowedFrames: args.allowedFrames,
+    material: args.material,
+    catalog,
+  })
 }
 
 export function buildProductPrintMetadata(args: {
@@ -717,16 +784,25 @@ export function buildProductPrintMetadata(args: {
   printOptions?: PrintOptionsShape
   printPrices?: PrintPricePayload
   printFrameOrder?: { canvas: PrintFrameKey[]; paper: PrintFrameKey[] }
+  mockupDisplaySizes?: PrintMockupDisplaySizes | null
 }): Record<string, unknown> | null {
   if (!args.isPrint) return null
   if (args.printBundle?.enabled) {
     return { printBundle: args.printBundle }
   }
   if (args.printOptions) {
+    const mockupDisplaySizes = sanitizePrintMockupDisplaySizes(
+      args.mockupDisplaySizes,
+      args.printOptions
+    )
+    const hasMockupPick =
+      Object.keys(mockupDisplaySizes.canvas).length > 0 ||
+      Object.keys(mockupDisplaySizes.paper).length > 0
     return {
       printOptions: args.printOptions,
       ...(args.printPrices ? { printPrices: args.printPrices } : {}),
       ...(args.printFrameOrder ? { printFrameOrder: args.printFrameOrder } : {}),
+      ...(hasMockupPick ? { printMockupDisplaySizes: mockupDisplaySizes } : {}),
     }
   }
   return null

@@ -44,10 +44,30 @@ const printPricesPayloadSchema = z.object({
 
 const printFrameKeySchema = z.enum(['fullFrame', 'scrollFrame', 'noFrame'])
 
+const printMockupDisplaySizesSchema = z
+  .object({
+    canvas: z
+      .object({
+        fullFrame: z.string().optional(),
+        scrollFrame: z.string().optional(),
+        noFrame: z.string().optional(),
+      })
+      .default({}),
+    paper: z
+      .object({
+        fullFrame: z.string().optional(),
+        scrollFrame: z.string().optional(),
+        noFrame: z.string().optional(),
+      })
+      .default({}),
+  })
+  .optional()
+
 const printBundleEditionSchema = z.object({
   allowedFrames: z.array(printFrameKeySchema).default([]),
   printOptions: printOptionsSchema,
   printPrices: printPricesPayloadSchema,
+  mockupDisplaySizes: printMockupDisplaySizesSchema,
 })
 
 const printBundlePanelSchema = z.object({
@@ -118,6 +138,7 @@ const createProductSchema = z.object({
   printPrices: printPricesPayloadSchema.optional(),
   printBundle: printBundlePayloadSchema,
   printFrameOrder: printFrameOrderSchema.optional(),
+  printMockupDisplaySizes: printMockupDisplaySizesSchema,
 })
 
 function toCents(amount: number) {
@@ -204,6 +225,7 @@ export async function POST(request: NextRequest) {
           printOptions: parsed.printOptions,
           printPrices: parsed.printPrices,
           printFrameOrder: parsed.printFrameOrder,
+          mockupDisplaySizes: parsed.printMockupDisplaySizes,
         }),
       })
       .select('id')
