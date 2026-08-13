@@ -293,6 +293,13 @@ export async function POST(request: NextRequest) {
               console.error('Error upserting marketing contact:', contactError);
             }
 
+            // Fetch open abandoned carts before marking recovered (need mailchimp_cart_id)
+            const { data: openAbandonments } = await supabase
+              .from('abandoned_checkouts')
+              .select('id, mailchimp_cart_id')
+              .eq('email', customerEmail)
+              .is('recovered_at', null);
+
             // Mark any abandoned checkouts with this email as recovered
             const { error: recoveryError } = await supabase.rpc('mark_abandoned_checkout_recovered', {
               p_email: customerEmail,
@@ -302,6 +309,101 @@ export async function POST(request: NextRequest) {
             if (recoveryError) {
               console.error('Error marking abandoned checkout as recovered:', recoveryError);
             }
+
+            // Mailchimp: delete carts, create order, apply Buyer/VIP tags (fire-and-forget)
+            void (async () => {
+              try {
+                const { isConfigured } = await import('../../../../lib/mailchimp/client');
+                if (!isConfigured()) return;
+
+                const { resolveAudienceId } = await import(
+                  '../../../../lib/mailchimp/resolve-audience'
+                );
+                const { ensureStore, ensureCustomer, ensureProduct, addOrder, deleteCart, sanitizeId } =
+                  await import('../../../../lib/mailchimp/ecommerce');
+                const { applyPurchaseTags } = await import('../../../../lib/mailchimp/tags');
+
+                const { audienceId, error: audienceError } = await resolveAudienceId(supabase);
+                if (!audienceId) {
+                  console.error('[Mailchimp] purchase sync audience:', audienceError);
+                  return;
+                }
+
+                const store = await ensureStore({ listId: audienceId });
+                if (!store.storeId) {
+                  console.error('[Mailchimp] purchase sync store:', store.error);
+                  return;
+                }
+
+                // Cancel abandoned cart emails
+                for (const row of openAbandonments || []) {
+                  const cartId = row.mailchimp_cart_id || sanitizeId(row.id);
+                  const del = await deleteCart(store.storeId, cartId);
+                  if (!del.success) {
+                    console.error('[Mailchimp] delete cart:', del.error);
+                  }
+                }
+
+                const customer = await ensureCustomer(store.storeId, {
+                  email: customerEmail,
+                  optInStatus: true,
+                });
+                if (!customer.customerId) {
+                  console.error('[Mailchimp] ensure customer:', customer.error);
+                  return;
+                }
+
+                const orderLines = [];
+                for (let i = 0; i < items.length; i++) {
+                  const item = items[i];
+                  const productId = sanitizeId(`order_${orderId}_item_${i}`);
+                  const variantId = productId;
+                  await ensureProduct(store.storeId, {
+                    productId,
+                    variantId,
+                    title: item.name || 'Artwork',
+                    price: item.price || 0,
+                    quantity: item.quantity || 1,
+                  });
+                  orderLines.push({
+                    id: sanitizeId(`oline_${orderId}_${i}`),
+                    product_id: productId,
+                    product_variant_id: variantId,
+                    quantity: item.quantity || 1,
+                    price: item.price || 0,
+                  });
+                }
+
+                const orderResult = await addOrder(store.storeId, {
+                  orderId: sanitizeId(orderId),
+                  customerId: customer.customerId,
+                  email: customerEmail,
+                  currencyCode: orderCurrency || 'USD',
+                  orderTotal: orderValue,
+                  lines: orderLines,
+                  processedAt: orderDate.toISOString(),
+                  financialStatus: 'paid',
+                  optInStatus: true,
+                });
+                if (orderResult.error) {
+                  console.error('[Mailchimp] add order:', orderResult.error);
+                }
+
+                const { data: contact } = await supabase
+                  .from('marketing_contacts')
+                  .select('total_spent')
+                  .eq('email', customerEmail.toLowerCase())
+                  .maybeSingle();
+
+                const totalSpent = Number(contact?.total_spent) || orderValue;
+                const tags = await applyPurchaseTags(audienceId, customerEmail, totalSpent);
+                if (!tags.success) {
+                  console.error('[Mailchimp] purchase tags:', tags.error);
+                }
+              } catch (err) {
+                console.error('[Mailchimp] purchase sync failed:', err);
+              }
+            })();
           }
 
           // Get admin users who should receive sales emails

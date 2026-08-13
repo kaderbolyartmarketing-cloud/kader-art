@@ -10,6 +10,10 @@ interface ConnectionState {
   connected: boolean
   audienceId: string | null
   audienceName: string | null
+  storeId: string | null
+  storeName: string | null
+  storeError: string | null
+  warning: string | null
   error: string | null
 }
 
@@ -28,6 +32,10 @@ export default function EmailMarketingPage() {
     connected: false,
     audienceId: null,
     audienceName: null,
+    storeId: null,
+    storeName: null,
+    storeError: null,
+    warning: null,
     error: null,
   })
 
@@ -44,12 +52,16 @@ export default function EmailMarketingPage() {
         const res = await fetch('/api/admin/mailchimp/connection')
         const data = await res.json()
 
-        if (!res.ok || data.error) {
+        if (!res.ok || (data.error && !data.connected)) {
           setConnection({
             loading: false,
             connected: false,
             audienceId: data.audienceId ?? null,
             audienceName: data.audienceName ?? null,
+            storeId: data.storeId ?? null,
+            storeName: data.storeName ?? null,
+            storeError: data.storeError ?? null,
+            warning: data.warning ?? null,
             error: data.error || 'Failed to load Mailchimp connection',
           })
           return
@@ -60,6 +72,10 @@ export default function EmailMarketingPage() {
           connected: !!data.connected,
           audienceId: data.audienceId ?? null,
           audienceName: data.audienceName ?? null,
+          storeId: data.storeId ?? null,
+          storeName: data.storeName ?? null,
+          storeError: data.storeError ?? null,
+          warning: data.warning ?? null,
           error: null,
         })
       } catch (err) {
@@ -68,6 +84,10 @@ export default function EmailMarketingPage() {
           connected: false,
           audienceId: null,
           audienceName: null,
+          storeId: null,
+          storeName: null,
+          storeError: null,
+          warning: null,
           error:
             err instanceof Error
               ? err.message
@@ -132,14 +152,13 @@ export default function EmailMarketingPage() {
         <div className="admin-dashboard-title-section">
           <h1 className="admin-dashboard-title">Email Marketing</h1>
           <p className="admin-dashboard-subtitle">
-            Connect Mailchimp and sync marketing contacts and abandoned checkouts
-            for powerful remarketing campaigns.
+            Mailchimp ecommerce store, abandoned cart carts, and audience tags
+            for Buyers, VIP Collectors, and Prospects.
           </p>
         </div>
       </div>
 
       <div className="admin-dashboard-grid">
-        {/* Connection status card */}
         <div className="admin-dashboard-card">
           <div className="admin-card-header">
             <h3 className="admin-card-title">Mailchimp Connection</h3>
@@ -172,10 +191,21 @@ export default function EmailMarketingPage() {
                     </span>
                   </p>
                 )}
-                {!connection.audienceName && connection.audienceId && (
+                {connection.storeId && (
                   <p className="text-sm text-gray-700">
-                    Audience ID:{' '}
-                    <span className="font-mono">{connection.audienceId}</span>
+                    Ecommerce store:{' '}
+                    <span className="font-medium">
+                      {connection.storeName || connection.storeId}
+                    </span>{' '}
+                    <span className="text-gray-500">({connection.storeId})</span>
+                  </p>
+                )}
+                {connection.warning && (
+                  <p className="text-sm text-amber-700">{connection.warning}</p>
+                )}
+                {connection.storeError && (
+                  <p className="text-sm text-red-600">
+                    Store: {connection.storeError}
                   </p>
                 )}
                 {connection.error && (
@@ -183,7 +213,7 @@ export default function EmailMarketingPage() {
                 )}
                 {!connection.connected && (
                   <div className="mt-3 text-sm text-gray-600 space-y-1">
-                    <p>To enable Mailchimp integration, set the following environment variables:</p>
+                    <p>Set these environment variables:</p>
                     <ul className="list-disc list-inside">
                       <li>
                         <code>MAILCHIMP_API_KEY</code>
@@ -193,14 +223,17 @@ export default function EmailMarketingPage() {
                         <code>us2</code>)
                       </li>
                       <li>
-                        <code>MAILCHIMP_AUDIENCE_ID</code> (optional if your account has only one audience)
+                        <code>MAILCHIMP_AUDIENCE_ID</code>
+                      </li>
+                      <li>
+                        <code>MAILCHIMP_STORE_ID</code> (optional, default{' '}
+                        <code>kader-boly-art</code>)
+                      </li>
+                      <li>
+                        <code>NEXT_PUBLIC_SITE_URL</code> (for checkout links in
+                        abandoned cart emails)
                       </li>
                     </ul>
-                    <p>
-                      Optionally, you can override the audience ID via the{' '}
-                      <code>mailchimp_audience_id</code> key in{' '}
-                      <code>site_settings</code>.
-                    </p>
                   </div>
                 )}
               </>
@@ -208,16 +241,17 @@ export default function EmailMarketingPage() {
           </div>
         </div>
 
-        {/* Sync card */}
         <div className="admin-dashboard-card">
           <div className="admin-card-header">
             <h3 className="admin-card-title">Sync to Mailchimp</h3>
           </div>
           <div className="space-y-4">
             <p className="text-sm text-gray-600">
-              Sync contacts from your store into Mailchimp for ongoing campaigns
-              and abandoned cart recovery. Only contacts with marketing consent
-              are included.
+              Marketing sync upserts contacts and applies tags (
+              <strong>Buyer</strong>, <strong>VIP Collectors</strong>,{' '}
+              <strong>Prospect</strong>). Abandoned sync pushes ecommerce{' '}
+              <strong>carts</strong> (with line items) so Mailchimp Abandoned Cart
+              journeys can include product data.
             </p>
             <div className="flex flex-wrap gap-2">
               <button
@@ -226,7 +260,7 @@ export default function EmailMarketingPage() {
                 disabled={isSyncDisabled}
                 onClick={() => handleSync('marketing_contacts')}
               >
-                {syncState.loading ? 'Syncing…' : 'Sync Marketing Contacts'}
+                {syncState.loading ? 'Syncing…' : 'Sync Contacts + Tags'}
               </button>
               <button
                 type="button"
@@ -234,7 +268,7 @@ export default function EmailMarketingPage() {
                 disabled={isSyncDisabled}
                 onClick={() => handleSync('abandoned_checkouts')}
               >
-                {syncState.loading ? 'Syncing…' : 'Sync Abandoned Checkouts'}
+                {syncState.loading ? 'Syncing…' : 'Sync Abandoned Carts'}
               </button>
               <button
                 type="button"
@@ -251,7 +285,7 @@ export default function EmailMarketingPage() {
             {syncState.lastResult && (
               <div className="text-sm text-gray-700">
                 <p className="font-medium">
-                  Synced {syncState.lastResult.synced} contacts to Mailchimp.
+                  Synced {syncState.lastResult.synced} records to Mailchimp.
                 </p>
                 {syncState.lastResult.errors.length > 0 && (
                   <details className="mt-2">
@@ -270,38 +304,65 @@ export default function EmailMarketingPage() {
           </div>
         </div>
 
-        {/* Abandonment remarketing info */}
+        <div className="admin-dashboard-card">
+          <div className="admin-card-header">
+            <h3 className="admin-card-title">Audience Segments (tags)</h3>
+          </div>
+          <div className="space-y-2 text-sm text-gray-600">
+            <p>
+              Create segments in Mailchimp from these tags (applied automatically):
+            </p>
+            <ul className="list-disc list-inside space-y-1">
+              <li>
+                <strong>Buyers</strong> — tag <code>Buyer</code> (any purchase)
+              </li>
+              <li>
+                <strong>VIP Collectors</strong> — tag{' '}
+                <code>VIP Collectors</code> ($1,000+ lifetime spend)
+              </li>
+              <li>
+                <strong>Prospects</strong> — tag <code>Prospect</code>{' '}
+                (newsletter signups). Optionally exclude contacts tagged{' '}
+                <code>Buyer</code>.
+              </li>
+            </ul>
+          </div>
+        </div>
+
         <div className="admin-dashboard-card">
           <div className="admin-card-header">
             <h3 className="admin-card-title">Abandonment Remarketing</h3>
           </div>
           <div className="space-y-3 text-sm text-gray-600">
             <p>
-              Abandoned checkouts with marketing consent are stored in your{' '}
-              <code>abandoned_checkouts</code> table. When you sync them to
-              Mailchimp, those emails become part of your audience so you can
-              trigger abandoned cart flows.
+              When a checkout is abandoned (with email), we create a Mailchimp
+              ecommerce cart with product lines and a checkout URL. When the
+              customer purchases, that cart is deleted so the abandoned-cart
+              email is canceled, and an order is recorded.
             </p>
             <p>
-              In Mailchimp, create an automation that starts when a contact is
-              added to this audience (or when a specific tag/segment is
-              updated), and design your reminder sequence there.
+              In Mailchimp, create a Customer Journey with the{' '}
+              <strong>Abandons cart</strong> shopping trigger and select this
+              connected store. See{' '}
+              <a
+                href="https://mailchimp.com/help/create-abandoned-cart-customer-journey/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-blue-600 hover:underline"
+              >
+                Mailchimp abandoned cart setup
+              </a>
+              .
             </p>
             <p>
-              You can monitor abandoned cart performance in{' '}
+              Monitor funnel stats in{' '}
               <Link
                 href="/admin/analytics/sales"
                 className="text-blue-600 hover:underline"
               >
-                Sales Analytics
-              </Link>{' '}
-              under the <span className="font-medium">Abandoned Cart</span> tab.
-            </p>
-            <p>
-              To export a CSV of high-value customers for other campaigns, use
-              the{' '}
-              <code>/api/admin/marketing-contacts/export</code> endpoint or
-              connect your BI tooling.
+                Sales Analytics → Abandoned Cart
+              </Link>
+              .
             </p>
           </div>
         </div>
@@ -309,4 +370,3 @@ export default function EmailMarketingPage() {
     </div>
   )
 }
-

@@ -1,7 +1,6 @@
 /**
  * Mailchimp Marketing API client (server-only).
  * Uses env: MAILCHIMP_API_KEY, MAILCHIMP_SERVER_PREFIX.
- * List/audience ID is passed per-call (from env MAILCHIMP_AUDIENCE_ID or site_settings).
  */
 
 import crypto from 'crypto';
@@ -17,11 +16,11 @@ function getConfig(): { apiKey: string; serverPrefix: string } | null {
   return { apiKey: apiKey.trim(), serverPrefix: serverPrefix.trim() };
 }
 
-function subscriberHash(email: string): string {
+export function subscriberHash(email: string): string {
   return crypto.createHash('md5').update(email.toLowerCase().trim()).digest('hex');
 }
 
-async function request<T>(
+export async function request<T>(
   method: string,
   path: string,
   body?: object

@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { trackFormConversion } from '../lib/analytics/client-conversions';
 
@@ -24,20 +25,47 @@ export default function Newsletter({
   onSubmit,
   className = ""
 }: NewsletterProps) {
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [message, setMessage] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const formData = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    const formData = new FormData(form);
     const firstName = formData.get('firstName') as string;
     const lastName = formData.get('lastName') as string;
     const email = formData.get('email') as string;
-    
-    trackFormConversion('newsletter_footer', { page_path: typeof window !== 'undefined' ? window.location.pathname : undefined });
+
+    trackFormConversion('newsletter_footer', {
+      page_path: typeof window !== 'undefined' ? window.location.pathname : undefined,
+    });
 
     if (onSubmit) {
       onSubmit({ firstName, lastName, email });
-    } else {
-      // Default behavior - log to console
-      console.log('Newsletter signup:', { firstName, lastName, email });
+      return;
+    }
+
+    setStatus('loading');
+    setMessage(null);
+
+    try {
+      const res = await fetch('/api/newsletter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ firstName, lastName, email }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setStatus('error');
+        setMessage(data.error || 'Something went wrong. Please try again.');
+        return;
+      }
+      setStatus('success');
+      setMessage('Thanks for subscribing!');
+      form.reset();
+    } catch {
+      setStatus('error');
+      setMessage('Something went wrong. Please try again.');
     }
   };
 
@@ -67,6 +95,7 @@ export default function Newsletter({
                 name="firstName"
                 placeholder={firstNamePlaceholder}
                 required
+                disabled={status === 'loading'}
                 className="newsletter-input"
               />
               <input
@@ -74,6 +103,7 @@ export default function Newsletter({
                 name="lastName"
                 placeholder={lastNamePlaceholder}
                 required
+                disabled={status === 'loading'}
                 className="newsletter-input"
               />
             </div>
@@ -83,15 +113,30 @@ export default function Newsletter({
                 name="email"
                 placeholder={emailPlaceholder}
                 required
+                disabled={status === 'loading'}
                 className="newsletter-input"
               />
             </div>
-            <button type="submit" className="newsletter-submit-button">
-              {buttonText}
+            <button
+              type="submit"
+              className="newsletter-submit-button"
+              disabled={status === 'loading'}
+            >
+              {status === 'loading' ? 'Subscribing…' : buttonText}
             </button>
+            {message && (
+              <p
+                className={`text-sm mt-2 ${
+                  status === 'error' ? 'text-red-600' : 'text-green-700'
+                }`}
+                role="status"
+              >
+                {message}
+              </p>
+            )}
           </form>
         </motion.div>
       </div>
     </section>
   );
-} 
+}

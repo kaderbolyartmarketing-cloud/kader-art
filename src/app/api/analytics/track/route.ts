@@ -408,23 +408,61 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      const { error: abandonedError } = await supabase
+      const cartValueNum = cart_value ? parseFloat(cart_value.toString()) : 0;
+
+      const { data: abandonedRow, error: abandonedError } = await supabase
         .from('abandoned_checkouts')
         .insert({
           email: checkoutEmail,
           customer_name: checkoutName,
           cart_items: cartItemsJson,
-          cart_value: cart_value ? parseFloat(cart_value.toString()) : 0,
+          cart_value: cartValueNum,
           delivery_details: checkoutDelivery,
           visitor_id: visitor.id,
           session_id: session.id,
           abandoned_at: abandonedAt.toISOString(),
           consent_marketing: hasMarketingConsent,
-        });
+        })
+        .select('id')
+        .single();
 
       if (abandonedError) {
         // Log but don't fail the request - abandoned checkout is secondary to event tracking
         console.error('Error inserting abandoned checkout:', abandonedError);
+      } else if (abandonedRow?.id) {
+        // Fire-and-forget: push cart to Mailchimp for abandoned cart automations
+        void (async () => {
+          try {
+            const { pushAbandonedCartToMailchimp } = await import(
+              '../../../../lib/mailchimp/abandoned-cart'
+            );
+            const { resolveAudienceId } = await import(
+              '../../../../lib/mailchimp/resolve-audience'
+            );
+            const { audienceId } = await resolveAudienceId(supabase);
+            const result = await pushAbandonedCartToMailchimp(
+              {
+                id: abandonedRow.id,
+                email: checkoutEmail,
+                cart_items: cartItemsJson,
+                cart_value: cartValueNum,
+                consent_marketing: hasMarketingConsent,
+                customer_name: checkoutName,
+              },
+              { audienceId }
+            );
+            if (result.cartId) {
+              await supabase
+                .from('abandoned_checkouts')
+                .update({ mailchimp_cart_id: result.cartId })
+                .eq('id', abandonedRow.id);
+            } else if (result.error) {
+              console.error('[Mailchimp] abandoned cart push:', result.error);
+            }
+          } catch (err) {
+            console.error('[Mailchimp] abandoned cart push failed:', err);
+          }
+        })();
       }
     }
 

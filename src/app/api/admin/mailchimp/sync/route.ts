@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '../../../../../lib/supabase/server';
 import { requireAdmin } from '../../../../../lib/auth/admin';
-import {
-  addOrUpdateMember,
-  getList,
-  isConfigured,
-  listAudiences,
-} from '../../../../../lib/mailchimp/client';
+import { isConfigured } from '../../../../../lib/mailchimp/client';
+import { resolveAudienceId } from '../../../../../lib/mailchimp/resolve-audience';
+import { reconcileContactTags } from '../../../../../lib/mailchimp/tags';
+import { pushAbandonedCartToMailchimp } from '../../../../../lib/mailchimp/abandoned-cart';
+import { ensureStore } from '../../../../../lib/mailchimp/ecommerce';
 
 type SyncType = 'marketing_contacts' | 'abandoned_checkouts' | 'both';
 
@@ -34,70 +33,27 @@ export async function POST(request: NextRequest) {
     const type: SyncType = body?.type || 'both';
 
     const supabase = await createClient();
-
-    const fromEnvAudienceId = process.env.MAILCHIMP_AUDIENCE_ID;
-    let audienceId = fromEnvAudienceId || '';
-
-    // Optional override from site_settings
-    const { data: settings } = await supabase
-      .from('site_settings')
-      .select('setting_key, setting_value')
-      .eq('setting_key', 'mailchimp_audience_id')
-      .maybeSingle();
-
-    if (settings?.setting_value) {
-      audienceId = settings.setting_value;
-    }
-
-    if (audienceId) {
-      const { list, error } = await getList(audienceId);
-      if (error || !list) {
-        audienceId = '';
-      }
-    }
-
-    if (!audienceId) {
-      const { audiences, error } = await listAudiences();
-      if (error) {
-        return NextResponse.json(
-          {
-            synced: 0,
-            errors: [error],
-          },
-          { status: 200 }
-        );
-      }
-      const lists = audiences || [];
-      if (lists.length === 1) {
-        audienceId = lists[0].id;
-      } else if (lists.length === 0) {
-        return NextResponse.json(
-          {
-            synced: 0,
-            errors: ['No Mailchimp audiences found. Create an audience/list in Mailchimp first.'],
-          },
-          { status: 200 }
-        );
-      } else {
-        return NextResponse.json(
-          {
-            synced: 0,
-            errors: [
-              'Multiple Mailchimp audiences found. Set MAILCHIMP_AUDIENCE_ID env or site_settings.mailchimp_audience_id.',
-            ],
-          },
-          { status: 200 }
-        );
-      }
-    }
+    const { audienceId, error: audienceError } = await resolveAudienceId(supabase);
 
     if (!audienceId) {
       return NextResponse.json(
         {
           synced: 0,
           errors: [
-            'Mailchimp audience ID is not configured. Set MAILCHIMP_AUDIENCE_ID env or site_settings.mailchimp_audience_id.',
+            audienceError ||
+              'Mailchimp audience ID is not configured. Set MAILCHIMP_AUDIENCE_ID env or site_settings.mailchimp_audience_id.',
           ],
+        },
+        { status: 200 }
+      );
+    }
+
+    const store = await ensureStore({ listId: audienceId });
+    if (store.error) {
+      return NextResponse.json(
+        {
+          synced: 0,
+          errors: [`Failed to ensure ecommerce store: ${store.error}`],
         },
         { status: 200 }
       );
@@ -109,7 +65,7 @@ export async function POST(request: NextRequest) {
     async function syncMarketingContacts() {
       const { data, error } = await supabase
         .from('marketing_contacts')
-        .select('email, consent_marketing, unsubscribed_at')
+        .select('email, source, total_spent, consent_marketing, unsubscribed_at')
         .eq('consent_marketing', true)
         .is('unsubscribed_at', null);
 
@@ -123,9 +79,9 @@ export async function POST(request: NextRequest) {
 
       for (const contact of data) {
         if (!contact.email) continue;
-        const result = await addOrUpdateMember(audienceId, {
-          email: contact.email,
-          status: 'subscribed',
+        const result = await reconcileContactTags(audienceId!, contact.email, {
+          source: contact.source,
+          totalSpent: Number(contact.total_spent) || 0,
         });
         if (result.success) {
           synced += 1;
@@ -138,7 +94,9 @@ export async function POST(request: NextRequest) {
     async function syncAbandonedCheckouts() {
       const { data, error } = await supabase
         .from('abandoned_checkouts')
-        .select('email, consent_marketing, recovered_at')
+        .select(
+          'id, email, cart_items, cart_value, consent_marketing, recovered_at, customer_name, mailchimp_cart_id'
+        )
         .is('recovered_at', null)
         .eq('consent_marketing', true);
 
@@ -153,24 +111,31 @@ export async function POST(request: NextRequest) {
 
       if (!data || data.length === 0) return;
 
-      // Deduplicate by email to avoid redundant API calls
-      const uniqueEmails = Array.from(
-        new Set(
-          data
-            .map((row) => row.email)
-            .filter((email): email is string => !!email)
-        )
-      );
+      // Prefer rows not yet pushed; still allow re-push of all open carts
+      for (const row of data) {
+        if (!row.email || !row.id) continue;
+        const result = await pushAbandonedCartToMailchimp(
+          {
+            id: row.id,
+            email: row.email,
+            cart_items: row.cart_items,
+            cart_value: Number(row.cart_value) || 0,
+            consent_marketing: row.consent_marketing,
+            customer_name: row.customer_name,
+          },
+          { audienceId }
+        );
 
-      for (const email of uniqueEmails) {
-        const result = await addOrUpdateMember(audienceId, {
-          email,
-          status: 'subscribed',
-        });
-        if (result.success) {
+        if (result.cartId) {
           synced += 1;
+          if (result.cartId !== row.mailchimp_cart_id) {
+            await supabase
+              .from('abandoned_checkouts')
+              .update({ mailchimp_cart_id: result.cartId })
+              .eq('id', row.id);
+          }
         } else if (result.error) {
-          errors.push(`Abandoned ${email}: ${result.error}`);
+          errors.push(`Abandoned ${row.email}: ${result.error}`);
         }
       }
     }
@@ -187,6 +152,8 @@ export async function POST(request: NextRequest) {
       {
         synced,
         errors,
+        storeId: store.storeId,
+        audienceId,
       },
       { status: 200 }
     );
@@ -203,4 +170,3 @@ export async function POST(request: NextRequest) {
     );
   }
 }
-
