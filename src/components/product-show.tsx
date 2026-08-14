@@ -389,8 +389,9 @@ export default function ProductShow({
   };
 
   const mockupLayoutSizeId = useMemo(() => {
-    // Mockup aspect follows admin display size for the selected frame type only —
-    // shopper size selection drives price/cart, not the wall preview.
+    // Mockup aspect follows admin display setting for the selected frame type —
+    // null = keep artwork image aspect; a size id = lock to that catalog ratio.
+    // Shopper size selection drives price/cart only.
     if (!product.isPrint || !selectedFrameType) return null;
     const material = selectedPrintOption ?? availableMaterials[0];
     if (!material || !activePrintOptions) return null;
@@ -435,8 +436,8 @@ export default function ProductShow({
   /** Frame thickness / mockup proportions — fixed per frame type display size. */
   const sizeDims = resolveSizeInches(mockupLayoutSizeId ?? '', printSizeCatalog);
   /**
-   * Mockup panel aspect when a frame type is chosen (admin display size).
-   * Default/on-load (no frame) fills edge-to-edge without forcing a catalog aspect.
+   * Mockup panel aspect when admin locked a catalog size for this frame.
+   * Otherwise (image aspect / no size) the panel follows the artwork image.
    */
   const mockupSizeDims = mockupLayoutSizeId
     ? resolveSizeInches(mockupLayoutSizeId, printSizeCatalog)

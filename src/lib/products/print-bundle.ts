@@ -13,6 +13,8 @@ import {
   emptyPrintMockupDisplaySizes,
   parsePrintMockupDisplaySizes,
   sanitizePrintMockupDisplaySizes,
+  MOCKUP_DISPLAY_IMAGE_ASPECT,
+  MOCKUP_DISPLAY_LARGEST,
 } from '@/lib/products/print-options-availability'
 import {
   buildPrintPricePayloadFromForm,
@@ -746,6 +748,8 @@ export function resolveDefaultPreviewSizeId(args: {
 /**
  * Size id that drives wall mockup aspect / frame proportions.
  * Uses the admin display size for the active frame; never the shopper's cart size.
+ * Returns null when the mockup should keep the artwork image’s natural aspect ratio
+ * (admin “no size” / image aspect, or unset — the default).
  */
 export function resolveMockupDisplaySizeId(args: {
   printOptions: PrintOptionsShape
@@ -756,26 +760,33 @@ export function resolveMockupDisplaySizeId(args: {
   catalog?: PrintSizeDefinition[]
 }): string | null {
   const catalog = args.catalog ?? []
+
+  const resolveForFrame = (frame: PrintFrameKey): string | null => {
+    if (!frameValidForMaterial(frame, args.material)) return null
+    const sizes = args.printOptions[args.material][frame] ?? []
+    const configured = args.mockupDisplaySizes?.[args.material]?.[frame]
+
+    if (!configured || configured === MOCKUP_DISPLAY_IMAGE_ASPECT) {
+      return null
+    }
+    if (configured === MOCKUP_DISPLAY_LARGEST) {
+      return pickLargestSizeId(sizes, catalog)
+    }
+    if (sizes.includes(configured)) return configured
+    // Stale catalog id — fall back to image aspect (do not force largest).
+    return null
+  }
+
   if (args.frame) {
-    if (!frameValidForMaterial(args.frame, args.material)) return null
-    const sizes = args.printOptions[args.material][args.frame] ?? []
-    const configured = args.mockupDisplaySizes?.[args.material]?.[args.frame]
-    if (configured && sizes.includes(configured)) return configured
-    return pickLargestSizeId(sizes, catalog)
+    return resolveForFrame(args.frame)
   }
 
-  const noFrameSizes = args.printOptions[args.material].noFrame ?? []
+  // No frame selected: do not force a catalog aspect unless Unframed is explicitly configured.
   const noFrameConfigured = args.mockupDisplaySizes?.[args.material]?.noFrame
-  if (noFrameConfigured && noFrameSizes.includes(noFrameConfigured)) {
-    return noFrameConfigured
+  if (!noFrameConfigured || noFrameConfigured === MOCKUP_DISPLAY_IMAGE_ASPECT) {
+    return null
   }
-
-  return resolveDefaultPreviewSizeId({
-    printOptions: args.printOptions,
-    allowedFrames: args.allowedFrames,
-    material: args.material,
-    catalog,
-  })
+  return resolveForFrame('noFrame')
 }
 
 export function buildProductPrintMetadata(args: {

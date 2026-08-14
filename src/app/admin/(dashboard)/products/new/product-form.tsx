@@ -30,6 +30,8 @@ import {
   sanitizePrintMockupDisplaySizes,
   remapPrintMockupDisplaySizes,
   parsePrintMockupDisplaySizes,
+  MOCKUP_DISPLAY_IMAGE_ASPECT,
+  MOCKUP_DISPLAY_LARGEST,
   type PrintFrameKey,
   type PrintFrameOrder,
   type PrintMockupDisplaySizes,
@@ -409,20 +411,14 @@ export default function ProductForm({
             const frameKey = canvasSlot.optionsKey
             const currentDisplay = prev.printMockupDisplaySizes.canvas[frameKey]
             if (adding) {
-              if (!currentDisplay) {
-                return {
-                  ...prev.printMockupDisplaySizes,
-                  canvas: { ...prev.printMockupDisplaySizes.canvas, [frameKey]: size },
-                }
-              }
+              // Leave unset / image-aspect as-is; do not auto-pick a catalog size.
               return prev.printMockupDisplaySizes
             }
             if (currentDisplay === size) {
               const { [frameKey]: _removed, ...rest } = prev.printMockupDisplaySizes.canvas
-              const nextFrameDisplay = nextList[0]
               return {
                 ...prev.printMockupDisplaySizes,
-                canvas: nextFrameDisplay ? { ...rest, [frameKey]: nextFrameDisplay } : rest,
+                canvas: rest,
               }
             }
             return prev.printMockupDisplaySizes
@@ -463,20 +459,13 @@ export default function ProductForm({
           const frameKey = paperSlot.optionsKey
           const currentDisplay = prev.printMockupDisplaySizes.paper[frameKey]
           if (adding) {
-            if (!currentDisplay) {
-              return {
-                ...prev.printMockupDisplaySizes,
-                paper: { ...prev.printMockupDisplaySizes.paper, [frameKey]: size },
-              }
-            }
             return prev.printMockupDisplaySizes
           }
           if (currentDisplay === size) {
             const { [frameKey]: _removed, ...rest } = prev.printMockupDisplaySizes.paper
-            const nextFrameDisplay = nextList[0]
             return {
               ...prev.printMockupDisplaySizes,
-              paper: nextFrameDisplay ? { ...rest, [frameKey]: nextFrameDisplay } : rest,
+              paper: rest,
             }
           }
           return prev.printMockupDisplaySizes
@@ -1093,9 +1082,9 @@ export default function ProductForm({
                 <FieldError field="printOptions" />
                 <p className="form-help" style={{ marginBottom: 12 }}>
                   Set prices for each size you offer. Reorder frame types to control storefront display
-                  order. For each frame type, pick which size drives the wall mockup (customer size
-                  selection still changes price only). The storefront only shows materials and frame
-                  types you configure here.
+                  order. For each frame type, choose the wall mockup aspect: keep the image’s natural
+                  ratio (default), force the largest enabled size, or lock to one catalog size.
+                  Customer size selection still changes price only.
                 </p>
 
                 <div className="admin-print-bundle-allowed-frames" style={{ marginBottom: 16 }}>
@@ -1207,7 +1196,8 @@ export default function ProductForm({
                             if (enabledSizes.length === 0) return null
                             const frameKey = slot.optionsKey as PrintFrameKey
                             const selectedDisplay =
-                              form.printMockupDisplaySizes[material][frameKey] ?? ''
+                              form.printMockupDisplaySizes[material][frameKey] ??
+                              MOCKUP_DISPLAY_IMAGE_ASPECT
                             return (
                               <div style={{ marginTop: 8 }}>
                                 <label
@@ -1226,8 +1216,9 @@ export default function ProductForm({
                                     const nextId = e.target.value
                                     setForm((prev) => {
                                       const nextMaterial = { ...prev.printMockupDisplaySizes[material] }
-                                      if (!nextId) {
-                                        delete nextMaterial[frameKey]
+                                      if (!nextId || nextId === MOCKUP_DISPLAY_IMAGE_ASPECT) {
+                                        // Persist explicit image-aspect so it survives round-trips.
+                                        nextMaterial[frameKey] = MOCKUP_DISPLAY_IMAGE_ASPECT
                                       } else {
                                         nextMaterial[frameKey] = nextId
                                       }
@@ -1241,7 +1232,12 @@ export default function ProductForm({
                                     })
                                   }}
                                 >
-                                  <option value="">Largest enabled (default)</option>
+                                  <option value={MOCKUP_DISPLAY_IMAGE_ASPECT}>
+                                    Image aspect ratio (no size)
+                                  </option>
+                                  <option value={MOCKUP_DISPLAY_LARGEST}>
+                                    Largest enabled size
+                                  </option>
                                   {enabledSizes.map((sizeId) => {
                                     const catalogSize = printSizeCatalog.find((s) => s.id === sizeId)
                                     return (

@@ -27,6 +27,20 @@ export type PrintMockupDisplaySizes = {
   paper: Partial<Record<PrintFrameKey, string>>
 }
 
+/** Use the artwork image’s natural aspect ratio (no catalog size forced on the mockup). */
+export const MOCKUP_DISPLAY_IMAGE_ASPECT = '__image_aspect__'
+/** Force the largest enabled catalog size for that frame on the mockup. */
+export const MOCKUP_DISPLAY_LARGEST = '__largest__'
+
+const MOCKUP_DISPLAY_SENTINELS = new Set([
+  MOCKUP_DISPLAY_IMAGE_ASPECT,
+  MOCKUP_DISPLAY_LARGEST,
+])
+
+export function isMockupDisplaySentinel(value: string | null | undefined): boolean {
+  return typeof value === 'string' && MOCKUP_DISPLAY_SENTINELS.has(value)
+}
+
 const MATERIALS: PrintMaterialKey[] = ['canvas', 'paper']
 const CANVAS_FRAMES: PrintFrameKey[] = ['fullFrame', 'scrollFrame', 'noFrame']
 const PAPER_FRAMES: PrintFrameKey[] = ['fullFrame', 'noFrame']
@@ -57,7 +71,7 @@ export function parsePrintMockupDisplaySizes(raw: unknown): PrintMockupDisplaySi
   }
 }
 
-/** Keep mockup display ids that remain enabled on each frame slot. */
+/** Keep mockup display ids that remain enabled on each frame slot (sentinels always kept). */
 export function sanitizePrintMockupDisplaySizes(
   display: PrintMockupDisplaySizes | undefined | null,
   printOptions: PrintOptionsShape
@@ -72,6 +86,10 @@ export function sanitizePrintMockupDisplaySizes(
     for (const frame of frames) {
       const id = display[mat]?.[frame]
       if (!id) continue
+      if (isMockupDisplaySentinel(id)) {
+        out[frame] = id
+        continue
+      }
       const allowed = printOptions[mat][frame] ?? []
       if (allowed.includes(id)) out[frame] = id
     }
@@ -97,6 +115,10 @@ export function remapPrintMockupDisplaySizes(
     for (const frame of frames) {
       const id = display[mat]?.[frame]
       if (!id) continue
+      if (isMockupDisplaySentinel(id)) {
+        out[frame] = id
+        continue
+      }
       if (id === change.from) {
         if (change.to) out[frame] = change.to
         continue

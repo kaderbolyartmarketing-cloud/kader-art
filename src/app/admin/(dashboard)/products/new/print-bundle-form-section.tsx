@@ -23,6 +23,10 @@ import {
   type PrintEditionKey,
 } from '@/lib/products/print-bundle'
 import type { PrintFrameKey } from '@/lib/products/print-options-availability'
+import {
+  MOCKUP_DISPLAY_IMAGE_ASPECT,
+  MOCKUP_DISPLAY_LARGEST,
+} from '@/lib/products/print-options-availability'
 import ReorderableFrameList, { type FrameOption } from '@/app/admin/(dashboard)/products/new/reorderable-frame-list'
 
 const ALL_FRAME_OPTIONS: FrameOption[] = [
@@ -205,20 +209,13 @@ export default function PrintBundleFormSection({
           const frameKey = canvasSlot.optionsKey
           const currentDisplay = state.mockupDisplaySizes.canvas[frameKey]
           if (adding) {
-            if (!currentDisplay) {
-              return {
-                ...state.mockupDisplaySizes,
-                canvas: { ...state.mockupDisplaySizes.canvas, [frameKey]: sizeId },
-              }
-            }
             return state.mockupDisplaySizes
           }
           if (currentDisplay === sizeId) {
             const { [frameKey]: _removed, ...rest } = state.mockupDisplaySizes.canvas
-            const nextFrameDisplay = nextList[0]
             return {
               ...state.mockupDisplaySizes,
-              canvas: nextFrameDisplay ? { ...rest, [frameKey]: nextFrameDisplay } : rest,
+              canvas: rest,
             }
           }
           return state.mockupDisplaySizes
@@ -255,20 +252,13 @@ export default function PrintBundleFormSection({
         const frameKey = paperSlot.optionsKey
         const currentDisplay = state.mockupDisplaySizes.paper[frameKey]
         if (adding) {
-          if (!currentDisplay) {
-            return {
-              ...state.mockupDisplaySizes,
-              paper: { ...state.mockupDisplaySizes.paper, [frameKey]: sizeId },
-            }
-          }
           return state.mockupDisplaySizes
         }
         if (currentDisplay === sizeId) {
           const { [frameKey]: _removed, ...rest } = state.mockupDisplaySizes.paper
-          const nextFrameDisplay = nextList[0]
           return {
             ...state.mockupDisplaySizes,
-            paper: nextFrameDisplay ? { ...rest, [frameKey]: nextFrameDisplay } : rest,
+            paper: rest,
           }
         }
         return state.mockupDisplaySizes
@@ -323,8 +313,8 @@ export default function PrintBundleFormSection({
       <div className="admin-print-bundle-edition-panel">
         <p className="form-help" style={{ marginBottom: 12 }}>
           {edition === 'pair'
-            ? `Sizes and prices when customers buy the full set. Choose which frame types the ${editionLabel} edition can use. For each frame, pick which size drives the wall mockup (customer size still sets price).`
-            : `Shared sizes and prices for each panel when customers buy a single panel. For each frame, pick which size drives the wall mockup.`}
+            ? `Sizes and prices when customers buy the full set. Choose which frame types the ${editionLabel} edition can use. For each frame, choose wall mockup aspect (image ratio, largest size, or a locked catalog size). Customer size still sets price.`
+            : `Shared sizes and prices for each panel when customers buy a single panel. For each frame, choose wall mockup aspect (image ratio by default).`}
         </p>
 
         <div className="admin-print-bundle-allowed-frames">
@@ -423,7 +413,8 @@ export default function PrintBundleFormSection({
                       const enabledSizes = state.printOptions[material][slot.optionsKey]
                       if (enabledSizes.length === 0) return null
                       const frameKey = slot.optionsKey as PrintFrameKey
-                      const selectedDisplay = state.mockupDisplaySizes[material][frameKey] ?? ''
+                      const selectedDisplay =
+                        state.mockupDisplaySizes[material][frameKey] ?? MOCKUP_DISPLAY_IMAGE_ASPECT
                       return (
                         <div style={{ marginTop: 8 }}>
                           <label
@@ -441,8 +432,8 @@ export default function PrintBundleFormSection({
                             onChange={(e) => {
                               const nextId = e.target.value
                               const nextMaterial = { ...state.mockupDisplaySizes[material] }
-                              if (!nextId) {
-                                delete nextMaterial[frameKey]
+                              if (!nextId || nextId === MOCKUP_DISPLAY_IMAGE_ASPECT) {
+                                nextMaterial[frameKey] = MOCKUP_DISPLAY_IMAGE_ASPECT
                               } else {
                                 nextMaterial[frameKey] = nextId
                               }
@@ -454,7 +445,10 @@ export default function PrintBundleFormSection({
                               })
                             }}
                           >
-                            <option value="">Largest enabled (default)</option>
+                            <option value={MOCKUP_DISPLAY_IMAGE_ASPECT}>
+                              Image aspect ratio (no size)
+                            </option>
+                            <option value={MOCKUP_DISPLAY_LARGEST}>Largest enabled size</option>
                             {enabledSizes.map((sizeId) => {
                               const catalogSize = printSizeCatalog.find((s) => s.id === sizeId)
                               return (

@@ -388,11 +388,12 @@ describe('print-bundle', () => {
       })
     ).toBe('size-small')
 
+    // Unset / image aspect → null (natural image ratio)
     expect(
       resolveMockupDisplaySizeId({
         printOptions,
         mockupDisplaySizes: {
-          canvas: { fullFrame: 'size-small' },
+          canvas: {},
           paper: {},
         },
         allowedFrames: ['fullFrame', 'noFrame'],
@@ -400,9 +401,38 @@ describe('print-bundle', () => {
         frame: 'fullFrame',
         catalog,
       })
-    ).not.toBe('size-xl')
+    ).toBeNull()
 
-    // Invalid admin pick falls back to largest enabled for that frame
+    expect(
+      resolveMockupDisplaySizeId({
+        printOptions,
+        mockupDisplaySizes: {
+          canvas: { fullFrame: '__image_aspect__' },
+          paper: {},
+        },
+        allowedFrames: ['fullFrame'],
+        material: 'canvas',
+        frame: 'fullFrame',
+        catalog,
+      })
+    ).toBeNull()
+
+    // Explicit largest sentinel
+    expect(
+      resolveMockupDisplaySizeId({
+        printOptions,
+        mockupDisplaySizes: {
+          canvas: { fullFrame: '__largest__' },
+          paper: {},
+        },
+        allowedFrames: ['fullFrame'],
+        material: 'canvas',
+        frame: 'fullFrame',
+        catalog,
+      })
+    ).toBe('size-xl')
+
+    // Invalid admin pick falls back to image aspect (null)
     expect(
       resolveMockupDisplaySizeId({
         printOptions,
@@ -415,6 +445,6 @@ describe('print-bundle', () => {
         frame: 'fullFrame',
         catalog,
       })
-    ).toBe('size-xl')
+    ).toBeNull()
   })
 })
