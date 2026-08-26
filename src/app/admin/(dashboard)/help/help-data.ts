@@ -67,11 +67,11 @@ export const HELP_CARDS: HelpCard[] = [
     id: 'email-marketing',
     title: 'Email marketing',
     description:
-      'Connect Mailchimp, sync marketing contacts, and optionally sync abandoned-checkout audiences for automation.',
+      'Connect Mailchimp, sync contacts with Prospect/Buyer/VIP tags, and push abandoned carts for recovery automations.',
     href: '/admin/email-marketing',
     learnLabel: 'Open email marketing',
     icon: 'mail',
-    tags: ['mailchimp', 'audience', 'sync', 'newsletter', 'abandoned'],
+    tags: ['mailchimp', 'audience', 'sync', 'newsletter', 'abandoned', 'prospect', 'buyer', 'vip'],
   },
   {
     id: 'analytics',
@@ -118,6 +118,7 @@ export const POPULAR_TOPICS: PopularTopic[] = [
   { id: 'start', label: 'Getting started', query: 'getting started' },
   { id: 'products', label: 'Products', query: 'products' },
   { id: 'analytics', label: 'Analytics', query: 'analytics' },
+  { id: 'mailchimp', label: 'Mailchimp', query: 'mailchimp' },
   { id: 'kb', label: 'Documentation', scrollToKb: true },
 ]
 
@@ -148,7 +149,7 @@ export const KNOWLEDGE_SECTIONS: KnowledgeSection[] = [
         items: [
           'Products, categories, and CMS content live in your database (Supabase). Edits in admin update what buyers see after the next page load or ISR refresh.',
           'Checkout: cart totals and line items are sent to Square (embedded checkout or payment links, depending on configuration). Orders and webhooks are tied to Square’s order/payment objects.',
-          'Marketing contacts and abandoned-checkout records may be stored for sync to Mailchimp—only when those features are configured and used.',
+          'Marketing contacts, newsletter signups, and abandoned checkouts sync to Mailchimp (audience tags + ecommerce carts) when API credentials and audience ID are configured.',
         ],
       },
       {
@@ -245,20 +246,52 @@ export const KNOWLEDGE_SECTIONS: KnowledgeSection[] = [
     title: 'Mailchimp & abandoned checkout',
     summary:
       'Email marketing connects external audiences to on-site behavior when credentials and audience IDs are valid.',
-    tags: ['mailchimp', 'abandoned', 'sync', 'audience', 'marketing'],
+    tags: [
+      'mailchimp',
+      'abandoned',
+      'sync',
+      'audience',
+      'marketing',
+      'newsletter',
+      'prospect',
+      'buyer',
+      'vip',
+      'cart',
+      'tags',
+    ],
     blocks: [
       {
         heading: 'Connection',
         items: [
-          'API key, server prefix, and audience ID must match the Mailchimp account and list you intend to use.',
-          'Use the connection status UI before running large syncs.',
+          'Set MAILCHIMP_API_KEY, MAILCHIMP_SERVER_PREFIX (e.g. us21 from your API key), and MAILCHIMP_AUDIENCE_ID. Optional: MAILCHIMP_STORE_ID (default kader-boly-art) and NEXT_PUBLIC_SITE_URL for checkout links.',
+          'The Email Marketing page creates or verifies a custom ecommerce store via the Mailchimp API (not the Shopify/Woo “connected stores” UI). Use connection status before large syncs.',
         ],
       },
       {
-        heading: 'Sync behavior',
+        heading: 'What gets pushed, and when',
         items: [
-          'Marketing contacts sync pushes subscribed or captured emails according to your rules and consent banners on the storefront.',
-          'Abandoned checkout sync sends recoverable carts to Mailchimp for automation sequences—timing and copy are configured in Mailchimp, not in this admin.',
+          'Newsletter signup (footer or popup) → saves to marketing_contacts, upserts the Mailchimp list member as subscribed, and tags Prospect.',
+          'Abandoned checkout (shopper leaves checkout with an email) → stores the cart in abandoned_checkouts, then pushes a Mailchimp ecommerce cart (customer + products + line items + checkout URL) for abandoned-cart journeys.',
+          'Purchase completed (Square webhook) → upserts marketing_contacts, creates a Mailchimp order, deletes any open Mailchimp abandoned carts for that email, and tags Buyer (plus VIP Collectors when lifetime spend is $1,000+).',
+          'Admin “Sync Contacts + Tags” → backfills consented marketing_contacts into the audience and reconciles tags from source and spend.',
+          'Admin “Sync Abandoned Carts” → pushes unrecovered, consented abandoned checkouts as ecommerce carts (batch catch-up for carts not yet in Mailchimp).',
+        ],
+      },
+      {
+        heading: 'Audience tags (for Mailchimp segments)',
+        items: [
+          'Prospect — newsletter signups. Create a segment on tag Prospect (optionally exclude Buyer).',
+          'Buyer — any completed purchase. Applied on Square payment and on admin contact sync when source is purchase or total spend > 0.',
+          'VIP Collectors — lifetime spend of $1,000+ USD (from marketing_contacts.total_spent).',
+          'Tags stack: a Prospect who later buys keeps Prospect and gains Buyer (and VIP when eligible). Build segments in Mailchimp from these tags.',
+        ],
+      },
+      {
+        heading: 'Abandoned cart automations',
+        items: [
+          'Cart recovery email timing and copy are configured in Mailchimp (Customer Journey with an Abandons cart trigger on your custom API store)—not in this admin.',
+          'When the shopper completes payment, open Mailchimp carts for that email are deleted so the abandoned-cart automation cancels.',
+          'Monitor funnel metrics under Sales Analytics → Abandoned Cart; use Email Marketing for connection status and manual syncs.',
         ],
       },
     ],

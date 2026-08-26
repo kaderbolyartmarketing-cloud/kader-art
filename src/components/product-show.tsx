@@ -4,8 +4,10 @@ import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Header from './header';
 import Footer from './footer';
+import ProductImageMagnifier from './product-image-magnifier';
 import { useCart } from '../lib/contexts/CartContext';
 import { lookupPrintPriceCents, printPriceRangeCents, formatPrintPriceRangeLabel } from '@/lib/products/print-pricing';
 import type { PrintPricePayload } from '@/lib/products/print-pricing';
@@ -34,6 +36,7 @@ import {
   type PrintFrameOrder,
   type PrintMaterialKey,
   type PrintMockupDisplaySizes,
+  type PrintMockupPlacement,
 } from '@/lib/products/print-options-availability';
 import {
   resolveSizeDisplay,
@@ -71,6 +74,8 @@ export interface Product {
   printFrameOrder?: PrintFrameOrder;
   /** Admin wall-mockup size per material + frame (legacy prints). */
   printMockupDisplaySizes?: PrintMockupDisplaySizes;
+  /** Admin-dragged wall position for the mockup overlay. */
+  printMockupPlacement?: PrintMockupPlacement | null;
   /** Primary variant cents from DB; avoids lossy rounding on `price` string. */
   variantPriceCents?: number;
   /** When loaded from Supabase catalog */
@@ -99,6 +104,8 @@ export default function ProductShow({
   breadcrumbPath
 }: ProductShowProps) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  /** Print products: wall mockup vs complete artwork. */
+  const [printGalleryView, setPrintGalleryView] = useState<'wall' | 'print'>('wall');
   const [selectedPrintOption, setSelectedPrintOption] = useState<PrintMaterialKey | null>(null);
   const [selectedEdition, setSelectedEdition] = useState<PrintEditionKey | null>(null);
   const [selectedPanelId, setSelectedPanelId] = useState<string | null>(null);
@@ -477,17 +484,36 @@ export default function ProductShow({
   }, [showPairMockup, setPanelImages, allImages, currentImageIndex, product.name, product.mainImage]);
 
   const mockupArtworkLayout = useMemo(() => {
+    const placement = product.printMockupPlacement ?? null;
+
     if (mockupSizeDims) {
-      return resolveSizedMockupLayout(mockupSizeDims, mockupPanelImages.length);
+      const sized = resolveSizedMockupLayout(mockupSizeDims, mockupPanelImages.length);
+      if (!placement) return sized;
+      if (mockupPanelImages.length > 1) {
+        return {
+          ...sized,
+          groupLeftPct: placement.leftPct,
+          topPct: placement.topPct,
+        };
+      }
+      const aspect = mockupSizeDims.heightInches / mockupSizeDims.widthInches;
+      const heightPct = placement.widthPct * aspect * (1 / MOCKUP_CONTAINER_ASPECT);
+      return {
+        ...sized,
+        groupLeftPct: placement.leftPct,
+        topPct: placement.topPct,
+        panelWidthPct: placement.widthPct,
+        heightPct,
+      };
     }
 
     if (isIndividualPreview) {
       const heightPct = 70;
-      const panelWidthPct = 18;
+      const panelWidthPct = placement?.widthPct ?? 18;
       return {
         mode: 'preview-tall' as const,
-        groupLeftPct: MOCKUP_WALL_CENTER_X_PCT - panelWidthPct / 2,
-        topPct: 12,
+        groupLeftPct: placement?.leftPct ?? MOCKUP_WALL_CENTER_X_PCT - panelWidthPct / 2,
+        topPct: placement?.topPct ?? 12,
         panelWidthPct,
         heightPct,
         panelCount: 1,
@@ -503,8 +529,8 @@ export default function ProductShow({
         panelWidthPct * count + MOCKUP_PANEL_GAP_PCT * Math.max(0, count - 1);
       return {
         mode: 'preview-set' as const,
-        groupLeftPct: MOCKUP_WALL_CENTER_X_PCT - totalWidth / 2,
-        topPct: 14,
+        groupLeftPct: placement?.leftPct ?? MOCKUP_WALL_CENTER_X_PCT - totalWidth / 2,
+        topPct: placement?.topPct ?? 14,
         panelWidthPct,
         heightPct,
         panelCount: count,
@@ -512,17 +538,23 @@ export default function ProductShow({
       };
     }
 
-    const widthPct = 18;
+    const widthPct = placement?.widthPct ?? 18;
     return {
       mode: 'preview-default' as const,
-      groupLeftPct: MOCKUP_WALL_CENTER_X_PCT - widthPct / 2,
-      topPct: 18,
+      groupLeftPct: placement?.leftPct ?? MOCKUP_WALL_CENTER_X_PCT - widthPct / 2,
+      topPct: placement?.topPct ?? 18,
       panelWidthPct: widthPct,
       heightPct: undefined as number | undefined,
       panelCount: 1,
       gapPct: MOCKUP_PANEL_GAP_PCT,
     };
-  }, [mockupSizeDims, isIndividualPreview, showPairMockup, mockupPanelImages.length]);
+  }, [
+    mockupSizeDims,
+    isIndividualPreview,
+    showPairMockup,
+    mockupPanelImages.length,
+    product.printMockupPlacement,
+  ]);
 
   /** Sized preview: fill print height (mat on sides or crop sides). Default: cover. */
   const useSizedContainMat = mockupArtworkLayout.mode === 'sized';
@@ -667,166 +699,268 @@ export default function ProductShow({
             {/* Visualizer */}
             <div className="product-show-gallery">
               {product.isPrint ? (
-                <div
-                  className="relative w-full rounded-lg"
-                  style={{
-                    aspectRatio: '16 / 9',
-                  }}
-                >
-                  {/* Background clipped for rounded corners; artwork sits above so frames aren't cut */}
+                <>
                   <div
-                    className="absolute inset-0 overflow-hidden rounded-lg"
-                    style={{
-                      backgroundImage: `url('/images/prints-background.jpg')`,
-                      backgroundSize: 'cover',
-                      backgroundPosition: 'center',
-                    }}
-                    aria-hidden
-                  />
-                  {/* Artwork overlay with frame simulation */}
-                  {/**
-                   * Wall placement: sized prints use catalog width×height so ratios differ
-                   * (e.g. 24x48 vs 24x68). Set edition hangs each panel image side-by-side.
-                   */}
-                  {mockupPanelImages.map((panel, index) => {
-                    const leftPct =
-                      mockupArtworkLayout.groupLeftPct +
-                      index *
-                        (mockupArtworkLayout.panelWidthPct +
-                          (mockupArtworkLayout.gapPct ?? MOCKUP_PANEL_GAP_PCT));
-
-                    return (
-                      <motion.div
-                        key={panel.id}
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.5, delay: index * 0.05 }}
-                        className="absolute shadow-xl z-[1]"
-                        style={{
-                          left: `${leftPct}%`,
-                          top: `${mockupArtworkLayout.topPct}%`,
-                          ...(mockupArtworkLayout.mode === 'sized'
-                            ? {
-                                width: `${mockupArtworkLayout.panelWidthPct}%`,
-                                height: `${mockupArtworkLayout.heightPct}%`,
-                                aspectRatio: mockupArtworkLayout.aspectRatio,
-                              }
-                            : mockupArtworkLayout.mode === 'preview-tall' ||
-                                mockupArtworkLayout.mode === 'preview-set'
-                              ? {
-                                  width: `${mockupArtworkLayout.panelWidthPct}%`,
-                                  height: `${mockupArtworkLayout.heightPct}%`,
-                                }
-                              : {
-                                  width: `${mockupArtworkLayout.panelWidthPct}%`,
-                                }),
-                          backgroundColor: useSizedContainMat
-                            ? frameStyle.backgroundColor || MOCKUP_MAT_COLOR
-                            : frameStyle.backgroundColor || 'transparent',
-                          boxShadow: frameStyle.frameShadow,
-                          overflow: useSizedContainMat ? undefined : 'hidden',
-                        }}
-                      >
-                        {/**
-                         * Default / on-load: cover fills the panel (no mat bars).
-                         * After a size is selected: always fill print *height*.
-                         * - Art narrower than print → mat on the sides
-                         * - Art wider than print → crop left/right (no top/bottom mats)
-                         * Keeps 24x48 / 24x68 looking consistent across products.
-                         */}
-                        {useSizedContainMat ? (
+                    className={`product-show-print-stage${
+                      printGalleryView === 'print' ? ' is-fullprint' : ''
+                    }`}
+                  >
+                    <AnimatePresence mode="wait" initial={false}>
+                      {printGalleryView === 'wall' ? (
+                        <motion.div
+                          key="wall"
+                          className="product-show-wall-stage"
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          exit={{ opacity: 0 }}
+                          transition={{ duration: 0.28 }}
+                        >
                           <div
+                            className="absolute inset-0 overflow-hidden rounded-lg"
                             style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              width: '100%',
-                              height: '100%',
-                              backgroundColor: MOCKUP_MAT_COLOR,
-                              overflow: 'hidden',
+                              backgroundImage: `url('/images/prints-background.jpg')`,
+                              backgroundSize: 'cover',
+                              backgroundPosition: 'center',
                             }}
-                          >
-                            <Image
-                              src={panel.imageUrl}
-                              alt={panel.label}
-                              width={400}
-                              height={300}
-                              className="block max-w-none"
-                              style={{
-                                height: '100%',
-                                width: 'auto',
-                                maxHeight: '100%',
-                                objectPosition: 'center',
-                              }}
-                            />
-                          </div>
-                        ) : (
-                          <Image
-                            src={panel.imageUrl}
-                            alt={panel.label}
-                            width={400}
-                            height={300}
-                            className="block"
-                            style={
-                              mockupArtworkLayout.mode === 'preview-tall' ||
-                              mockupArtworkLayout.mode === 'preview-set'
-                                ? {
-                                    width: '100%',
-                                    height: '100%',
-                                    objectFit: 'cover',
-                                    objectPosition: 'center',
-                                  }
-                                : {
-                                    width: '100%',
-                                    height: 'auto',
-                                  }
-                            }
+                            aria-hidden
                           />
-                        )}
-                      </motion.div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="product-show-main-image">
-                  <motion.div
-                    key={currentImageIndex}
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ duration: 0.5 }}
-                    className="product-show-image"
-                  >
-                    <Image
-                      src={allImages[currentImageIndex]}
-                      alt={product.name}
-                      width={600}
-                      height={400}
-                      className="product-show-image-media"
-                    />
-                  </motion.div>
-                </div>
-              )}
+                          {mockupPanelImages.map((panel, index) => {
+                            const leftPct =
+                              mockupArtworkLayout.groupLeftPct +
+                              index *
+                                (mockupArtworkLayout.panelWidthPct +
+                                  (mockupArtworkLayout.gapPct ?? MOCKUP_PANEL_GAP_PCT));
 
-              {/* Thumbnail Navigation */}
-              {allImages.length > 1 ? (
-              <div className="product-show-thumbnails">
-                {allImages.map((image, index) => (
-                  <button
-                    key={image}
-                    onClick={() => setCurrentImageIndex(index)}
-                    className={`product-show-thumbnail ${currentImageIndex === index ? 'active' : ''}`}
-                  >
-                    <Image 
-                      src={image} 
-                      alt={`${product.name} view ${index + 1}`} 
-                      width={64}
-                      height={64}
-                      className="w-full h-full object-cover"
-                    />
-                  </button>
-                ))}
-              </div>
-              ) : null}
+                            return (
+                              <motion.div
+                                key={panel.id}
+                                initial={{ opacity: 0, y: 10 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: 0.5, delay: index * 0.05 }}
+                                className="absolute shadow-xl z-[1]"
+                                style={{
+                                  left: `${leftPct}%`,
+                                  top: `${mockupArtworkLayout.topPct}%`,
+                                  ...(mockupArtworkLayout.mode === 'sized'
+                                    ? {
+                                        width: `${mockupArtworkLayout.panelWidthPct}%`,
+                                        height: `${mockupArtworkLayout.heightPct}%`,
+                                        aspectRatio: mockupArtworkLayout.aspectRatio,
+                                      }
+                                    : mockupArtworkLayout.mode === 'preview-tall' ||
+                                        mockupArtworkLayout.mode === 'preview-set'
+                                      ? {
+                                          width: `${mockupArtworkLayout.panelWidthPct}%`,
+                                          height: `${mockupArtworkLayout.heightPct}%`,
+                                        }
+                                      : {
+                                          width: `${mockupArtworkLayout.panelWidthPct}%`,
+                                        }),
+                                  backgroundColor: useSizedContainMat
+                                    ? frameStyle.backgroundColor || MOCKUP_MAT_COLOR
+                                    : frameStyle.backgroundColor || 'transparent',
+                                  boxShadow: frameStyle.frameShadow,
+                                  overflow: useSizedContainMat ? undefined : 'hidden',
+                                }}
+                              >
+                                {useSizedContainMat ? (
+                                  <div
+                                    style={{
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      width: '100%',
+                                      height: '100%',
+                                      backgroundColor: MOCKUP_MAT_COLOR,
+                                      overflow: 'hidden',
+                                    }}
+                                  >
+                                    <Image
+                                      src={panel.imageUrl}
+                                      alt={panel.label}
+                                      width={400}
+                                      height={300}
+                                      className="block max-w-none"
+                                      style={{
+                                        height: '100%',
+                                        width: 'auto',
+                                        maxHeight: '100%',
+                                        objectPosition: 'center',
+                                      }}
+                                    />
+                                  </div>
+                                ) : (
+                                  <Image
+                                    src={panel.imageUrl}
+                                    alt={panel.label}
+                                    width={400}
+                                    height={300}
+                                    className="block"
+                                    style={
+                                      mockupArtworkLayout.mode === 'preview-tall' ||
+                                      mockupArtworkLayout.mode === 'preview-set'
+                                        ? {
+                                            width: '100%',
+                                            height: '100%',
+                                            objectFit: 'cover',
+                                            objectPosition: 'center',
+                                          }
+                                        : {
+                                            width: '100%',
+                                            height: 'auto',
+                                          }
+                                    }
+                                  />
+                                )}
+                              </motion.div>
+                            );
+                          })}
+                        </motion.div>
+                      ) : (
+                        <motion.div
+                          key={`print-${currentImageIndex}`}
+                          className="product-show-fullprint-stage"
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          exit={{ opacity: 0 }}
+                          transition={{ duration: 0.28 }}
+                        >
+                          <ProductImageMagnifier
+                            src={allImages[currentImageIndex] ?? product.mainImage}
+                            alt={`${product.name} — complete print`}
+                          />
+                          {allImages.length > 1 ? (
+                            <>
+                              <button
+                                type="button"
+                                className="product-show-gallery-nav product-show-gallery-nav-prev"
+                                aria-label="Previous print image"
+                                onClick={() =>
+                                  setCurrentImageIndex((prev) =>
+                                    prev <= 0 ? allImages.length - 1 : prev - 1
+                                  )
+                                }
+                              >
+                                <ChevronLeft size={28} strokeWidth={1.25} />
+                              </button>
+                              <button
+                                type="button"
+                                className="product-show-gallery-nav product-show-gallery-nav-next"
+                                aria-label="Next print image"
+                                onClick={() =>
+                                  setCurrentImageIndex((prev) =>
+                                    prev >= allImages.length - 1 ? 0 : prev + 1
+                                  )
+                                }
+                              >
+                                <ChevronRight size={28} strokeWidth={1.25} />
+                              </button>
+                            </>
+                          ) : null}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+
+                  <div className="product-show-thumbnails" role="tablist" aria-label="Product views">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={printGalleryView === 'wall'}
+                      aria-label="Room mockup view"
+                      onClick={() => setPrintGalleryView('wall')}
+                      className={`product-show-thumbnail product-show-thumbnail-wall ${
+                        printGalleryView === 'wall' ? 'active' : ''
+                      }`}
+                    >
+                      <span
+                        className="product-show-thumbnail-wall-bg"
+                        style={{ backgroundImage: `url('/images/prints-background.jpg')` }}
+                      />
+                      <Image
+                        src={allImages[0] ?? product.mainImage}
+                        alt=""
+                        width={64}
+                        height={64}
+                        className="product-show-thumbnail-wall-art"
+                      />
+                    </button>
+                    {allImages.map((image, index) => (
+                      <button
+                        key={`print-thumb-${image}-${index}`}
+                        type="button"
+                        role="tab"
+                        aria-selected={
+                          printGalleryView === 'print' && currentImageIndex === index
+                        }
+                        aria-label={`${product.name} complete print${
+                          allImages.length > 1 ? ` ${index + 1}` : ''
+                        }`}
+                        onClick={() => {
+                          setPrintGalleryView('print');
+                          setCurrentImageIndex(index);
+                        }}
+                        className={`product-show-thumbnail ${
+                          printGalleryView === 'print' && currentImageIndex === index
+                            ? 'active'
+                            : ''
+                        }`}
+                      >
+                        <Image
+                          src={image}
+                          alt=""
+                          width={64}
+                          height={64}
+                          className="w-full h-full object-cover"
+                        />
+                      </button>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="product-show-main-image">
+                    <motion.div
+                      key={currentImageIndex}
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ duration: 0.5 }}
+                      className="product-show-image"
+                    >
+                      <Image
+                        src={allImages[currentImageIndex]}
+                        alt={product.name}
+                        width={600}
+                        height={400}
+                        className="product-show-image-media"
+                      />
+                    </motion.div>
+                  </div>
+
+                  {allImages.length > 1 ? (
+                    <div className="product-show-thumbnails">
+                      {allImages.map((image, index) => (
+                        <button
+                          key={image}
+                          type="button"
+                          onClick={() => setCurrentImageIndex(index)}
+                          className={`product-show-thumbnail ${
+                            currentImageIndex === index ? 'active' : ''
+                          }`}
+                        >
+                          <Image
+                            src={image}
+                            alt={`${product.name} view ${index + 1}`}
+                            width={64}
+                            height={64}
+                            className="w-full h-full object-cover"
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                </>
+              )}
             </div>
 
             {/* Product Information */}

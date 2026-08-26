@@ -133,6 +133,110 @@ export function remapPrintMockupDisplaySizes(
   }
 }
 
+/** Admin-set wall position for the print overlay (percent of mockup stage). */
+export type PrintMockupPlacement = {
+  leftPct: number
+  topPct: number
+  /** Panel width as % of stage; height follows image/print aspect. */
+  widthPct: number
+}
+
+/** Hangable wall band calibrated to `/images/prints-background.jpg`. */
+export const MOCKUP_WALL_BOUNDS = {
+  minLeftPct: 6,
+  maxRightPct: 78,
+  minTopPct: 8,
+  maxBottomPct: 72,
+  minWidthPct: 10,
+  maxWidthPct: 42,
+  defaultWidthPct: 18,
+  defaultTopPct: 18,
+  defaultCenterXPct: 40,
+} as const
+
+export function defaultPrintMockupPlacement(
+  widthPct: number = MOCKUP_WALL_BOUNDS.defaultWidthPct
+): PrintMockupPlacement {
+  const w = clampNumber(widthPct, MOCKUP_WALL_BOUNDS.minWidthPct, MOCKUP_WALL_BOUNDS.maxWidthPct)
+  return {
+    widthPct: w,
+    leftPct: MOCKUP_WALL_BOUNDS.defaultCenterXPct - w / 2,
+    topPct: MOCKUP_WALL_BOUNDS.defaultTopPct,
+  }
+}
+
+function clampNumber(n: number, min: number, max: number): number {
+  if (!Number.isFinite(n)) return min
+  return Math.min(max, Math.max(min, n))
+}
+
+export function parsePrintMockupPlacement(raw: unknown): PrintMockupPlacement | null {
+  if (!raw || typeof raw !== 'object') return null
+  const row = raw as Record<string, unknown>
+  const leftPct = typeof row.leftPct === 'number' ? row.leftPct : Number(row.leftPct)
+  const topPct = typeof row.topPct === 'number' ? row.topPct : Number(row.topPct)
+  const widthRaw = row.widthPct
+  const widthPct =
+    widthRaw == null || widthRaw === ''
+      ? MOCKUP_WALL_BOUNDS.defaultWidthPct
+      : typeof widthRaw === 'number'
+        ? widthRaw
+        : Number(widthRaw)
+  if (![leftPct, topPct, widthPct].every((n) => Number.isFinite(n))) return null
+  return sanitizePrintMockupPlacement({ leftPct, topPct, widthPct })
+}
+
+export function sanitizePrintMockupPlacement(
+  placement: PrintMockupPlacement | null | undefined
+): PrintMockupPlacement | null {
+  if (!placement) return null
+  const widthPct = clampNumber(
+    placement.widthPct,
+    MOCKUP_WALL_BOUNDS.minWidthPct,
+    MOCKUP_WALL_BOUNDS.maxWidthPct
+  )
+  const maxLeft = MOCKUP_WALL_BOUNDS.maxRightPct - widthPct
+  const leftPct = clampNumber(placement.leftPct, MOCKUP_WALL_BOUNDS.minLeftPct, maxLeft)
+  // Height unknown here; clamp top within band (storefront/admin refine with aspect).
+  const topPct = clampNumber(
+    placement.topPct,
+    MOCKUP_WALL_BOUNDS.minTopPct,
+    MOCKUP_WALL_BOUNDS.maxBottomPct - 8
+  )
+  return {
+    leftPct: Math.round(leftPct * 100) / 100,
+    topPct: Math.round(topPct * 100) / 100,
+    widthPct: Math.round(widthPct * 100) / 100,
+  }
+}
+
+/** Clamp placement using a known panel height (% of stage). */
+export function clampPrintMockupPlacementWithHeight(
+  placement: PrintMockupPlacement,
+  heightPct: number
+): PrintMockupPlacement {
+  const widthPct = clampNumber(
+    placement.widthPct,
+    MOCKUP_WALL_BOUNDS.minWidthPct,
+    MOCKUP_WALL_BOUNDS.maxWidthPct
+  )
+  const maxLeft = MOCKUP_WALL_BOUNDS.maxRightPct - widthPct
+  const maxTop = Math.max(
+    MOCKUP_WALL_BOUNDS.minTopPct,
+    MOCKUP_WALL_BOUNDS.maxBottomPct - Math.max(4, heightPct)
+  )
+  return {
+    widthPct: Math.round(widthPct * 100) / 100,
+    leftPct:
+      Math.round(
+        clampNumber(placement.leftPct, MOCKUP_WALL_BOUNDS.minLeftPct, maxLeft) * 100
+      ) / 100,
+    topPct:
+      Math.round(clampNumber(placement.topPct, MOCKUP_WALL_BOUNDS.minTopPct, maxTop) * 100) /
+      100,
+  }
+}
+
 const FRAME_LABELS: Record<PrintFrameKey, string> = {
   fullFrame: 'Full Frame',
   scrollFrame: 'Scroll Frame',

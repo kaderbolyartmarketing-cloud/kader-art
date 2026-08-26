@@ -63,6 +63,15 @@ const printMockupDisplaySizesSchema = z
   })
   .optional()
 
+const printMockupPlacementSchema = z
+  .object({
+    leftPct: z.number(),
+    topPct: z.number(),
+    widthPct: z.number(),
+  })
+  .nullable()
+  .optional()
+
 const printBundleEditionSchema = z.object({
   allowedFrames: z.array(printFrameKeySchema).default([]),
   printOptions: printOptionsSchema,
@@ -139,6 +148,7 @@ const createProductSchema = z.object({
   printBundle: printBundlePayloadSchema,
   printFrameOrder: printFrameOrderSchema.optional(),
   printMockupDisplaySizes: printMockupDisplaySizesSchema,
+  printMockupPlacement: printMockupPlacementSchema,
 })
 
 function toCents(amount: number) {
@@ -226,6 +236,7 @@ export async function POST(request: NextRequest) {
           printPrices: parsed.printPrices,
           printFrameOrder: parsed.printFrameOrder,
           mockupDisplaySizes: parsed.printMockupDisplaySizes,
+          mockupPlacement: parsed.printMockupPlacement,
         }),
       })
       .select('id')

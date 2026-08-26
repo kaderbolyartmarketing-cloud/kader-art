@@ -10,7 +10,7 @@ import {
   printPricePayloadToFormMaps,
 } from '@/lib/products/print-pricing'
 import { fetchPrintSizeCatalog } from '@/lib/supabase/print-size-catalog'
-import { parsePrintFrameOrder, derivePrintFrameOrder, parsePrintMockupDisplaySizes, sanitizePrintMockupDisplaySizes } from '@/lib/products/print-options-availability'
+import { parsePrintFrameOrder, derivePrintFrameOrder, parsePrintMockupDisplaySizes, sanitizePrintMockupDisplaySizes, parsePrintMockupPlacement, sanitizePrintMockupPlacement } from '@/lib/products/print-options-availability'
 import { printBundleFormFromMetadata } from '@/lib/products/print-bundle'
 
 export const dynamic = 'force-dynamic'
@@ -130,6 +130,13 @@ function buildInitialForm(product: ProductRow): ProductFormState {
           : undefined
       ),
       printOptions
+    ),
+    printMockupPlacement: sanitizePrintMockupPlacement(
+      parsePrintMockupPlacement(
+        product.metadata && typeof product.metadata === 'object'
+          ? (product.metadata as { printMockupPlacement?: unknown }).printMockupPlacement
+          : undefined
+      )
     ),
   }
 }

@@ -2041,7 +2041,7 @@ main {
   display: grid;
   grid-template-columns: 1fr;
   gap: 3rem;
-  max-width: 80rem;
+  max-width: 96rem;
   margin: 0 auto;
   padding: 0 1rem;
 }
@@ -2050,6 +2050,189 @@ main {
   display: flex;
   flex-direction: column;
   gap: 1rem;
+}
+
+.product-show-print-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  background: #2a2a2a;
+}
+
+.product-show-wall-stage,
+.product-show-fullprint-stage {
+  position: absolute;
+  inset: 0;
+}
+
+.product-show-fullprint-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #2a2a2a;
+  padding: clamp(1rem, 3vw, 2rem);
+}
+
+.product-show-gallery-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.product-show-gallery-nav:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.product-show-gallery-nav-prev {
+  left: 0.75rem;
+}
+
+.product-show-gallery-nav-next {
+  right: 0.75rem;
+}
+
+.product-print-magnifier {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: crosshair;
+  overflow: hidden;
+}
+
+.product-print-magnifier-frame {
+  position: relative;
+  max-width: 100%;
+  max-height: 100%;
+  height: 100%;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.product-print-magnifier-image {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  user-select: none;
+  pointer-events: none;
+}
+
+.product-print-magnifier-lens {
+  position: absolute;
+  z-index: 2;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    0 8px 28px rgba(0, 0, 0, 0.45),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.2);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  background-color: #1a1a1a;
+}
+
+.product-print-magnifier-hint {
+  position: absolute;
+  right: 0.85rem;
+  bottom: 0.85rem;
+  z-index: 2;
+  padding: 0.35rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  pointer-events: none;
+  opacity: 0.9;
+  transition: opacity 0.2s ease;
+}
+
+.product-print-magnifier-hint-mobile {
+  display: none;
+}
+
+.product-print-magnifier:hover .product-print-magnifier-hint-desktop {
+  opacity: 0;
+}
+
+.product-print-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(10, 10, 10, 0.94);
+}
+
+.product-print-fullscreen-close {
+  position: absolute;
+  top: 0.85rem;
+  right: 0.85rem;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  cursor: pointer;
+}
+
+.product-print-fullscreen-frame {
+  width: min(100%, 1200px);
+  height: min(100%, 92vh);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.product-print-fullscreen-image {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .product-print-magnifier {
+    cursor: pointer;
+  }
+
+  .product-print-magnifier-lens,
+  .product-print-magnifier-hint-desktop {
+    display: none;
+  }
+
+  .product-print-magnifier-hint-mobile {
+    display: inline-flex;
+    opacity: 0.95;
+  }
 }
 
 .product-show-main-image {
@@ -2089,15 +2272,21 @@ main {
 }
 
 .product-show-thumbnail {
+  position: relative;
   flex-shrink: 0;
-  width: 4rem;
-  height: 4rem;
+  width: 5rem;
+  height: 5rem;
   border-radius: 0.25rem;
   overflow: hidden;
   border: 2px solid transparent;
   transition: all 0.2s ease;
   cursor: pointer;
   background: #f3f4f6;
+  padding: 0;
+}
+
+.product-show-thumbnail:hover {
+  border-color: #9ca3af;
 }
 
 .product-show-thumbnail.active {
@@ -2108,6 +2297,29 @@ main {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.product-show-thumbnail-wall {
+  background: #e5e7eb;
+}
+
+.product-show-thumbnail-wall-bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+}
+
+.product-show-thumbnail-wall-art {
+  position: absolute;
+  left: 52%;
+  top: 22%;
+  width: 28% !important;
+  height: auto !important;
+  max-height: 48%;
+  object-fit: contain;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  transform: translateX(-50%);
 }
 
 .product-show-info {
@@ -2344,6 +2556,46 @@ main {
     max-height: 64vh;
   }
 
+  .product-show-print-stage {
+    aspect-ratio: 4 / 3;
+  }
+
+  /* Complete print: fill width, drop letterbox black bars */
+  .product-show-print-stage.is-fullprint {
+    aspect-ratio: auto;
+    min-height: 0;
+    background: #111;
+  }
+
+  .product-show-print-stage.is-fullprint .product-show-fullprint-stage {
+    position: relative;
+    inset: auto;
+    padding: 0;
+    min-height: 0;
+  }
+
+  .product-show-print-stage.is-fullprint .product-print-magnifier,
+  .product-show-print-stage.is-fullprint .product-print-magnifier-frame {
+    height: auto;
+    min-height: 0;
+  }
+
+  .product-show-print-stage.is-fullprint .product-print-magnifier-image {
+    width: 100%;
+    height: auto;
+    max-height: none;
+    display: block;
+  }
+
+  .product-show-print-stage.is-fullprint .product-show-gallery-nav {
+    background: rgba(0, 0, 0, 0.35);
+  }
+
+  .product-show-gallery-nav {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
   .product-show-print-options,
   .product-show-details,
   .product-show-description,
@@ -2383,8 +2635,9 @@ main {
 
 @media (min-width: 768px) {
   .product-show-container {
-    grid-template-columns: 1fr 1fr;
-    gap: 4rem;
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    gap: 3.25rem;
+    align-items: start;
   }
   
   .product-show-title {
@@ -2398,7 +2651,9 @@ main {
 
 @media (min-width: 1024px) {
   .product-show-container {
-    gap: 5rem;
+    gap: 4rem;
+    max-width: 104rem;
+    padding: 0 1.5rem;
   }
   
   .product-show-title {
@@ -5690,6 +5945,87 @@ main {
   font-size: 14px;
   font-weight: 600;
   color: #0f172a;
+}
+
+.admin-mockup-placement {
+  margin-top: 1.25rem;
+  padding: 1rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.admin-mockup-placement-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.admin-mockup-placement-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.admin-mockup-placement-scale {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  color: #475569;
+}
+
+.admin-mockup-placement-scale input[type='range'] {
+  width: 7rem;
+}
+
+.admin-mockup-placement-stage {
+  position: relative;
+  width: 100%;
+  max-width: 52rem;
+  aspect-ratio: 16 / 9;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  background: #2a2a2a;
+  user-select: none;
+  touch-action: none;
+}
+
+.admin-mockup-placement-bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+}
+
+.admin-mockup-placement-panel {
+  position: absolute;
+  z-index: 1;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  cursor: grab;
+  touch-action: none;
+}
+
+.admin-mockup-placement-panel:active {
+  cursor: grabbing;
+}
+
+.admin-mockup-placement-panel.is-disabled {
+  cursor: default;
+  opacity: 0.85;
+}
+
+.admin-mockup-placement-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  user-select: none;
 }
 
 .admin-new-product-size-checkbox-list {

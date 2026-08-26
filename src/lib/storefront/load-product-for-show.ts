@@ -12,7 +12,7 @@ import {
 } from './product-path'
 import { metadataToPrintPricePayload, resolveGalleryPriceLabel } from '@/lib/products/print-pricing'
 import { metadataToPrintBundle, printBundlePriceRangeCents } from '@/lib/products/print-bundle'
-import { parsePrintFrameOrder, parsePrintMockupDisplaySizes } from '@/lib/products/print-options-availability'
+import { parsePrintFrameOrder, parsePrintMockupDisplaySizes, parsePrintMockupPlacement } from '@/lib/products/print-options-availability'
 import { fetchPrintSizeCatalog } from '@/lib/supabase/print-size-catalog'
 import type { PrintSizeDefinition } from '@/lib/products/print-sizes'
 
@@ -231,6 +231,13 @@ export async function loadProductForShow(
           : undefined
       )
     : undefined
+  const printMockupPlacement = row.is_print
+    ? parsePrintMockupPlacement(
+        row.metadata && typeof row.metadata === 'object'
+          ? (row.metadata as { printMockupPlacement?: unknown }).printMockupPlacement
+          : undefined
+      )
+    : undefined
 
   const productForShow: Product = {
     id: row.id as string,
@@ -248,6 +255,7 @@ export async function loadProductForShow(
     printBundle,
     printFrameOrder,
     printMockupDisplaySizes,
+    printMockupPlacement,
     variantPriceCents: amountCents,
     dbProductId: row.id as string,
     dbVariantId: primary?.id,

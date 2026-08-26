@@ -30,11 +30,14 @@ import {
   sanitizePrintMockupDisplaySizes,
   remapPrintMockupDisplaySizes,
   parsePrintMockupDisplaySizes,
+  parsePrintMockupPlacement,
+  sanitizePrintMockupPlacement,
   MOCKUP_DISPLAY_IMAGE_ASPECT,
   MOCKUP_DISPLAY_LARGEST,
   type PrintFrameKey,
   type PrintFrameOrder,
   type PrintMockupDisplaySizes,
+  type PrintMockupPlacement,
 } from '@/lib/products/print-options-availability'
 import {
   buildPrintBundlePayloadFromForm,
@@ -45,6 +48,7 @@ import {
 } from '@/lib/products/print-bundle'
 import PrintBundleFormSection from '@/app/admin/(dashboard)/products/new/print-bundle-form-section'
 import PrintSizeCatalogEditor from '@/app/admin/(dashboard)/products/new/print-size-catalog-editor'
+import AdminMockupPlacementEditor from '@/components/admin/admin-mockup-placement-editor'
 import ReorderableFrameList, {
   type FrameOption,
 } from '@/app/admin/(dashboard)/products/new/reorderable-frame-list'
@@ -101,6 +105,8 @@ export interface ProductFormState {
   printFrameOrder: PrintFrameOrder
   /** Wall mockup size per material + frame (legacy non-bundle prints). */
   printMockupDisplaySizes: PrintMockupDisplaySizes
+  /** Admin-dragged wall position for storefront mockup. */
+  printMockupPlacement: PrintMockupPlacement | null
 }
 
 const initialState: ProductFormState = {
@@ -131,6 +137,7 @@ const initialState: ProductFormState = {
   printBundle: emptyPrintBundleFormState(),
   printFrameOrder: { canvas: [], paper: [] },
   printMockupDisplaySizes: emptyPrintMockupDisplaySizes(),
+  printMockupPlacement: null,
 }
 
 const LEGACY_FRAME_OPTIONS: FrameOption[] = [
@@ -211,6 +218,14 @@ export default function ProductForm({
         ),
       printOptions
     )
+    const mockupPlacement =
+      initialForm?.printMockupPlacement !== undefined
+        ? sanitizePrintMockupPlacement(initialForm.printMockupPlacement)
+        : parsePrintMockupPlacement(
+            initialMetadata && typeof initialMetadata === 'object'
+              ? (initialMetadata as { printMockupPlacement?: unknown }).printMockupPlacement
+              : undefined
+          )
 
     return {
       ...initialState,
@@ -223,6 +238,7 @@ export default function ProductForm({
       printBundle,
       printFrameOrder: frameOrder,
       printMockupDisplaySizes: mockupDisplaySizes,
+      printMockupPlacement: mockupPlacement,
     }
   })
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>(initialCategoryIds ?? [])
@@ -623,6 +639,9 @@ export default function ProductForm({
             printOptionsPayload && !printBundlePayload?.enabled
               ? sanitizePrintMockupDisplaySizes(form.printMockupDisplaySizes, printOptionsPayload)
               : undefined,
+          printMockupPlacement: form.isPrint
+            ? sanitizePrintMockupPlacement(form.printMockupPlacement)
+            : null,
           categoryIds: selectedCategoryIds,
         }),
       })
@@ -1273,6 +1292,19 @@ export default function ProductForm({
                     Pair / Individual bundle is enabled. Configure sizes in the Pair and Individual tabs above.
                   </p>
                 )}
+              </div>
+            ) : null}
+
+            {form.isPrint ? (
+              <div className="form-group" style={{ marginTop: 8 }}>
+                <AdminMockupPlacementEditor
+                  imageUrl={form.imageUrl}
+                  value={form.printMockupPlacement}
+                  disabled={isSubmitting}
+                  onChange={(printMockupPlacement) =>
+                    setForm((prev) => ({ ...prev, printMockupPlacement }))
+                  }
+                />
               </div>
             ) : null}
 

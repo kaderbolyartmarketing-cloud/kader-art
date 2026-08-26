@@ -8,11 +8,13 @@ import type {
   PrintMaterialKey,
   PrintFrameKey,
   PrintMockupDisplaySizes,
+  PrintMockupPlacement,
 } from '@/lib/products/print-options-availability'
 import {
   emptyPrintMockupDisplaySizes,
   parsePrintMockupDisplaySizes,
   sanitizePrintMockupDisplaySizes,
+  sanitizePrintMockupPlacement,
   MOCKUP_DISPLAY_IMAGE_ASPECT,
   MOCKUP_DISPLAY_LARGEST,
 } from '@/lib/products/print-options-availability'
@@ -796,10 +798,14 @@ export function buildProductPrintMetadata(args: {
   printPrices?: PrintPricePayload
   printFrameOrder?: { canvas: PrintFrameKey[]; paper: PrintFrameKey[] }
   mockupDisplaySizes?: PrintMockupDisplaySizes | null
+  mockupPlacement?: PrintMockupPlacement | null
 }): Record<string, unknown> | null {
   if (!args.isPrint) return null
+  const placement = sanitizePrintMockupPlacement(args.mockupPlacement ?? null)
+  const placementMeta = placement ? { printMockupPlacement: placement } : {}
+
   if (args.printBundle?.enabled) {
-    return { printBundle: args.printBundle }
+    return { printBundle: args.printBundle, ...placementMeta }
   }
   if (args.printOptions) {
     const mockupDisplaySizes = sanitizePrintMockupDisplaySizes(
@@ -814,7 +820,9 @@ export function buildProductPrintMetadata(args: {
       ...(args.printPrices ? { printPrices: args.printPrices } : {}),
       ...(args.printFrameOrder ? { printFrameOrder: args.printFrameOrder } : {}),
       ...(hasMockupPick ? { printMockupDisplaySizes: mockupDisplaySizes } : {}),
+      ...placementMeta,
     }
   }
+  if (placement) return { ...placementMeta }
   return null
 }
