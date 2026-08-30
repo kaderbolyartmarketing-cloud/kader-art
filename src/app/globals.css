@@ -7002,26 +7002,50 @@ main {
 }
 
 .admin-frame-slot-price {
-  position: relative;
+  display: inline-flex;
+  align-items: stretch;
   flex-shrink: 0;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #ffffff;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.admin-frame-slot-price:focus-within {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
 }
 
 .admin-frame-slot-price-prefix {
-  position: absolute;
-  top: 50%;
-  left: 8px;
-  transform: translateY(-50%);
-  font-size: 12px;
-  color: #94a3b8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.75rem;
+  padding: 0 0.5rem;
+  background: #f8fafc;
+  border-right: 1px solid #e2e8f0;
+  font-size: 13px;
+  font-weight: 500;
+  color: #64748b;
   pointer-events: none;
 }
 
 .admin-frame-slot-price-input {
-  width: 7rem;
+  width: 6.5rem;
   min-width: 0;
-  padding: 6px 8px 6px 20px;
+  padding: 6px 10px;
   font-size: 13px;
   background: #ffffff;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.admin-frame-slot-price-input:focus {
+  outline: none;
+  border: none;
+  box-shadow: none;
 }
 
 .admin-frame-slot-remove {

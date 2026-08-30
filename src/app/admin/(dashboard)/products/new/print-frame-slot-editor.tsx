@@ -143,7 +143,7 @@ export default function PrintFrameSlotEditor({
                             type="number"
                             min="0"
                             step="0.01"
-                            className="form-input admin-frame-slot-price-input"
+                            className="admin-frame-slot-price-input"
                             value={priceFor(sizeId)}
                             disabled={disabled}
                             aria-label={`Price for ${labelFor(sizeId)}`}
