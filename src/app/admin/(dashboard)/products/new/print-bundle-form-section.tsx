@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react'
 import { GripVertical, Plus, Trash2 } from 'lucide-react'
 import {
   ADMIN_PRINT_SLOTS,
-  formatPrintSizeLabel,
   printSizeIdsForSlot,
   type CanvasAdminPrintSlot,
   type PaperAdminPrintSlot,
@@ -23,11 +22,11 @@ import {
   type PrintEditionKey,
 } from '@/lib/products/print-bundle'
 import type { PrintFrameKey } from '@/lib/products/print-options-availability'
-import {
-  MOCKUP_DISPLAY_IMAGE_ASPECT,
-  MOCKUP_DISPLAY_LARGEST,
-} from '@/lib/products/print-options-availability'
+import { MOCKUP_DISPLAY_IMAGE_ASPECT } from '@/lib/products/print-options-availability'
 import ReorderableFrameList, { type FrameOption } from '@/app/admin/(dashboard)/products/new/reorderable-frame-list'
+import PrintFrameSlotEditor, {
+  buildMockupDisplayOptions,
+} from '@/app/admin/(dashboard)/products/new/print-frame-slot-editor'
 
 const ALL_FRAME_OPTIONS: FrameOption[] = [
   { key: 'fullFrame', label: 'Full Frame' },
@@ -313,8 +312,8 @@ export default function PrintBundleFormSection({
       <div className="admin-print-bundle-edition-panel">
         <p className="form-help" style={{ marginBottom: 12 }}>
           {edition === 'pair'
-            ? `Sizes and prices when customers buy the full set. Choose which frame types the ${editionLabel} edition can use. For each frame, choose wall mockup aspect (image ratio, largest size, or a locked catalog size). Customer size still sets price.`
-            : `Shared sizes and prices for each panel when customers buy a single panel. For each frame, choose wall mockup aspect (image ratio by default).`}
+            ? `Sizes and prices when customers buy the full set. Pick the frame types the ${editionLabel} edition can use, then open each frame to add sizes.`
+            : `Shared sizes and prices for each panel when customers buy a single panel. Open each frame to add sizes.`}
         </p>
 
         <div className="admin-print-bundle-allowed-frames">
@@ -335,134 +334,61 @@ export default function PrintBundleFormSection({
               <h4 className="admin-new-product-print-size-title">
                 {material === 'canvas' ? 'Canvas' : 'Paper'}
               </h4>
-              {ADMIN_PRINT_SLOTS[material]
-                .filter((slot) => slotAllowedForEdition(slot.slot, state.allowedFrames))
-                .map((slot) => (
-                  <div key={`${edition}-${material}-${slot.slot}`} style={{ marginBottom: 10 }}>
-                    <p className="form-help" style={{ marginBottom: 6 }}>
-                      {slot.label}
-                    </p>
-                    <div className="admin-new-product-size-checkbox-list">
-                      {(() => {
-                        const slotChoices = printSizeIdsForSlot(
+              <div className="admin-frame-slot-list">
+                {ADMIN_PRINT_SLOTS[material]
+                  .filter((slot) => slotAllowedForEdition(slot.slot, state.allowedFrames))
+                  .map((slot) => {
+                    const enabledSizes = state.printOptions[material][slot.optionsKey]
+                    const frameKey = slot.optionsKey as PrintFrameKey
+                    return (
+                      <PrintFrameSlotEditor
+                        key={`${edition}-${material}-${slot.slot}`}
+                        title={slot.label}
+                        idPrefix={`bundle-${edition}-${material}-${slot.slot}`}
+                        sizeChoices={printSizeIdsForSlot(
                           printSizeCatalog,
                           material,
                           slot.slot,
-                          state.printOptions[material][slot.optionsKey]
-                        )
-                        if (slotChoices.length === 0) {
-                          return (
-                            <p className="form-help">
-                              No catalog sizes apply to this section. Toggle apply-to pills in the
-                              print size catalog above.
-                            </p>
-                          )
+                          enabledSizes
+                        )}
+                        selectedIds={enabledSizes}
+                        priceMap={
+                          material === 'canvas'
+                            ? state.printPrices.canvas[(slot as CanvasAdminPrintSlot).priceKey]
+                            : state.printPrices.paper[(slot as PaperAdminPrintSlot).priceKey]
                         }
-                        return slotChoices.map((sizeId) => {
-                          const checked = state.printOptions[material][slot.optionsKey].includes(sizeId)
-                          const sizeLabel =
-                            printSizeCatalog.find((s) => s.id === sizeId)?.width
-                              ? formatPrintSizeLabel(
-                                  printSizeCatalog.find((s) => s.id === sizeId)!
-                                )
-                              : sizeId
-                          const priceMap =
-                            material === 'canvas'
-                              ? state.printPrices.canvas[(slot as CanvasAdminPrintSlot).priceKey]
-                              : state.printPrices.paper[(slot as PaperAdminPrintSlot).priceKey]
-                          return (
-                            <div key={sizeId} className="admin-new-product-size-row">
-                              <label className="admin-new-product-checkbox">
-                                <input
-                                  type="checkbox"
-                                  checked={checked}
-                                  disabled={disabled}
-                                  onChange={() => toggleSize(edition, material, slot, sizeId)}
-                                />
-                                <span>{sizeLabel}</span>
-                              </label>
-                              {checked ? (
-                                <div className="admin-new-product-print-price-field">
-                                  <label
-                                    className="admin-new-product-print-price-label"
-                                    htmlFor={`bundle-${edition}-${material}-${slot.slot}-${sizeId}`}
-                                  >
-                                    Price
-                                  </label>
-                                  <input
-                                    id={`bundle-${edition}-${material}-${slot.slot}-${sizeId}`}
-                                    type="number"
-                                    min="0"
-                                    step="0.01"
-                                    className="form-input admin-new-product-print-price-input"
-                                    value={priceMap[sizeId] ?? ''}
-                                    disabled={disabled}
-                                    onChange={(e) =>
-                                      setPrice(edition, material, slot, sizeId, e.target.value)
-                                    }
-                                    placeholder="0.00"
-                                  />
-                                </div>
-                              ) : null}
-                            </div>
-                          )
-                        })
-                      })()}
-                    </div>
-                    {(() => {
-                      const enabledSizes = state.printOptions[material][slot.optionsKey]
-                      if (enabledSizes.length === 0) return null
-                      const frameKey = slot.optionsKey as PrintFrameKey
-                      const selectedDisplay =
-                        state.mockupDisplaySizes[material][frameKey] ?? MOCKUP_DISPLAY_IMAGE_ASPECT
-                      return (
-                        <div style={{ marginTop: 8 }}>
-                          <label
-                            className="form-help"
-                            style={{ display: 'block', marginBottom: 4 }}
-                            htmlFor={`bundle-mockup-${edition}-${material}-${slot.slot}`}
-                          >
-                            Wall mockup display size
-                          </label>
-                          <select
-                            id={`bundle-mockup-${edition}-${material}-${slot.slot}`}
-                            className="form-input"
-                            value={selectedDisplay}
-                            disabled={disabled}
-                            onChange={(e) => {
-                              const nextId = e.target.value
-                              const nextMaterial = { ...state.mockupDisplaySizes[material] }
-                              if (!nextId || nextId === MOCKUP_DISPLAY_IMAGE_ASPECT) {
-                                nextMaterial[frameKey] = MOCKUP_DISPLAY_IMAGE_ASPECT
-                              } else {
-                                nextMaterial[frameKey] = nextId
-                              }
-                              updateEdition(edition, {
-                                mockupDisplaySizes: {
-                                  ...state.mockupDisplaySizes,
-                                  [material]: nextMaterial,
-                                },
-                              })
-                            }}
-                          >
-                            <option value={MOCKUP_DISPLAY_IMAGE_ASPECT}>
-                              Image aspect ratio (no size)
-                            </option>
-                            <option value={MOCKUP_DISPLAY_LARGEST}>Largest enabled size</option>
-                            {enabledSizes.map((sizeId) => {
-                              const catalogSize = printSizeCatalog.find((s) => s.id === sizeId)
-                              return (
-                                <option key={sizeId} value={sizeId}>
-                                  {catalogSize ? formatPrintSizeLabel(catalogSize) : sizeId}
-                                </option>
-                              )
-                            })}
-                          </select>
-                        </div>
-                      )
-                    })()}
-                  </div>
-                ))}
+                        catalog={printSizeCatalog}
+                        disabled={disabled}
+                        emptyHint="No catalog sizes apply here yet. Turn on this frame in the print size catalog above."
+                        mockupDisplayValue={
+                          state.mockupDisplaySizes[material][frameKey] ??
+                          MOCKUP_DISPLAY_IMAGE_ASPECT
+                        }
+                        mockupDisplayOptions={buildMockupDisplayOptions(
+                          enabledSizes,
+                          printSizeCatalog
+                        )}
+                        onToggleSize={(sizeId) => toggleSize(edition, material, slot, sizeId)}
+                        onPriceChange={(sizeId, price) =>
+                          setPrice(edition, material, slot, sizeId, price)
+                        }
+                        onMockupDisplayChange={(nextId) => {
+                          const nextMaterial = { ...state.mockupDisplaySizes[material] }
+                          nextMaterial[frameKey] =
+                            !nextId || nextId === MOCKUP_DISPLAY_IMAGE_ASPECT
+                              ? MOCKUP_DISPLAY_IMAGE_ASPECT
+                              : nextId
+                          updateEdition(edition, {
+                            mockupDisplaySizes: {
+                              ...state.mockupDisplaySizes,
+                              [material]: nextMaterial,
+                            },
+                          })
+                        }}
+                      />
+                    )
+                  })}
+              </div>
               {state.allowedFrames.length === 0 ? (
                 <p className="form-help">No frame types enabled for {material}.</p>
               ) : null}

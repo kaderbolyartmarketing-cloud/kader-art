@@ -225,7 +225,7 @@ export async function GET(request: NextRequest) {
         
         return {
           path,
-          title: pageTitle.length > 30 ? pageTitle.substring(0, 30) + '...' : pageTitle,
+          title: pageTitle,
           views: stats.views,
           time_on_page: avgTimeOnPage,
           bounce_rate: bounceRate,
@@ -237,18 +237,9 @@ export async function GET(request: NextRequest) {
     // Build top pageviews chart data (top 8 pages)
     const topPagesChart = pagesTable.slice(0, 8).map(page => ({
       label: page.title,
+      path: page.path,
       value: page.views,
-      height: 0 // Will be calculated on frontend
     }));
-    
-    // Calculate max for height calculation
-    const maxViews = topPagesChart.length > 0
-      ? Math.max(...topPagesChart.map(p => p.value))
-      : 0;
-    
-    topPagesChart.forEach(page => {
-      page.height = maxViews > 0 ? (page.value / maxViews) * 100 : 0;
-    });
     
     // Calculate total pageviews
     const totalPageviews = pagesTable.reduce((sum, p) => sum + p.views, 0);

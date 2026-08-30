@@ -5947,6 +5947,236 @@ main {
   color: #0f172a;
 }
 
+/* Frame slot editor (Full Frame / Scroll Frame / Unframed) */
+.admin-frame-slot-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-frame-slot {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.admin-frame-slot.is-configured {
+  border-color: #cbd5f5;
+  box-shadow: inset 3px 0 0 #6366f1;
+}
+
+.admin-frame-slot-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.admin-frame-slot-header:hover {
+  background: #f8fafc;
+}
+
+.admin-frame-slot-chevron {
+  flex-shrink: 0;
+  color: #94a3b8;
+  transition: transform 0.15s ease;
+  transform: rotate(-90deg);
+}
+
+.admin-frame-slot-chevron.open {
+  transform: rotate(0deg);
+}
+
+.admin-frame-slot-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.admin-frame-slot-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.admin-frame-slot-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.admin-frame-slot-badge.is-muted {
+  background: #f1f5f9;
+  color: #94a3b8;
+}
+
+.admin-frame-slot-badge.is-active {
+  background: #eef2ff;
+  color: #4338ca;
+}
+
+.admin-frame-slot-badge.is-warn {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.admin-frame-slot-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 12px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.admin-frame-slot-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-frame-slot-subhead {
+  display: block;
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #64748b;
+}
+
+.admin-frame-slot-count {
+  font-weight: 500;
+  color: #94a3b8;
+}
+
+.admin-frame-slot-empty {
+  margin: 0;
+}
+
+.admin-frame-slot-selected-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.admin-frame-slot-selected-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.admin-frame-slot-selected-label {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: #0f172a;
+}
+
+.admin-frame-slot-price {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.admin-frame-slot-price-prefix {
+  position: absolute;
+  top: 50%;
+  left: 8px;
+  transform: translateY(-50%);
+  font-size: 12px;
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+.admin-frame-slot-price-input {
+  width: 7rem;
+  min-width: 0;
+  padding: 6px 8px 6px 20px;
+  font-size: 13px;
+  background: #ffffff;
+}
+
+.admin-frame-slot-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+}
+
+.admin-frame-slot-remove:hover:not(:disabled) {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.admin-frame-slot-chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.admin-frame-slot-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px 4px 8px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 999px;
+  background: #ffffff;
+  font-size: 12px;
+  color: #475569;
+  cursor: pointer;
+  transition: border-color 0.12s ease, color 0.12s ease, background 0.12s ease;
+}
+
+.admin-frame-slot-chip:hover:not(:disabled) {
+  border-color: #6366f1;
+  border-style: solid;
+  background: #eef2ff;
+  color: #4338ca;
+}
+
+.admin-frame-slot-chip:disabled,
+.admin-frame-slot-remove:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.admin-frame-slot-mockup {
+  padding-top: 10px;
+  border-top: 1px dashed #e2e8f0;
+}
+
+.admin-frame-slot-mockup .form-input {
+  margin-top: 6px;
+}
+
+.admin-frame-slot-hint {
+  margin-top: 6px;
+}
+
 .admin-mockup-placement {
   margin-top: 1.25rem;
   padding: 1rem;
@@ -13061,7 +13291,75 @@ main {
   font-weight: 500;
 }
 
-/* Bar Chart */
+.admin-engagement-chart-empty {
+  margin: 0;
+  padding: 2rem 0;
+  text-align: center;
+  font-size: 0.875rem;
+  color: #6b7280;
+}
+
+/* Top pageviews — horizontal bars (full page titles) */
+.admin-engagement-hbar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.admin-engagement-hbar-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(120px, 28%) auto;
+  gap: 0.75rem 1rem;
+  align-items: center;
+}
+
+.admin-engagement-hbar-label {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.admin-engagement-hbar-title {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #111827;
+  line-height: 1.35;
+  word-break: break-word;
+}
+
+.admin-engagement-hbar-path {
+  font-size: 0.75rem;
+  color: #9ca3af;
+  line-height: 1.3;
+  word-break: break-all;
+}
+
+.admin-engagement-hbar-track {
+  height: 1.75rem;
+  background: #f3f4f6;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.admin-engagement-hbar-fill {
+  height: 100%;
+  min-width: 2px;
+  background: #1f2937;
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+.admin-engagement-hbar-value {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #374151;
+  text-align: right;
+  white-space: nowrap;
+  min-width: 2.5rem;
+}
+
+/* Bar Chart (legacy vertical — kept for reference) */
 .admin-engagement-bar-chart {
   display: flex;
   gap: 1rem;
@@ -13329,6 +13627,20 @@ main {
   .admin-engagement-averages-grid {
     grid-template-columns: 1fr;
     gap: 1.5rem;
+  }
+
+  .admin-engagement-hbar-row {
+    grid-template-columns: 1fr;
+    gap: 0.35rem;
+  }
+
+  .admin-engagement-hbar-track {
+    order: 2;
+  }
+
+  .admin-engagement-hbar-value {
+    order: 3;
+    text-align: left;
   }
 
   .admin-engagement-bar-chart-y-axis {

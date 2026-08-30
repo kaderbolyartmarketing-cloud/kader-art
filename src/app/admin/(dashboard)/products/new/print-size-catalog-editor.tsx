@@ -63,7 +63,7 @@ export default function PrintSizeCatalogEditor({
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draft, setDraft] = useState<SizeDraft>({ width: '', height: '', unit: 'in' })
   const [localError, setLocalError] = useState<string | null>(null)
-  const [listOpen, setListOpen] = useState(true)
+  const [listOpen, setListOpen] = useState(false)
 
   const sorted = sortPrintSizes(sizes)
 
@@ -395,19 +395,21 @@ export default function PrintSizeCatalogEditor({
         </p>
       )}
 
-      <div className="admin-print-size-catalog-footer">
-        <p className="form-help admin-print-size-catalog-footer-note">
-          Saving updates the global catalog. Sizes already on other products stay until you change those products.
-        </p>
-        <button
-          type="button"
-          className="admin-button primary"
-          onClick={() => void handleSave()}
-          disabled={disabled || saving || sorted.length === 0}
-        >
-          {saving ? 'Saving catalog…' : 'Save size catalog'}
-        </button>
-      </div>
+      {listOpen ? (
+        <div className="admin-print-size-catalog-footer">
+          <p className="form-help admin-print-size-catalog-footer-note">
+            Saving updates the global catalog. Sizes already on other products stay until you change those products.
+          </p>
+          <button
+            type="button"
+            className="admin-button primary"
+            onClick={() => void handleSave()}
+            disabled={disabled || saving || sorted.length === 0}
+          >
+            {saving ? 'Saving catalog…' : 'Save size catalog'}
+          </button>
+        </div>
+      ) : null}
     </div>
   )
 }

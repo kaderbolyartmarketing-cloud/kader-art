@@ -283,40 +283,47 @@ export default function EngagementAnalytics() {
               
               {(() => {
                 const topPages = engagementData.topPagesChart || []
-                const maxViews = Math.max(...topPages.map((p: any) => p.value), 1)
-                const yAxisMax = Math.max(Math.ceil(maxViews / 125) * 125, 125)
+                const maxViews = Math.max(...topPages.map((p: { value: number }) => p.value), 1)
+
+                if (topPages.length === 0) {
+                  return (
+                    <p className="admin-engagement-chart-empty">
+                      No pageviews recorded in this period yet.
+                    </p>
+                  )
+                }
+
                 return (
-                  <div className="admin-engagement-bar-chart">
-                    <div className="admin-engagement-bar-chart-y-axis">
-                      <span>{formatNumber(yAxisMax)}</span>
-                      <span>{formatNumber(yAxisMax * 0.75)}</span>
-                      <span>{formatNumber(yAxisMax * 0.5)}</span>
-                      <span>{formatNumber(yAxisMax * 0.25)}</span>
-                      <span>0</span>
-                    </div>
-                    <div className="admin-engagement-bar-chart-bars">
-                      {topPages.map((bar: any, i: number) => {
-                        const pct =
-                          typeof bar.height === 'number' && Number.isFinite(bar.height)
-                            ? bar.height
-                            : maxViews > 0
-                              ? (bar.value / maxViews) * 100
-                              : 0
-                        return (
-                          <div key={i} className="admin-engagement-bar-item">
-                            <div className="admin-engagement-bar-track">
-                              <div
-                                className="admin-engagement-bar"
-                                style={{ height: `${pct}%` }}
-                              />
-                            </div>
-                            <div className="admin-engagement-bar-label">{bar.label}</div>
-                            <div className="admin-engagement-bar-value">{formatNumber(bar.value)}</div>
+                  <div className="admin-engagement-hbar-list">
+                    {topPages.map((page: { label: string; path?: string; value: number }, i: number) => {
+                      const pct = maxViews > 0 ? (page.value / maxViews) * 100 : 0
+                      return (
+                        <div
+                          key={page.path || `${page.label}-${i}`}
+                          className="admin-engagement-hbar-row"
+                        >
+                          <div className="admin-engagement-hbar-label">
+                            <span className="admin-engagement-hbar-title" title={page.label}>
+                              {page.label}
+                            </span>
+                            {page.path ? (
+                              <span className="admin-engagement-hbar-path" title={page.path}>
+                                {page.path}
+                              </span>
+                            ) : null}
                           </div>
-                        )
-                      })}
-                    </div>
-                    <div className="admin-engagement-bar-chart-x-label">PAGE</div>
+                          <div className="admin-engagement-hbar-track" aria-hidden>
+                            <div
+                              className="admin-engagement-hbar-fill"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                          <div className="admin-engagement-hbar-value">
+                            {formatNumber(page.value)}
+                          </div>
+                        </div>
+                      )
+                    })}
                   </div>
                 )
               })()}
