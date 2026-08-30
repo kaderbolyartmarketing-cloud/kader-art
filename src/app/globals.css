@@ -7036,16 +7036,28 @@ main {
   min-width: 0;
   padding: 6px 10px;
   font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: #0f172a;
   background: #ffffff;
   border: none;
   border-radius: 0;
   box-shadow: none;
+  -webkit-text-fill-color: #0f172a;
+}
+
+.admin-frame-slot-price-input::placeholder {
+  color: #94a3b8;
+  opacity: 1;
+  -webkit-text-fill-color: #94a3b8;
 }
 
 .admin-frame-slot-price-input:focus {
   outline: none;
   border: none;
   box-shadow: none;
+  color: #0f172a;
+  -webkit-text-fill-color: #0f172a;
 }
 
 .admin-frame-slot-remove {
