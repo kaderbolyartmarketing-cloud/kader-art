@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useState, useEffect, useRef } from 'react'
 import { createClient } from '../../../../lib/supabase/client'
-import { Home, User, Palette, Mail, ArrowLeft, Save, Eye, Settings, ChevronDown, ChevronUp, RefreshCw } from 'lucide-react'
+import { Home, User, Palette, Mail, ArrowLeft, Save, Eye, Settings, ChevronDown, ChevronUp, RefreshCw, HelpCircle } from 'lucide-react'
 
 // Define pages and their content blocks
 const pages = [
@@ -376,6 +376,39 @@ const pages = [
     description: 'Terms and conditions page',
     hasSEO: true,
     contentBlocks: []
+  },
+  {
+    id: 'faq',
+    name: 'FAQ Page',
+    slug: '/faq',
+    icon: HelpCircle,
+    description: 'Frequently asked questions',
+    hasSEO: true,
+    // Questions and answers live in their own editor, not in content blocks.
+    manageHref: '/admin/content/faq',
+    manageLabel: 'Manage questions',
+    contentBlocks: [
+      {
+        key: 'faq_title',
+        title: 'FAQ Title',
+        description: 'Main title at the top of the FAQ page',
+        placeholder: 'FREQUENTLY ASKED QUESTIONS'
+      },
+      {
+        key: 'faq_subtitle',
+        title: 'FAQ Subtitle',
+        description: 'Supporting line beneath the FAQ title',
+        placeholder: 'Answers about artwork, prints, shipping, and returns',
+        multiline: true
+      },
+      {
+        key: 'faq_contact_prompt',
+        title: 'FAQ Contact Prompt',
+        description: 'Message shown above the contact link at the bottom of the page',
+        placeholder: 'Still have a question? Our team is happy to help.',
+        multiline: true
+      }
+    ]
   }
 ]
 
@@ -768,6 +801,16 @@ export default function ContentPage() {
                         Edit Content
                       </span>
                     </div>
+                    {'manageHref' in page && page.manageHref && (
+                      <Link
+                        href={page.manageHref}
+                        className="admin-content-button secondary"
+                        style={{ width: '100%', textAlign: 'center' }}
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {page.manageLabel}
+                      </Link>
+                    )}
                     {page.hasSEO && (
                       <Link
                         href={`/admin/content/${page.id}/seo`}

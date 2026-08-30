@@ -3,6 +3,7 @@
 import { motion } from 'framer-motion';
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import Header from '../../components/header';
 import Footer from '../../components/footer';
 import { useHeroVersion, getHeroImage } from '../../lib/hero-utils';
@@ -349,6 +350,17 @@ export default function ContactClient({ content }: ContactClientProps) {
               </motion.div>
             ))}
           </div>
+          <motion.div
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            transition={{ duration: 0.6 }}
+            viewport={{ once: true }}
+            className="contact-faq-more"
+          >
+            <Link href="/faq" className="contact-faq-more-link">
+              View all questions
+            </Link>
+          </motion.div>
         </div>
       </section>
 

@@ -14,6 +14,7 @@ export default function SitemapPage() {
         { name: 'Artist Biography', url: '/artist' },
         { name: 'Studio Tour', url: '/studio-tour' },
         { name: 'Contact', url: '/contact' },
+        { name: 'Frequently Asked Questions', url: '/faq' },
       ]
     },
     {

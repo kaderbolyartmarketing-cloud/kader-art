@@ -137,9 +137,9 @@ export default function Footer() {
               <Link href="/contact" className="footer-link-white">
                 Contact & Inquiries
               </Link>
-              {/* <a href="/faq" className="footer-link-white">
+              <Link href="/faq" className="footer-link-white">
                 Frequently Asked Questions
-              </a> */}
+              </Link>
               <Link href="/privacy-policy" className="footer-link-white">
                 Privacy Policy
               </Link>
