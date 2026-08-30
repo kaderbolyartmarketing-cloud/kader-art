@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import type { CategoryOption } from '@/lib/admin/product-category-options'
+import CategorySelector from './category-selector'
 import { resolveStorefrontProductPath, type LinkedCategory } from '@/lib/storefront/product-path'
 import {
   buildPrintPricePayloadFromForm,
@@ -331,29 +332,6 @@ export default function ProductForm({
       setCatalogSaving(false)
     }
   }
-
-  const groupedCategories = useMemo(() => {
-    const roots = categories
-      .filter((c) => !c.parent_id)
-      .sort((a, b) => a.name.localeCompare(b.name))
-    const byParent = new Map<string, CategoryOption[]>()
-    for (const c of categories) {
-      if (!c.parent_id) continue
-      const list = byParent.get(c.parent_id) ?? []
-      list.push(c)
-      byParent.set(c.parent_id, list)
-    }
-    for (const list of byParent.values()) {
-      list.sort((a, b) => a.name.localeCompare(b.name))
-    }
-    return { roots, byParent }
-  }, [categories])
-
-  /** True when the catalog includes child rows (parent_id set). Otherwise the UI shows only top-level checkboxes. */
-  const hasSubcollectionsInCatalog = useMemo(
-    () => categories.some((c) => c.parent_id),
-    [categories]
-  )
 
   const storefrontPreview = useMemo(() => {
     const selected = categories.filter((c) => selectedCategoryIds.includes(c.id))
@@ -1232,67 +1210,17 @@ export default function ProductForm({
 
             <div className="form-group" id="product-categories">
               <label className="form-label">Categories *</label>
-              {categories.length > 0 && !hasSubcollectionsInCatalog ? (
-                <p className="form-help" style={{ marginBottom: 10 }}>
-                  Sub-collections (grouped under Paintings, Prints, Textiles) are not in your database yet, so only
-                  top-level categories are listed. Apply{' '}
-                  <code>015_category_hierarchy.sql</code> from your repo in the Supabase SQL editor (or add child rows
-                  with <code>parent_id</code> pointing at a top-level category), then refresh this page.
-                </p>
-              ) : null}
-              {categories.length === 0 ? (
-                <p className="form-help">
-                  No categories found. Create a category first to match storefront URL structure.
-                </p>
-              ) : (
-                <div
-                  className={`admin-new-product-categories${fieldErrors.categories ? ' admin-new-product-categories-invalid' : ''}`}
-                >
-                  {groupedCategories.roots.map((root) => {
-                    const kids = groupedCategories.byParent.get(root.id) ?? []
-                    if (kids.length === 0) {
-                      return (
-                        <label key={root.id} className="admin-new-product-checkbox">
-                          <input
-                            type="checkbox"
-                            checked={selectedCategoryIds.includes(root.id)}
-                            onChange={() => handleCategoryToggle(root.id)}
-                          />
-                          <span>{root.name}</span>
-                        </label>
-                      )
-                    }
-                    return (
-                      <div key={root.id} className="admin-new-product-category-group">
-                        <p className="admin-new-product-category-group-title">{root.name}</p>
-                        <label className="admin-new-product-checkbox admin-new-product-checkbox-sub">
-                          <input
-                            type="checkbox"
-                            checked={selectedCategoryIds.includes(root.id)}
-                            onChange={() => handleCategoryToggle(root.id)}
-                          />
-                          <span>
-                            All {root.name.toLowerCase()}{' '}
-                            <span className="admin-new-product-category-hint">(2-part URL, no sub-collection)</span>
-                          </span>
-                        </label>
-                        {kids.map((child) => (
-                          <label key={child.id} className="admin-new-product-checkbox admin-new-product-checkbox-sub">
-                            <input
-                              type="checkbox"
-                              checked={selectedCategoryIds.includes(child.id)}
-                              onChange={() => handleCategoryToggle(child.id)}
-                            />
-                            <span>
-                              {child.parent ? `${child.parent.name} › ${child.name}` : child.name}
-                            </span>
-                          </label>
-                        ))}
-                      </div>
-                    )
-                  })}
-                </div>
-              )}
+              <p className="form-help" style={{ marginBottom: 10 }}>
+                Choose where this product appears in the storefront. Each selection shows the URL
+                path customers will use.
+              </p>
+              <CategorySelector
+                categories={categories}
+                selectedIds={selectedCategoryIds}
+                onToggle={handleCategoryToggle}
+                invalid={Boolean(fieldErrors.categories)}
+                productSlug={form.slug || 'your-product-slug'}
+              />
               <FieldError field="categories" />
             </div>
 

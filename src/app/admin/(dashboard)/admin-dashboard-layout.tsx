@@ -223,6 +223,7 @@ export default function AdminDashboardLayout({
 
         <nav className="admin-sidebar-nav">
           <div className="admin-nav-section">
+            <p className="admin-nav-section-label">Workspace</p>
             {visibleNavItems.map((item) => {
               const Icon = item.icon
               const isActive = pathname === item.href
@@ -288,6 +289,7 @@ export default function AdminDashboardLayout({
           </div>
 
           <div className="admin-nav-section">
+            <p className="admin-nav-section-label">General</p>
             {visibleGeneralItems.map((item) => {
               const Icon = item.icon
               const isActive = pathname === item.href
@@ -322,20 +324,29 @@ export default function AdminDashboardLayout({
       <div className="admin-main-content">
         <header className="admin-top-bar">
           <div className="admin-top-bar-left">
-            <button onClick={() => setSidebarOpen(true)} className="admin-mobile-menu-button">
+            <button
+              onClick={() => setSidebarOpen(true)}
+              className="admin-mobile-menu-button"
+              type="button"
+              aria-label="Open navigation menu"
+            >
               <Menu className="w-6 h-6" />
             </button>
           </div>
 
           <div className="admin-top-bar-center">
-            <div className="admin-search-container" ref={searchRef}>
-              <Search className="admin-search-icon" />
+            <div
+              className={`admin-search-container${searchOpen ? ' is-open' : ''}`}
+              ref={searchRef}
+            >
+              <Search className="admin-search-icon" aria-hidden />
               <input
-                type="text"
-                placeholder="Search artworks, orders, customers..."
+                type="search"
+                placeholder="Search artworks, orders, customers…"
                 className="admin-search-input"
                 ref={searchInputRef}
                 value={searchQuery}
+                aria-label="Search admin pages"
                 onFocus={() => setSearchOpen(true)}
                 onChange={(e) => {
                   setSearchQuery(e.target.value)
@@ -350,6 +361,7 @@ export default function AdminDashboardLayout({
               <button
                 className="admin-search-shortcut"
                 type="button"
+                aria-label="Focus search"
                 onClick={() => {
                   searchInputRef.current?.focus()
                   setSearchOpen(true)
@@ -358,7 +370,7 @@ export default function AdminDashboardLayout({
                 ⌘F
               </button>
               {searchOpen && (
-                <div className="admin-search-dropdown">
+                <div className="admin-search-dropdown" id="admin-search-results">
                   {filteredSearchItems.length > 0 ? (
                     filteredSearchItems.map((item) => (
                       <button
