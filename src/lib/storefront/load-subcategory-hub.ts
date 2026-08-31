@@ -14,6 +14,17 @@ export type SubcategoryHubCard = {
 
 const IMAGE_POOL = 4
 
+const DEFAULT_HUB_IMAGE = '/images/original-artwork.jpg'
+
+function shuffle<T>(items: T[]): T[] {
+  const copy = [...items]
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[copy[i], copy[j]] = [copy[j], copy[i]]
+  }
+  return copy
+}
+
 /** When a subcategory has no published product images yet. */
 const PRINTS_IMAGE_FALLBACK: Record<string, { mainImage: string; hoverImages: string[] }> = {
   'animal-migrations': {
@@ -34,6 +45,33 @@ const PRINTS_IMAGE_FALLBACK: Record<string, { mainImage: string; hoverImages: st
   },
 }
 
+const PAINTINGS_IMAGE_FALLBACK: Record<string, { mainImage: string; hoverImages: string[] }> = {
+  'animal-migrations': {
+    mainImage: '/images/animal-migrations.jpg',
+    hoverImages: ['/images/kader-bg-2.jpg', '/images/kader-bg-3.jpg', '/images/kader-bg-4.jpg'],
+  },
+  portraits: {
+    mainImage: '/images/people.jpg',
+    hoverImages: ['/images/kader-bg-3.jpg', '/images/kader-bg-4.jpg', '/images/kader-bg-5.jpg'],
+  },
+  landscapes: {
+    mainImage: '/images/people-animals.jpg',
+    hoverImages: ['/images/kader-bg-4.jpg', '/images/kader-bg-5.jpg', '/images/kader-bg-6.jpg'],
+  },
+  abstracts: {
+    mainImage: '/images/abstract.jpg',
+    hoverImages: ['/images/kader-bg-5.jpg', '/images/kader-bg-6.jpg', '/images/kader-bg-1.jpg'],
+  },
+}
+
+const IMAGE_FALLBACK_BY_PARENT: Record<
+  string,
+  Record<string, { mainImage: string; hoverImages: string[] }>
+> = {
+  prints: PRINTS_IMAGE_FALLBACK,
+  paintings: PAINTINGS_IMAGE_FALLBACK,
+}
+
 /** Last resort when DB has no child rows (migration not applied). */
 const STATIC_PRINTS_HUB: SubcategoryHubCard[] = [
   {
@@ -51,6 +89,56 @@ const STATIC_PRINTS_HUB: SubcategoryHubCard[] = [
     ...PRINTS_IMAGE_FALLBACK.portraits,
   },
 ]
+
+const STATIC_PAINTINGS_HUB: SubcategoryHubCard[] = [
+  {
+    id: 'animal-migrations',
+    slug: 'animal-migrations',
+    name: 'Animal Migrations',
+    description: 'Dynamic compositions capturing wildlife movement',
+    ...PAINTINGS_IMAGE_FALLBACK['animal-migrations'],
+  },
+  {
+    id: 'portraits',
+    slug: 'portraits',
+    name: 'People',
+    description: 'Expressive human portraits and character studies',
+    ...PAINTINGS_IMAGE_FALLBACK.portraits,
+  },
+  {
+    id: 'landscapes',
+    slug: 'landscapes',
+    name: 'People & Animals',
+    description: 'Natural landscapes and environmental themes',
+    ...PAINTINGS_IMAGE_FALLBACK.landscapes,
+  },
+  {
+    id: 'abstracts',
+    slug: 'abstracts',
+    name: 'Abstracts',
+    description: 'Abstract compositions and experimental forms',
+    ...PAINTINGS_IMAGE_FALLBACK.abstracts,
+  },
+]
+
+const STATIC_HUB_BY_PARENT: Record<string, SubcategoryHubCard[]> = {
+  prints: STATIC_PRINTS_HUB,
+  paintings: STATIC_PAINTINGS_HUB,
+}
+
+function staticHubForParent(parentTopLevelSlug: string): SubcategoryHubCard[] {
+  return STATIC_HUB_BY_PARENT[parentTopLevelSlug] ?? []
+}
+
+function imageFallbackFor(parentTopLevelSlug: string, slug: string) {
+  return IMAGE_FALLBACK_BY_PARENT[parentTopLevelSlug]?.[slug]
+}
+
+function defaultHubImageFor(parentTopLevelSlug: string): string {
+  if (parentTopLevelSlug === 'prints') return '/images/animal-migrations.jpg'
+  if (parentTopLevelSlug === 'paintings') return '/images/original-artwork.jpg'
+  return DEFAULT_HUB_IMAGE
+}
 
 export async function collectPublishedImageUrlsForCategory(
   supabase: Awaited<ReturnType<typeof createClient>>,
@@ -72,10 +160,10 @@ export async function collectPublishedImageUrlsForCategory(
     .in('id', productIds)
     .eq('status', 'published')
     .order('title', { ascending: true })
-    .limit(15)
+    .limit(30)
 
   const urls: string[] = []
-  outer: for (const row of products ?? []) {
+  outer: for (const row of shuffle(products ?? [])) {
     const imgs = [...((row.product_images as { file_path: string; sort_order: number | null }[]) || [])].sort(
       (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)
     )
@@ -83,11 +171,12 @@ export async function collectPublishedImageUrlsForCategory(
       const p = im.file_path?.trim()
       if (p && !urls.includes(p)) {
         urls.push(p)
-        if (urls.length >= max) break outer
+        if (urls.length >= max * 3) break outer
       }
     }
   }
-  return urls
+
+  return shuffle(urls).slice(0, max)
 }
 
 /**
@@ -95,9 +184,10 @@ export async function collectPublishedImageUrlsForCategory(
  */
 export async function loadSubcategoryHubCards(parentTopLevelSlug: string): Promise<SubcategoryHubCard[]> {
   const supabase = await createClient()
+  const staticHub = staticHubForParent(parentTopLevelSlug)
   const parentId = await resolveRootCategoryIdForSlug(supabase, parentTopLevelSlug)
   if (!parentId) {
-    return parentTopLevelSlug === 'prints' ? STATIC_PRINTS_HUB : []
+    return staticHub
   }
 
   const { data: children, error } = await supabase
@@ -108,14 +198,14 @@ export async function loadSubcategoryHubCards(parentTopLevelSlug: string): Promi
 
   if (error) {
     if (error.code === '42703' || String(error.message || '').includes('parent_id')) {
-      return parentTopLevelSlug === 'prints' ? STATIC_PRINTS_HUB : []
+      return staticHub
     }
     console.error('loadSubcategoryHub:', error)
-    return parentTopLevelSlug === 'prints' ? STATIC_PRINTS_HUB : []
+    return staticHub
   }
 
   if (!children?.length) {
-    return parentTopLevelSlug === 'prints' ? STATIC_PRINTS_HUB : []
+    return staticHub
   }
 
   const out: SubcategoryHubCard[] = []
@@ -124,8 +214,8 @@ export async function loadSubcategoryHubCards(parentTopLevelSlug: string): Promi
     const slug = String(c.slug || '').trim()
     if (!slug) continue
     const urls = await collectPublishedImageUrlsForCategory(supabase, c.id, IMAGE_POOL)
-    const fb = PRINTS_IMAGE_FALLBACK[slug]
-    const staticCopy = STATIC_PRINTS_HUB.find((s) => s.slug === slug)
+    const fb = imageFallbackFor(parentTopLevelSlug, slug)
+    const staticCopy = staticHub.find((s) => s.slug === slug)
 
     const mainImage = urls[0] ?? fb?.mainImage ?? staticCopy?.mainImage ?? ''
     let hoverImages =
@@ -144,7 +234,8 @@ export async function loadSubcategoryHubCards(parentTopLevelSlug: string): Promi
     const description = String(c.description ?? '').trim() || staticCopy?.description || ''
     const priceRange = await loadCategoryPriceRangeLabel(supabase, c.id)
 
-    const finalMain = mainImage || '/images/animal-migrations.jpg'
+    const fallbackMain = defaultHubImageFor(parentTopLevelSlug)
+    const finalMain = mainImage || fallbackMain
     out.push({
       id: slug,
       slug,
@@ -156,5 +247,5 @@ export async function loadSubcategoryHubCards(parentTopLevelSlug: string): Promi
     })
   }
 
-  return out.length ? out : parentTopLevelSlug === 'prints' ? STATIC_PRINTS_HUB : []
+  return out.length ? out : staticHub
 }

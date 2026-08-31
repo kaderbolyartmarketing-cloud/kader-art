@@ -233,6 +233,31 @@ export default function ProductShow({
     return formatCentsToDisplayPrice(currentPriceCents);
   }, [product.isPrint, printPriceRange, selectionComplete, currentPriceCents]);
 
+  const productTypeLabel = useMemo(() => {
+    if (!product.isPrint) return 'Original Artwork';
+    if (activeBundle) return 'Print Collection';
+    return 'Limited Edition Print';
+  }, [product.isPrint, activeBundle]);
+
+  const specSize = useMemo(() => {
+    if (selectedSize) return resolveSizeDisplay(selectedSize, printSizeCatalog);
+    return product.dimensions || '—';
+  }, [selectedSize, printSizeCatalog, product.dimensions]);
+
+  const specMaterial = useMemo(() => {
+    if (selectedPrintOption === 'canvas') return 'Canvas';
+    if (selectedPrintOption === 'paper') return 'Paper';
+    return product.medium || '—';
+  }, [selectedPrintOption, product.medium]);
+
+  const specEdition = useMemo(() => {
+    if (activeBundle && selectedEdition) {
+      return getEditionLabel(activeBundle, selectedEdition);
+    }
+    if (product.isPrint) return 'Open Edition';
+    return product.year || '—';
+  }, [activeBundle, selectedEdition, product.isPrint, product.year]);
+
 
   const sideAwareMainImage = useMemo(
     () =>
@@ -661,43 +686,295 @@ export default function ProductShow({
   }, [product, breadcrumbPath]);
 
   return (
-    <div className="animal-migrations-page">
+    <div className="product-show-page animal-migrations-page">
       <Header />
-      
-      {/* Main Content */}
-      <main className="animal-migrations-page-main">
-        <div className="animal-migrations-page-container">
-          {/* Breadcrumb */}
-          <div className="animal-migrations-breadcrumb">
-            <nav className="animal-migrations-breadcrumb-nav">
-              <Link href="/artwork" className="animal-migrations-breadcrumb-link">{breadcrumbPath.artwork}</Link>
-              <span className="animal-migrations-breadcrumb-separator">/</span>
+
+      <main className="product-show-main animal-migrations-page-main">
+        <div className="product-show-container">
+          {/* Product Information — left panel on desktop */}
+          <div className="product-show-info">
+            <nav className="product-show-breadcrumb" aria-label="Breadcrumb">
+              <Link href="/artwork" className="product-show-breadcrumb-link">
+                {breadcrumbPath.artwork}
+              </Link>
+              <span className="product-show-breadcrumb-separator">/</span>
               <Link
                 href={`/artwork/${breadcrumbPath.categorySlug ?? breadcrumbPath.category.toLowerCase().replace(/\s+/g, '-')}`}
-                className="animal-migrations-breadcrumb-link"
+                className="product-show-breadcrumb-link"
               >
                 {breadcrumbPath.category}
               </Link>
-              {breadcrumbPath.subcategory && (
+              {breadcrumbPath.subcategory ? (
                 <>
-                  <span className="animal-migrations-breadcrumb-separator">/</span>
+                  <span className="product-show-breadcrumb-separator">/</span>
                   <Link
                     href={`/artwork/${breadcrumbPath.categorySlug ?? breadcrumbPath.category.toLowerCase().replace(/\s+/g, '-')}/${breadcrumbPath.subcategorySlug ?? breadcrumbPath.subcategory.toLowerCase().replace(/\s+/g, '-')}`}
-                    className="animal-migrations-breadcrumb-link"
+                    className="product-show-breadcrumb-link"
                   >
                     {breadcrumbPath.subcategory}
                   </Link>
                 </>
-              )}
-              <span className="animal-migrations-breadcrumb-separator">/</span>
-              <span className="animal-migrations-breadcrumb-current">{breadcrumbPath.current}</span>
+              ) : null}
             </nav>
+
+            <div className="product-show-info-body">
+              <p className="product-show-eyebrow">{productTypeLabel}</p>
+              <h1 className="product-show-title">{product.name}</h1>
+              <p className="product-show-price-display">{currentPriceDisplay}</p>
+
+              {product.description ? (
+                <div className="product-show-description">
+                  {product.description
+                    .split(/\n\s*\n/)
+                    .map((para) => para.trim())
+                    .filter(Boolean)
+                    .map((para, index) => (
+                      <p key={index}>{para}</p>
+                    ))}
+                </div>
+              ) : null}
+
+              {product.isPrint && availableMaterials.length > 0 ? (
+                <div className="product-show-print-options">
+                  <h3 className="product-show-section-title">Configure your print</h3>
+
+                  <div className="product-show-option-group">
+                    <h4 className="product-show-option-title">Material</h4>
+                    <div className="product-show-option-buttons">
+                      {availableMaterials.includes('canvas') && (
+                        <button
+                          type="button"
+                          onClick={() => handlePrintOptionSelect('canvas')}
+                          className={`product-show-option-button ${selectedPrintOption === 'canvas' ? 'selected' : ''}`}
+                        >
+                          Canvas
+                        </button>
+                      )}
+                      {availableMaterials.includes('paper') && (
+                        <button
+                          type="button"
+                          onClick={() => handlePrintOptionSelect('paper')}
+                          className={`product-show-option-button ${selectedPrintOption === 'paper' ? 'selected' : ''}`}
+                        >
+                          Paper
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <AnimatePresence>
+                    {bundleEnabled && selectedPrintOption && availableEditions.length > 0 && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.3 }}
+                        className="product-show-option-group"
+                      >
+                        <h4 className="product-show-option-title">Edition</h4>
+                        <div className="product-show-option-buttons">
+                          {availableEditions.map((edition) => (
+                            <button
+                              key={edition}
+                              type="button"
+                              onClick={() => handleEditionSelect(edition)}
+                              className={`product-show-option-button ${selectedEdition === edition ? 'selected' : ''}`}
+                            >
+                              {activeBundle ? getEditionLabel(activeBundle, edition) : edition}
+                            </button>
+                          ))}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+
+                  <AnimatePresence>
+                    {showPanelSelection && activeBundle && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.3 }}
+                        className="product-show-option-group"
+                      >
+                        <h4 className="product-show-option-title">
+                          {activeBundle.panelSectionLabel || 'Panel'}
+                        </h4>
+                        <div className="product-show-option-buttons">
+                          {sortPanels(activeBundle.panels).map((panel) => (
+                            <button
+                              key={panel.id}
+                              type="button"
+                              onClick={() => handlePanelSelect(panel.id)}
+                              className={`product-show-option-button ${selectedPanelId === panel.id ? 'selected' : ''}`}
+                            >
+                              {panel.label}
+                            </button>
+                          ))}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+
+                  <AnimatePresence>
+                    {showFrameSelection && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.3 }}
+                        className="product-show-option-group"
+                      >
+                        <h4 className="product-show-option-title">Frame Type</h4>
+                        <div className="product-show-option-buttons">
+                          {availableFrameTypes.map((frameType) => (
+                            <button
+                              key={frameType}
+                              type="button"
+                              onClick={() => handleFrameTypeSelect(frameType)}
+                              className={`product-show-option-button ${selectedFrameType === frameType ? 'selected' : ''}`}
+                            >
+                              {getFrameTypeLabel(frameType, selectedPrintOption ?? undefined)}
+                            </button>
+                          ))}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+
+                  <AnimatePresence>
+                    {selectedFrameType && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.3 }}
+                        className="product-show-option-group"
+                      >
+                        <h4 className="product-show-option-title">Size</h4>
+                        <div className="product-show-option-buttons">
+                          {getAvailableSizes().map((sizeId) => (
+                            <button
+                              key={sizeId}
+                              onClick={() => handleSizeSelect(sizeId)}
+                              className={`product-show-option-button ${selectedSize === sizeId ? 'selected' : ''}`}
+                            >
+                              {resolveSizeDisplay(sizeId, printSizeCatalog)}
+                            </button>
+                          ))}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              ) : null}
+
+              <div className="product-show-purchase">
+                <button
+                  className="product-show-purchase-button"
+                  disabled={product.isPrint ? !selectionComplete : false}
+                  onClick={() => {
+                    if (product.isPrint && !selectionComplete) return;
+
+                    const priceValue = currentPriceCents / 100;
+                    const frameLabel = selectedFrameType
+                      ? getFrameTypeLabel(selectedFrameType, selectedPrintOption ?? undefined)
+                      : '';
+
+                    let lineName = product.name;
+                    let cartId = `${product.id}-${selectedSize || 'default'}-${selectedPrintOption || 'original'}-${selectedFrameType || 'none'}`;
+
+                    if (
+                      bundleEnabled &&
+                      activeBundle &&
+                      selectedEdition &&
+                      selectedPrintOption &&
+                      selectedFrameType &&
+                      selectedSize
+                    ) {
+                      const suffix = formatBundleCartLineSuffix({
+                        bundle: activeBundle,
+                        edition: selectedEdition,
+                        panelId: selectedEdition === 'individual' ? selectedPanelId : null,
+                        material: selectedPrintOption,
+                        frame: selectedFrameType,
+                        sizeKey: selectedSize,
+                        frameLabel,
+                        catalog: printSizeCatalog,
+                      });
+                      lineName = `${product.name} — ${suffix}`;
+                      cartId = buildBundleCartItemId({
+                        productId: product.id,
+                        edition: selectedEdition,
+                        panelId: selectedEdition === 'individual' ? selectedPanelId : null,
+                        material: selectedPrintOption,
+                        frame: selectedFrameType,
+                        sizeKey: selectedSize,
+                      });
+                    }
+
+                    const selectedImage = allImages[currentImageIndex] ?? product.mainImage;
+                    const sizeDisplay = selectedSize
+                      ? resolveSizeDisplay(selectedSize, printSizeCatalog)
+                      : product.dimensions;
+                    addItem({
+                      id: cartId,
+                      name: lineName,
+                      price: priceValue,
+                      image: selectedImage,
+                      size: sizeDisplay,
+                      material: selectedPrintOption || product.medium,
+                      isPrint: Boolean(product.isPrint),
+                      frameType: selectedFrameType || undefined,
+                      printMaterial: selectedPrintOption || undefined,
+                      sizeLabel: selectedSize
+                        ? resolveSizeDisplay(selectedSize, printSizeCatalog)
+                        : undefined,
+                      printEdition: selectedEdition || undefined,
+                      printPanelId:
+                        selectedEdition === 'individual' ? selectedPanelId || undefined : undefined,
+                      printPanelLabel:
+                        selectedEdition === 'individual' && selectedPanelId && activeBundle
+                          ? getPanelLabel(activeBundle, selectedPanelId)
+                          : undefined,
+                      assetUrl: selectedImage,
+                      productId: product.dbProductId,
+                      variantId: product.dbVariantId,
+                      variantSku: product.variantSku,
+                    });
+
+                    setIsOpen(true);
+                  }}
+                >
+                  Add to Cart
+                </button>
+              </div>
+            </div>
+
+            <div className="product-show-spec-grid" aria-label="Artwork details">
+              <div className="product-show-spec">
+                <span className="product-show-spec-label">Size</span>
+                <span className="product-show-spec-value">{specSize}</span>
+              </div>
+              <div className="product-show-spec">
+                <span className="product-show-spec-label">Material</span>
+                <span className="product-show-spec-value">{specMaterial}</span>
+              </div>
+              <div className="product-show-spec">
+                <span className="product-show-spec-label">
+                  {product.isPrint ? 'Edition' : 'Year'}
+                </span>
+                <span className="product-show-spec-value">{specEdition}</span>
+              </div>
+            </div>
           </div>
 
-          {/* Product Details */}
-          <div className="product-show-container">
-            {/* Visualizer */}
-            <div className="product-show-gallery">
+          {/* Gallery — right panel on desktop */}
+          <div
+            className={`product-show-gallery${
+              product.isPrint ? '' : ' is-original'
+            }`}
+          >
               {product.isPrint ? (
                 <>
                   <div
@@ -716,7 +993,7 @@ export default function ProductShow({
                           transition={{ duration: 0.28 }}
                         >
                           <div
-                            className="absolute inset-0 overflow-hidden rounded-lg"
+                            className="absolute inset-0 overflow-hidden"
                             style={{
                               backgroundImage: `url('/images/prints-background.jpg')`,
                               backgroundSize: 'cover',
@@ -930,9 +1207,10 @@ export default function ProductShow({
                       <Image
                         src={allImages[currentImageIndex]}
                         alt={product.name}
-                        width={600}
-                        height={400}
+                        fill
                         className="product-show-image-media"
+                        sizes="(min-width: 1024px) 66vw, 100vw"
+                        priority={currentImageIndex === 0}
                       />
                     </motion.div>
                   </div>
@@ -962,286 +1240,10 @@ export default function ProductShow({
                 </>
               )}
             </div>
-
-            {/* Product Information */}
-            <div className="product-show-info">
-              <h1 className="product-show-title">{product.name}</h1>
-              
-              {/* Print Configuration Options */}
-              {product.isPrint && availableMaterials.length > 0 && (
-                <div className="product-show-print-options">
-                  <h3 className="product-show-section-title">Print Options</h3>
-                  
-                  {/* Material — always shown when configured; Paper hidden if this product has no paper sizes */}
-                  <div className="product-show-option-group">
-                    <h4 className="product-show-option-title">Material</h4>
-                    <div className="product-show-option-buttons">
-                      {availableMaterials.includes('canvas') && (
-                        <button
-                          type="button"
-                          onClick={() => handlePrintOptionSelect('canvas')}
-                          className={`product-show-option-button ${selectedPrintOption === 'canvas' ? 'selected' : ''}`}
-                        >
-                          <span className="product-show-option-icon">🖼️</span>
-                          Canvas
-                        </button>
-                      )}
-                      {availableMaterials.includes('paper') && (
-                        <button
-                          type="button"
-                          onClick={() => handlePrintOptionSelect('paper')}
-                          className={`product-show-option-button ${selectedPrintOption === 'paper' ? 'selected' : ''}`}
-                        >
-                          <span className="product-show-option-icon">📄</span>
-                          Paper
-                        </button>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Edition — Pair or Individual when bundle is enabled */}
-                  <AnimatePresence>
-                    {bundleEnabled && selectedPrintOption && availableEditions.length > 0 && (
-                      <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
-                        exit={{ opacity: 0, height: 0 }}
-                        transition={{ duration: 0.3 }}
-                        className="product-show-option-group"
-                      >
-                        <h4 className="product-show-option-title">Edition</h4>
-                        <div className="product-show-option-buttons">
-                          {availableEditions.map((edition) => (
-                            <button
-                              key={edition}
-                              type="button"
-                              onClick={() => handleEditionSelect(edition)}
-                              className={`product-show-option-button ${selectedEdition === edition ? 'selected' : ''}`}
-                            >
-                              <span className="product-show-option-icon">
-                                {edition === 'pair' ? '👫' : '👤'}
-                              </span>
-                              {activeBundle ? getEditionLabel(activeBundle, edition) : edition}
-                            </button>
-                          ))}
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-
-                  {/* Panel selection for Single edition */}
-                  <AnimatePresence>
-                    {showPanelSelection && activeBundle && (
-                      <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
-                        exit={{ opacity: 0, height: 0 }}
-                        transition={{ duration: 0.3 }}
-                        className="product-show-option-group"
-                      >
-                        <h4 className="product-show-option-title">
-                          {activeBundle.panelSectionLabel || 'Panel'}
-                        </h4>
-                        <div className="product-show-option-buttons">
-                          {sortPanels(activeBundle.panels).map((panel) => (
-                            <button
-                              key={panel.id}
-                              type="button"
-                              onClick={() => handlePanelSelect(panel.id)}
-                              className={`product-show-option-button ${selectedPanelId === panel.id ? 'selected' : ''}`}
-                            >
-                              {panel.label}
-                            </button>
-                          ))}
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-
-                  {/* Frame Type Selection — only frame types with sizes for this material */}
-                  <AnimatePresence>
-                    {showFrameSelection && (
-                      <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
-                        exit={{ opacity: 0, height: 0 }}
-                        transition={{ duration: 0.3 }}
-                        className="product-show-option-group"
-                      >
-                        <h4 className="product-show-option-title">Frame Type</h4>
-                        <div className="product-show-option-buttons">
-                          {availableFrameTypes.map((frameType) => (
-                            <button
-                              key={frameType}
-                              type="button"
-                              onClick={() => handleFrameTypeSelect(frameType)}
-                              className={`product-show-option-button ${selectedFrameType === frameType ? 'selected' : ''}`}
-                            >
-                              <span className="product-show-option-icon">
-                                {frameType === 'scrollFrame'
-                                  ? '📜'
-                                  : frameType === 'noFrame' && selectedPrintOption === 'paper'
-                                    ? '📄'
-                                    : frameType === 'noFrame' && selectedPrintOption === 'canvas'
-                                      ? '🎨'
-                                      : '🖼️'}
-                              </span>
-                              {getFrameTypeLabel(frameType, selectedPrintOption ?? undefined)}
-                            </button>
-                          ))}
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-
-                  {/* Size Selection */}
-                  <AnimatePresence>
-                    {selectedFrameType && (
-                      <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
-                        exit={{ opacity: 0, height: 0 }}
-                        transition={{ duration: 0.3 }}
-                        className="product-show-option-group"
-                      >
-                        <h4 className="product-show-option-title">Size</h4>
-                        <div className="product-show-option-buttons">
-                          {getAvailableSizes().map((sizeId) => (
-                            <button
-                              key={sizeId}
-                              onClick={() => handleSizeSelect(sizeId)}
-                              className={`product-show-option-button ${selectedSize === sizeId ? 'selected' : ''}`}
-                            >
-                              {resolveSizeDisplay(sizeId, printSizeCatalog)}
-                            </button>
-                          ))}
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-              )}
-
-              {/* Product Details */}
-              <div className="product-show-details">
-                <div className="product-show-detail-row">
-                  <span className="product-show-detail-label">Dimensions:</span>
-                  <span className="product-show-detail-value">{product.dimensions}</span>
-                </div>
-                <div className="product-show-detail-row">
-                  <span className="product-show-detail-label">Medium:</span>
-                  <span className="product-show-detail-value">{product.medium}</span>
-                </div>
-                <div className="product-show-detail-row">
-                  <span className="product-show-detail-label">Year:</span>
-                  <span className="product-show-detail-value">{product.year}</span>
-                </div>
-              </div>
-
-              {/* Description */}
-              <div className="product-show-description">
-                <h3 className="product-show-section-title">Description</h3>
-                {product.description
-                  .split(/\n\s*\n/)
-                  .map((para) => para.trim())
-                  .filter(Boolean)
-                  .map((para, index) => (
-                    <p key={index}>{para}</p>
-                  ))}
-              </div>
-
-              {/* Price and Purchase */}
-              <div className="product-show-purchase">
-                <div className="product-show-price">
-                  <span className="product-show-price-label">Price:</span>
-                  <span className="product-show-price-value">{currentPriceDisplay}</span>
-                </div>
-                <button 
-                  className="product-show-purchase-button"
-                  disabled={product.isPrint ? !selectionComplete : false}
-                  onClick={() => {
-                    if (product.isPrint && !selectionComplete) return;
-
-                    const priceValue = currentPriceCents / 100;
-                    const frameLabel = selectedFrameType
-                      ? getFrameTypeLabel(selectedFrameType, selectedPrintOption ?? undefined)
-                      : '';
-
-                    let lineName = product.name;
-                    let cartId = `${product.id}-${selectedSize || 'default'}-${selectedPrintOption || 'original'}-${selectedFrameType || 'none'}`;
-
-                    if (
-                      bundleEnabled &&
-                      activeBundle &&
-                      selectedEdition &&
-                      selectedPrintOption &&
-                      selectedFrameType &&
-                      selectedSize
-                    ) {
-                      const suffix = formatBundleCartLineSuffix({
-                        bundle: activeBundle,
-                        edition: selectedEdition,
-                        panelId: selectedEdition === 'individual' ? selectedPanelId : null,
-                        material: selectedPrintOption,
-                        frame: selectedFrameType,
-                        sizeKey: selectedSize,
-                        frameLabel,
-                        catalog: printSizeCatalog,
-                      });
-                      lineName = `${product.name} — ${suffix}`;
-                      cartId = buildBundleCartItemId({
-                        productId: product.id,
-                        edition: selectedEdition,
-                        panelId: selectedEdition === 'individual' ? selectedPanelId : null,
-                        material: selectedPrintOption,
-                        frame: selectedFrameType,
-                        sizeKey: selectedSize,
-                      });
-                    }
-
-                    const selectedImage = allImages[currentImageIndex] ?? product.mainImage;
-                    const sizeDisplay = selectedSize
-                      ? resolveSizeDisplay(selectedSize, printSizeCatalog)
-                      : product.dimensions;
-                    addItem({
-                      id: cartId,
-                      name: lineName,
-                      price: priceValue,
-                      image: selectedImage,
-                      size: sizeDisplay,
-                      material: selectedPrintOption || product.medium,
-                      isPrint: Boolean(product.isPrint),
-                      frameType: selectedFrameType || undefined,
-                      printMaterial: selectedPrintOption || undefined,
-                      sizeLabel: selectedSize
-                        ? resolveSizeDisplay(selectedSize, printSizeCatalog)
-                        : undefined,
-                      printEdition: selectedEdition || undefined,
-                      printPanelId:
-                        selectedEdition === 'individual' ? selectedPanelId || undefined : undefined,
-                      printPanelLabel:
-                        selectedEdition === 'individual' && selectedPanelId && activeBundle
-                          ? getPanelLabel(activeBundle, selectedPanelId)
-                          : undefined,
-                      assetUrl: selectedImage,
-                      productId: product.dbProductId,
-                      variantId: product.dbVariantId,
-                      variantSku: product.variantSku,
-                    });
-                    
-                    setIsOpen(true);
-                  }}
-                >
-                  Add to Cart
-                </button>
-              </div>
-            </div>
           </div>
-        </div>
       </main>
 
-      {/* Footer */}
       <Footer />
     </div>
   );
-} 
+}
