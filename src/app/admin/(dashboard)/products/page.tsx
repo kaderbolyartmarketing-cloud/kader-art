@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { Suspense } from 'react'
 import { createClient } from '../../../../lib/supabase/server'
 import { fetchCategoryLookupRows, rootCategoryFilterOptions } from '../../../../lib/supabase/category-lookup'
 import {
@@ -174,7 +175,9 @@ export default async function ProductsPage() {
         </div>
       </div>
 
-      <ProductsInventoryClient products={rows} categoryOptions={categoryOptions} stats={stats} />
+      <Suspense fallback={<p className="admin-products-v2-loading">Loading products…</p>}>
+        <ProductsInventoryClient products={rows} categoryOptions={categoryOptions} stats={stats} />
+      </Suspense>
     </div>
   )
 }

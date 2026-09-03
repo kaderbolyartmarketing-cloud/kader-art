@@ -65,6 +65,7 @@ import {
   type ProductFormFieldKey,
 } from '@/lib/admin/validate-product-form'
 import { generateProductSku } from '@/lib/admin/generate-product-sku'
+import { productsListHrefFromReturnQuery } from '@/lib/admin/products-list-query'
 
 export type { CategoryOption } from '@/lib/admin/product-category-options'
 
@@ -176,6 +177,8 @@ export interface ProductFormProps {
   initialPrintSizes?: PrintSizeDefinition[]
   /** Raw product metadata (edit) for print bundle hydration. */
   initialMetadata?: unknown
+  /** Encoded products list query string to restore filters when leaving the form. */
+  returnToQuery?: string
 }
 
 export default function ProductForm({
@@ -187,9 +190,15 @@ export default function ProductForm({
   variantCount = 1,
   initialPrintSizes = [],
   initialMetadata,
+  returnToQuery,
 }: ProductFormProps) {
   const router = useRouter()
   const isEdit = mode === 'edit'
+  const productsListHref = productsListHrefFromReturnQuery(returnToQuery)
+  const productsListHrefAfterSave =
+    isEdit && productId
+      ? productsListHrefFromReturnQuery(returnToQuery, { scrollTo: productId })
+      : productsListHref
 
   const [form, setForm] = useState<ProductFormState>(() => {
     const printBundle =
@@ -643,7 +652,7 @@ export default function ProductForm({
         throw new Error(data.error || (isEdit ? 'Failed to update product' : 'Failed to create product'))
       }
 
-      router.push('/admin/products')
+      router.push(productsListHrefAfterSave)
       router.refresh()
     } catch (submitError) {
       setError(
@@ -706,7 +715,7 @@ export default function ProductForm({
           <p className="admin-products-subtitle">{headingSubtitle}</p>
         </div>
         <div className="admin-products-actions">
-          <Link href="/admin/products" className="admin-button secondary">
+          <Link href={productsListHref} className="admin-button secondary">
             Cancel
           </Link>
           <ProductFormHelpButton onClick={() => setWalkthroughOpen(true)} disabled={isSubmitting} />
@@ -1277,7 +1286,7 @@ export default function ProductForm({
           </section>
 
           <div id="tour-section-actions" className="modal-actions">
-            <Link href="/admin/products" className="admin-button secondary">
+            <Link href={productsListHref} className="admin-button secondary">
               Cancel
             </Link>
             <ProductFormHelpButton onClick={() => setWalkthroughOpen(true)} disabled={isSubmitting} />

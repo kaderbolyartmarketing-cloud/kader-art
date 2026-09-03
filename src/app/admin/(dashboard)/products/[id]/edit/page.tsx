@@ -141,9 +141,16 @@ function buildInitialForm(product: ProductRow): ProductFormState {
   }
 }
 
-export default async function EditProductPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function EditProductPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>
+  searchParams: Promise<{ return?: string }>
+}) {
   await requireAdmin()
   const { id } = await params
+  const { return: returnToQuery } = await searchParams
   const supabase = await createClient()
 
   const lookupRows = await fetchCategoryLookupRows(supabase)
@@ -200,6 +207,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
       variantCount={variantCount}
       initialPrintSizes={printSizes}
       initialMetadata={row.metadata}
+      returnToQuery={returnToQuery}
     />
   )
 }

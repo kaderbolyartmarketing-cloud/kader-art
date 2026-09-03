@@ -98,6 +98,61 @@ interface ProductShowProps {
   };
 }
 
+function mockupHeightPctFromWidth(
+  widthPct: number,
+  aspect: number,
+  containerAspect: number
+): number {
+  return widthPct * aspect * (1 / containerAspect);
+}
+
+/** Map admin pair placement to one panel in a multi-panel bundle. */
+function resolveSinglePanelPlacementLayout(args: {
+  placement: PrintMockupPlacement;
+  panelIndex: number;
+  panelCount: number;
+  aspect: number;
+  gapPct: number;
+  containerAspect: number;
+  maxHeightPct: number;
+}): {
+  groupLeftPct: number;
+  topPct: number;
+  panelWidthPct: number;
+  heightPct: number;
+} {
+  const { placement, panelIndex, panelCount, aspect, gapPct, containerAspect, maxHeightPct } = args;
+  const panelWidthPct =
+    panelCount > 1
+      ? (placement.widthPct - gapPct * (panelCount - 1)) / panelCount
+      : placement.widthPct;
+  const groupLeftPct =
+    panelCount > 1
+      ? placement.leftPct + panelIndex * (panelWidthPct + gapPct)
+      : placement.leftPct;
+  const heightPct = Math.min(
+    mockupHeightPctFromWidth(panelWidthPct, aspect, containerAspect),
+    maxHeightPct
+  );
+  return {
+    groupLeftPct,
+    topPct: placement.topPct,
+    panelWidthPct,
+    heightPct,
+  };
+}
+
+type MockupArtworkLayout = {
+  mode: 'sized' | 'preview-tall' | 'preview-set' | 'preview-default';
+  groupLeftPct: number;
+  topPct: number;
+  panelWidthPct: number;
+  heightPct?: number;
+  aspectRatio?: string;
+  panelCount: number;
+  gapPct: number;
+};
+
 export default function ProductShow({
   product,
   printSizeCatalog = [],
@@ -111,6 +166,7 @@ export default function ProductShow({
   const [selectedPanelId, setSelectedPanelId] = useState<string | null>(null);
   const [selectedFrameType, setSelectedFrameType] = useState<PrintFrameKey | null>(null);
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
+  const [mockupImageAspect, setMockupImageAspect] = useState<number | null>(null);
   const { addItem, setIsOpen } = useCart();
 
   const bundleEnabled = Boolean(product.isPrint && product.printBundle?.enabled && product.printBundle);
@@ -499,6 +555,18 @@ export default function ProductShow({
     if (showPairMockup && setPanelImages.length > 0) {
       return setPanelImages;
     }
+    if (isIndividualPreview && activeBundle && selectedPanelId) {
+      const panel = activeBundle.panels.find((p) => p.id === selectedPanelId);
+      if (panel?.imageUrl?.trim()) {
+        return [
+          {
+            id: panel.id,
+            label: panel.label,
+            imageUrl: panel.imageUrl.trim(),
+          },
+        ];
+      }
+    }
     return [
       {
         id: 'main',
@@ -506,10 +574,74 @@ export default function ProductShow({
         imageUrl: allImages[currentImageIndex] ?? product.mainImage,
       },
     ];
-  }, [showPairMockup, setPanelImages, allImages, currentImageIndex, product.name, product.mainImage]);
+  }, [
+    showPairMockup,
+    setPanelImages,
+    isIndividualPreview,
+    activeBundle,
+    selectedPanelId,
+    allImages,
+    currentImageIndex,
+    product.name,
+    product.mainImage,
+  ]);
 
-  const mockupArtworkLayout = useMemo(() => {
+  const primaryMockupImageUrl = mockupPanelImages[0]?.imageUrl ?? '';
+
+  useEffect(() => {
+    setMockupImageAspect(null);
+  }, [primaryMockupImageUrl]);
+
+  const individualPanelIndex = useMemo(() => {
+    if (!isIndividualPreview || !activeBundle || !selectedPanelId) return 0;
+    const sorted = sortPanels(activeBundle.panels);
+    const index = sorted.findIndex((p) => p.id === selectedPanelId);
+    return index >= 0 ? index : 0;
+  }, [isIndividualPreview, activeBundle, selectedPanelId]);
+
+  const bundlePanelCount = activeBundle?.panels.length ?? 1;
+
+  const mockupArtworkLayout = useMemo((): MockupArtworkLayout => {
     const placement = product.printMockupPlacement ?? null;
+    const resolveImageAspect = (catalogAspect?: number | null) =>
+      catalogAspect ??
+      mockupImageAspect ??
+      (mockupSizeDims
+        ? mockupSizeDims.heightInches / mockupSizeDims.widthInches
+        : 2.75);
+
+    const applySinglePanelPlacement = (
+      aspect: number,
+      base: MockupArtworkLayout
+    ): MockupArtworkLayout | null => {
+      if (!placement) return null;
+      if (isIndividualPreview && bundlePanelCount > 1) {
+        return {
+          ...base,
+          ...resolveSinglePanelPlacementLayout({
+            placement,
+            panelIndex: individualPanelIndex,
+            panelCount: bundlePanelCount,
+            aspect,
+            gapPct: MOCKUP_PANEL_GAP_PCT,
+            containerAspect: MOCKUP_CONTAINER_ASPECT,
+            maxHeightPct: MOCKUP_MAX_HEIGHT_PCT,
+          }),
+        };
+      }
+      const panelWidthPct = placement.widthPct;
+      const heightPct = Math.min(
+        mockupHeightPctFromWidth(panelWidthPct, aspect, MOCKUP_CONTAINER_ASPECT),
+        MOCKUP_MAX_HEIGHT_PCT
+      );
+      return {
+        ...base,
+        groupLeftPct: placement.leftPct,
+        topPct: placement.topPct,
+        panelWidthPct,
+        heightPct,
+      };
+    };
 
     if (mockupSizeDims) {
       const sized = resolveSizedMockupLayout(mockupSizeDims, mockupPanelImages.length);
@@ -522,7 +654,21 @@ export default function ProductShow({
         };
       }
       const aspect = mockupSizeDims.heightInches / mockupSizeDims.widthInches;
-      const heightPct = placement.widthPct * aspect * (1 / MOCKUP_CONTAINER_ASPECT);
+      const placed = applySinglePanelPlacement(aspect, {
+        mode: 'sized',
+        groupLeftPct: 0,
+        topPct: 0,
+        panelWidthPct: 0,
+        aspectRatio: `${mockupSizeDims.widthInches} / ${mockupSizeDims.heightInches}`,
+        panelCount: 1,
+        gapPct: MOCKUP_PANEL_GAP_PCT,
+      });
+      if (placed) return placed;
+      const heightPct = mockupHeightPctFromWidth(
+        placement.widthPct,
+        aspect,
+        MOCKUP_CONTAINER_ASPECT
+      );
       return {
         ...sized,
         groupLeftPct: placement.leftPct,
@@ -533,14 +679,28 @@ export default function ProductShow({
     }
 
     if (isIndividualPreview) {
-      const heightPct = 70;
-      const panelWidthPct = placement?.widthPct ?? 18;
+      const aspect = resolveImageAspect(null);
+      const placed = applySinglePanelPlacement(aspect, {
+        mode: 'preview-tall',
+        groupLeftPct: 0,
+        topPct: 0,
+        panelWidthPct: 0,
+        panelCount: 1,
+        gapPct: MOCKUP_PANEL_GAP_PCT,
+      });
+      if (placed) {
+        return placed;
+      }
+      const panelWidthPct = 18;
       return {
         mode: 'preview-tall' as const,
-        groupLeftPct: placement?.leftPct ?? MOCKUP_WALL_CENTER_X_PCT - panelWidthPct / 2,
-        topPct: placement?.topPct ?? 12,
+        groupLeftPct: MOCKUP_WALL_CENTER_X_PCT - panelWidthPct / 2,
+        topPct: 12,
         panelWidthPct,
-        heightPct,
+        heightPct: Math.min(
+          mockupHeightPctFromWidth(panelWidthPct, aspect, MOCKUP_CONTAINER_ASPECT),
+          MOCKUP_MAX_HEIGHT_PCT
+        ),
         panelCount: 1,
         gapPct: MOCKUP_PANEL_GAP_PCT,
       };
@@ -548,8 +708,10 @@ export default function ProductShow({
 
     if (showPairMockup && mockupPanelImages.length > 1) {
       const count = mockupPanelImages.length;
-      const heightPct = 62;
-      const panelWidthPct = 16;
+      const aspect = resolveImageAspect(null);
+      const panelWidthPct = placement
+        ? (placement.widthPct - MOCKUP_PANEL_GAP_PCT * Math.max(0, count - 1)) / count
+        : 16;
       const totalWidth =
         panelWidthPct * count + MOCKUP_PANEL_GAP_PCT * Math.max(0, count - 1);
       return {
@@ -557,19 +719,30 @@ export default function ProductShow({
         groupLeftPct: placement?.leftPct ?? MOCKUP_WALL_CENTER_X_PCT - totalWidth / 2,
         topPct: placement?.topPct ?? 14,
         panelWidthPct,
-        heightPct,
+        heightPct: placement
+          ? Math.min(
+              mockupHeightPctFromWidth(panelWidthPct, aspect, MOCKUP_CONTAINER_ASPECT),
+              MOCKUP_MAX_HEIGHT_PCT
+            )
+          : 62,
         panelCount: count,
         gapPct: MOCKUP_PANEL_GAP_PCT,
       };
     }
 
     const widthPct = placement?.widthPct ?? 18;
+    const aspect = resolveImageAspect(null);
     return {
       mode: 'preview-default' as const,
       groupLeftPct: placement?.leftPct ?? MOCKUP_WALL_CENTER_X_PCT - widthPct / 2,
       topPct: placement?.topPct ?? 18,
       panelWidthPct: widthPct,
-      heightPct: undefined as number | undefined,
+      heightPct: placement
+        ? Math.min(
+            mockupHeightPctFromWidth(widthPct, aspect, MOCKUP_CONTAINER_ASPECT),
+            MOCKUP_MAX_HEIGHT_PCT
+          )
+        : undefined,
       panelCount: 1,
       gapPct: MOCKUP_PANEL_GAP_PCT,
     };
@@ -579,6 +752,9 @@ export default function ProductShow({
     showPairMockup,
     mockupPanelImages.length,
     product.printMockupPlacement,
+    mockupImageAspect,
+    bundlePanelCount,
+    individualPanelIndex,
   ]);
 
   /** Sized preview: fill print height (mat on sides or crop sides). Default: cover. */
@@ -1058,6 +1234,17 @@ export default function ProductShow({
                                       width={400}
                                       height={300}
                                       className="block max-w-none"
+                                      onLoadingComplete={(img) => {
+                                        if (
+                                          index === 0 &&
+                                          img.naturalWidth > 0 &&
+                                          img.naturalHeight > 0
+                                        ) {
+                                          setMockupImageAspect(
+                                            img.naturalHeight / img.naturalWidth
+                                          );
+                                        }
+                                      }}
                                       style={{
                                         height: '100%',
                                         width: 'auto',
@@ -1073,6 +1260,17 @@ export default function ProductShow({
                                     width={400}
                                     height={300}
                                     className="block"
+                                    onLoadingComplete={(img) => {
+                                      if (
+                                        index === 0 &&
+                                        img.naturalWidth > 0 &&
+                                        img.naturalHeight > 0
+                                      ) {
+                                        setMockupImageAspect(
+                                          img.naturalHeight / img.naturalWidth
+                                        );
+                                      }
+                                    }}
                                     style={
                                       mockupArtworkLayout.mode === 'preview-tall' ||
                                       mockupArtworkLayout.mode === 'preview-set'

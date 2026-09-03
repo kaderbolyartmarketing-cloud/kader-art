@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import Image from 'next/image'
 import { X } from 'lucide-react'
 
@@ -29,6 +30,7 @@ export default function ProductImageMagnifier({
   const imageWrapRef = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(false)
   const [fullscreen, setFullscreen] = useState(false)
+  const [portalReady, setPortalReady] = useState(false)
   const [lens, setLens] = useState({
     x: 0,
     y: 0,
@@ -63,6 +65,10 @@ export default function ProductImageMagnifier({
     const bgX = ((clientX - imgRect.left) / imgRect.width) * 100
     const bgY = ((clientY - imgRect.top) / imgRect.height) * 100
     setLens({ x, y, bgX, bgY, visible: true })
+  }, [])
+
+  useEffect(() => {
+    setPortalReady(true)
   }, [])
 
   useEffect(() => {
@@ -138,41 +144,44 @@ export default function ProductImageMagnifier({
         </span>
       </div>
 
-      {fullscreen ? (
-        <div
-          className="product-print-fullscreen"
-          role="dialog"
-          aria-modal="true"
-          aria-label={alt}
-          onClick={() => setFullscreen(false)}
-        >
-          <button
-            type="button"
-            className="product-print-fullscreen-close"
-            aria-label="Close fullscreen"
-            onClick={(e) => {
-              e.stopPropagation()
-              setFullscreen(false)
-            }}
-          >
-            <X size={22} strokeWidth={1.5} />
-          </button>
-          <div
-            className="product-print-fullscreen-frame"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <Image
-              src={src}
-              alt={alt}
-              width={2000}
-              height={1500}
-              className="product-print-fullscreen-image"
-              sizes="100vw"
-              priority
-            />
-          </div>
-        </div>
-      ) : null}
+      {fullscreen && portalReady
+        ? createPortal(
+            <div
+              className="product-print-fullscreen"
+              role="dialog"
+              aria-modal="true"
+              aria-label={alt}
+              onClick={() => setFullscreen(false)}
+            >
+              <button
+                type="button"
+                className="product-print-fullscreen-close"
+                aria-label="Close fullscreen"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setFullscreen(false)
+                }}
+              >
+                <X size={24} strokeWidth={1.75} aria-hidden />
+              </button>
+              <div
+                className="product-print-fullscreen-frame"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <Image
+                  src={src}
+                  alt={alt}
+                  width={2000}
+                  height={1500}
+                  className="product-print-fullscreen-image"
+                  sizes="100vw"
+                  priority
+                />
+              </div>
+            </div>,
+            document.body
+          )
+        : null}
     </>
   )
 }

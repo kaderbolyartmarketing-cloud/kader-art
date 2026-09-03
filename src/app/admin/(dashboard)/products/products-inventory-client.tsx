@@ -1,9 +1,19 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Filter, Search, ArrowUpDown, Eye, Pencil, Package } from 'lucide-react'
+import {
+  parseProductsListQuery,
+  productsEditHref,
+  serializeProductsListQuery,
+  type ProductsListFilters,
+  type SortKey,
+  type StatusFilter,
+  type StockFilter,
+} from '@/lib/admin/products-list-query'
 
 export type AdminProductRow = {
   id: string
@@ -23,10 +33,6 @@ export type AdminProductRow = {
   imageAlt: string | null
   viewHref: string
 }
-
-type StockFilter = 'all' | 'in_stock' | 'low' | 'out'
-type StatusFilter = 'all' | 'published' | 'draft'
-type SortKey = 'date_desc' | 'date_asc' | 'name_asc' | 'name_desc' | 'price_desc' | 'price_asc' | 'stock_asc' | 'stock_desc'
 
 function formatMoney(cents: number | null): string {
   if (cents == null) return '—'
@@ -71,17 +77,45 @@ export default function ProductsInventoryClient({
   categoryOptions,
   stats,
 }: ProductsInventoryClientProps) {
-  const [search, setSearch] = useState('')
-  const [categoryFilter, setCategoryFilter] = useState<string>('all')
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
-  const [stockFilter, setStockFilter] = useState<StockFilter>('all')
-  const [sort, setSort] = useState<SortKey>('date_desc')
-  const [filtersOpen, setFiltersOpen] = useState(true)
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const filters = useMemo(() => parseProductsListQuery(searchParams), [searchParams])
+  const [searchDraft, setSearchDraft] = useState(filters.search)
+
+  useEffect(() => {
+    setSearchDraft(filters.search)
+  }, [filters.search])
+
+  const replaceFilters = useCallback(
+    (next: ProductsListFilters) => {
+      const query = serializeProductsListQuery(next)
+      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
+    },
+    [pathname, router]
+  )
+
+  const patchFilters = useCallback(
+    (patch: Partial<ProductsListFilters>) => {
+      replaceFilters({ ...filters, ...patch })
+    },
+    [filters, replaceFilters]
+  )
+
+  useEffect(() => {
+    const handle = window.setTimeout(() => {
+      if (searchDraft !== filters.search) {
+        patchFilters({ search: searchDraft })
+      }
+    }, 300)
+
+    return () => window.clearTimeout(handle)
+  }, [searchDraft, filters.search, patchFilters])
 
   const filteredSorted = useMemo(() => {
     let list = [...products]
 
-    const q = search.trim().toLowerCase()
+    const q = filters.search.trim().toLowerCase()
     if (q) {
       list = list.filter(
         (p) =>
@@ -91,26 +125,26 @@ export default function ProductsInventoryClient({
       )
     }
 
-    if (categoryFilter !== 'all') {
-      list = list.filter((p) => p.groupKey === categoryFilter)
+    if (filters.categoryFilter !== 'all') {
+      list = list.filter((p) => p.groupKey === filters.categoryFilter)
     }
 
-    if (statusFilter !== 'all') {
-      list = list.filter((p) => p.status === statusFilter)
+    if (filters.statusFilter !== 'all') {
+      list = list.filter((p) => p.status === filters.statusFilter)
     }
 
-    if (stockFilter !== 'all') {
+    if (filters.stockFilter !== 'all') {
       list = list.filter((p) => {
         const s = stockState(p)
-        if (stockFilter === 'out') return s === 'out'
-        if (stockFilter === 'low') return s === 'low'
-        if (stockFilter === 'in_stock') return s === 'ok'
+        if (filters.stockFilter === 'out') return s === 'out'
+        if (filters.stockFilter === 'low') return s === 'low'
+        if (filters.stockFilter === 'in_stock') return s === 'ok'
         return true
       })
     }
 
     const cmp = (a: AdminProductRow, b: AdminProductRow) => {
-      switch (sort) {
+      switch (filters.sort) {
         case 'name_asc':
           return a.title.localeCompare(b.title)
         case 'name_desc':
@@ -133,7 +167,7 @@ export default function ProductsInventoryClient({
 
     list.sort(cmp)
     return list
-  }, [products, search, categoryFilter, statusFilter, stockFilter, sort])
+  }, [products, filters])
 
   const grouped = useMemo(() => {
     const map = new Map<string, AdminProductRow[]>()
@@ -149,6 +183,21 @@ export default function ProductsInventoryClient({
     })
     return keys.map((k) => ({ groupKey: k, label: map.get(k)![0].categoryLabel, items: map.get(k)! }))
   }, [filteredSorted])
+
+  useEffect(() => {
+    const scrollTo = searchParams.get('scrollTo')
+    if (!scrollTo) return
+
+    const timer = window.setTimeout(() => {
+      const row = document.querySelector(`[data-product-id="${CSS.escape(scrollTo)}"]`)
+      if (row) {
+        row.scrollIntoView({ block: 'center' })
+      }
+      replaceFilters(filters)
+    }, 50)
+
+    return () => window.clearTimeout(timer)
+  }, [searchParams, filteredSorted, filters, replaceFilters])
 
   if (products.length === 0) {
     return (
@@ -194,30 +243,30 @@ export default function ProductsInventoryClient({
               type="search"
               className="admin-products-v2-search-input"
               placeholder="Search title, SKU, or slug…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              value={searchDraft}
+              onChange={(e) => setSearchDraft(e.target.value)}
               aria-label="Search products"
             />
           </div>
           <button
             type="button"
             className="admin-products-v2-filter-toggle"
-            onClick={() => setFiltersOpen((o) => !o)}
-            aria-expanded={filtersOpen}
+            onClick={() => patchFilters({ filtersOpen: !filters.filtersOpen })}
+            aria-expanded={filters.filtersOpen}
           >
             <Filter className="admin-products-v2-icon-sm" aria-hidden />
             Filters
           </button>
         </div>
 
-        {filtersOpen && (
+        {filters.filtersOpen && (
           <div className="admin-products-v2-filters">
             <label className="admin-products-v2-filter-field">
               <span>Category</span>
               <select
                 className="admin-products-v2-select"
-                value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value)}
+                value={filters.categoryFilter}
+                onChange={(e) => patchFilters({ categoryFilter: e.target.value })}
               >
                 <option value="all">All categories</option>
                 {categoryOptions.map((c) => (
@@ -231,8 +280,8 @@ export default function ProductsInventoryClient({
               <span>Status</span>
               <select
                 className="admin-products-v2-select"
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+                value={filters.statusFilter}
+                onChange={(e) => patchFilters({ statusFilter: e.target.value as StatusFilter })}
               >
                 <option value="all">All statuses</option>
                 <option value="published">Published</option>
@@ -243,8 +292,8 @@ export default function ProductsInventoryClient({
               <span>Stock</span>
               <select
                 className="admin-products-v2-select"
-                value={stockFilter}
-                onChange={(e) => setStockFilter(e.target.value as StockFilter)}
+                value={filters.stockFilter}
+                onChange={(e) => patchFilters({ stockFilter: e.target.value as StockFilter })}
               >
                 <option value="all">All stock levels</option>
                 <option value="in_stock">In stock</option>
@@ -254,7 +303,11 @@ export default function ProductsInventoryClient({
             </label>
             <label className="admin-products-v2-filter-field">
               <span>Sort</span>
-              <select className="admin-products-v2-select" value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
+              <select
+                className="admin-products-v2-select"
+                value={filters.sort}
+                onChange={(e) => patchFilters({ sort: e.target.value as SortKey })}
+              >
                 <option value="date_desc">Newest first</option>
                 <option value="date_asc">Oldest first</option>
                 <option value="name_asc">Name A–Z</option>
@@ -304,7 +357,7 @@ export default function ProductsInventoryClient({
                 const st = stockState(product)
                 const barPct = stockBarPercent(product)
                 return (
-                  <tr key={product.id} className="admin-products-v2-row">
+                  <tr key={product.id} className="admin-products-v2-row" data-product-id={product.id}>
                     <td data-label="Product">
                       <div className="admin-products-v2-product-cell">
                         <div className="admin-products-v2-thumb">
@@ -378,7 +431,7 @@ export default function ProductsInventoryClient({
                         >
                           <Eye size={18} />
                         </Link>
-                        <Link href={`/admin/products/${product.id}/edit`} className="admin-products-v2-icon-btn" title="Edit">
+                        <Link href={productsEditHref(product.id, filters)} className="admin-products-v2-icon-btn" title="Edit">
                           <Pencil size={18} />
                         </Link>
                       </div>
