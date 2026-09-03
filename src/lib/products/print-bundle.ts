@@ -13,6 +13,7 @@ import type {
 import {
   emptyPrintMockupDisplaySizes,
   parsePrintMockupDisplaySizes,
+  sanitizePrintMockupBackgroundUrl,
   sanitizePrintMockupDisplaySizes,
   sanitizePrintMockupPlacement,
   MOCKUP_DISPLAY_IMAGE_ASPECT,
@@ -799,13 +800,16 @@ export function buildProductPrintMetadata(args: {
   printFrameOrder?: { canvas: PrintFrameKey[]; paper: PrintFrameKey[] }
   mockupDisplaySizes?: PrintMockupDisplaySizes | null
   mockupPlacement?: PrintMockupPlacement | null
+  mockupBackgroundUrl?: string | null
 }): Record<string, unknown> | null {
   if (!args.isPrint) return null
   const placement = sanitizePrintMockupPlacement(args.mockupPlacement ?? null)
   const placementMeta = placement ? { printMockupPlacement: placement } : {}
+  const customBackground = sanitizePrintMockupBackgroundUrl(args.mockupBackgroundUrl)
+  const backgroundMeta = customBackground ? { printMockupBackgroundUrl: customBackground } : {}
 
   if (args.printBundle?.enabled) {
-    return { printBundle: args.printBundle, ...placementMeta }
+    return { printBundle: args.printBundle, ...placementMeta, ...backgroundMeta }
   }
   if (args.printOptions) {
     const mockupDisplaySizes = sanitizePrintMockupDisplaySizes(
@@ -821,8 +825,9 @@ export function buildProductPrintMetadata(args: {
       ...(args.printFrameOrder ? { printFrameOrder: args.printFrameOrder } : {}),
       ...(hasMockupPick ? { printMockupDisplaySizes: mockupDisplaySizes } : {}),
       ...placementMeta,
+      ...backgroundMeta,
     }
   }
-  if (placement) return { ...placementMeta }
+  if (placement || customBackground) return { ...placementMeta, ...backgroundMeta }
   return null
 }

@@ -30,6 +30,7 @@ import {
   remapPrintMockupDisplaySizes,
   parsePrintMockupDisplaySizes,
   parsePrintMockupPlacement,
+  sanitizePrintMockupBackgroundUrl,
   sanitizePrintMockupPlacement,
   MOCKUP_DISPLAY_IMAGE_ASPECT,
   type PrintFrameKey,
@@ -109,6 +110,8 @@ export interface ProductFormState {
   printMockupDisplaySizes: PrintMockupDisplaySizes
   /** Admin-dragged wall position for storefront mockup. */
   printMockupPlacement: PrintMockupPlacement | null
+  /** Optional custom wall photo; defaults to `/images/prints-background.jpg`. */
+  printMockupBackgroundUrl: string | null
 }
 
 const initialState: ProductFormState = {
@@ -140,6 +143,7 @@ const initialState: ProductFormState = {
   printFrameOrder: { canvas: [], paper: [] },
   printMockupDisplaySizes: emptyPrintMockupDisplaySizes(),
   printMockupPlacement: null,
+  printMockupBackgroundUrl: null,
 }
 
 const LEGACY_FRAME_OPTIONS: FrameOption[] = [
@@ -236,6 +240,14 @@ export default function ProductForm({
               ? (initialMetadata as { printMockupPlacement?: unknown }).printMockupPlacement
               : undefined
           )
+    const mockupBackgroundUrl =
+      initialForm?.printMockupBackgroundUrl !== undefined
+        ? sanitizePrintMockupBackgroundUrl(initialForm.printMockupBackgroundUrl)
+        : sanitizePrintMockupBackgroundUrl(
+            initialMetadata && typeof initialMetadata === 'object'
+              ? (initialMetadata as { printMockupBackgroundUrl?: unknown }).printMockupBackgroundUrl
+              : undefined
+          )
 
     return {
       ...initialState,
@@ -249,6 +261,7 @@ export default function ProductForm({
       printFrameOrder: frameOrder,
       printMockupDisplaySizes: mockupDisplaySizes,
       printMockupPlacement: mockupPlacement,
+      printMockupBackgroundUrl: mockupBackgroundUrl,
     }
   })
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>(initialCategoryIds ?? [])
@@ -628,6 +641,9 @@ export default function ProductForm({
               : undefined,
           printMockupPlacement: form.isPrint
             ? sanitizePrintMockupPlacement(form.printMockupPlacement)
+            : null,
+          printMockupBackgroundUrl: form.isPrint
+            ? sanitizePrintMockupBackgroundUrl(form.printMockupBackgroundUrl)
             : null,
           categoryIds: selectedCategoryIds,
         }),
@@ -1259,8 +1275,13 @@ export default function ProductForm({
               <div className="form-group" style={{ marginTop: 8 }}>
                 <AdminMockupPlacementEditor
                   imageUrl={form.imageUrl}
+                  productSlug={form.slug}
+                  backgroundUrl={form.printMockupBackgroundUrl}
                   value={form.printMockupPlacement}
                   disabled={isSubmitting}
+                  onBackgroundUrlChange={(printMockupBackgroundUrl) =>
+                    setForm((prev) => ({ ...prev, printMockupBackgroundUrl }))
+                  }
                   onChange={(printMockupPlacement) =>
                     setForm((prev) => ({ ...prev, printMockupPlacement }))
                   }

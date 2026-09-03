@@ -5,7 +5,9 @@ import Image from 'next/image'
 import {
   clampPrintMockupPlacementWithHeight,
   defaultPrintMockupPlacement,
+  mockupPanelHeightPct,
   MOCKUP_WALL_BOUNDS,
+  resolvePrintMockupBackgroundUrl,
   type PrintMockupPlacement,
 } from '@/lib/products/print-options-availability'
 
@@ -13,6 +15,9 @@ type AdminMockupPlacementEditorProps = {
   imageUrl: string
   value: PrintMockupPlacement | null
   onChange: (placement: PrintMockupPlacement | null) => void
+  backgroundUrl?: string | null
+  onBackgroundUrlChange?: (url: string | null) => void
+  productSlug?: string
   disabled?: boolean
 }
 
@@ -23,16 +28,25 @@ export default function AdminMockupPlacementEditor({
   imageUrl,
   value,
   onChange,
+  backgroundUrl = null,
+  onBackgroundUrlChange,
+  productSlug = '',
   disabled = false,
 }: AdminMockupPlacementEditorProps) {
   const stageRef = useRef<HTMLDivElement>(null)
+  const backgroundInputRef = useRef<HTMLInputElement>(null)
   const draggingRef = useRef(false)
   const dragOffsetRef = useRef({ x: 0, y: 0 })
   const localRef = useRef<PrintMockupPlacement>(value ?? defaultPrintMockupPlacement())
   const [aspect, setAspect] = useState(1)
+  const [isUploadingBackground, setIsUploadingBackground] = useState(false)
+  const [backgroundError, setBackgroundError] = useState('')
   const [local, setLocal] = useState<PrintMockupPlacement>(
     () => value ?? defaultPrintMockupPlacement()
   )
+
+  const resolvedBackgroundUrl = resolvePrintMockupBackgroundUrl(backgroundUrl)
+  const hasCustomBackground = Boolean(backgroundUrl?.trim())
 
   useEffect(() => {
     if (value) {
@@ -41,12 +55,12 @@ export default function AdminMockupPlacementEditor({
     }
   }, [value])
 
-  const heightPct = local.widthPct * aspect * (16 / 9)
+  const heightPct = mockupPanelHeightPct(local.widthPct, aspect)
   const clamped = clampPrintMockupPlacementWithHeight(local, heightPct)
 
   const commit = useCallback(
     (next: PrintMockupPlacement) => {
-      const h = next.widthPct * aspect * (16 / 9)
+      const h = mockupPanelHeightPct(next.widthPct, aspect)
       const sanitized = clampPrintMockupPlacementWithHeight(next, h)
       localRef.current = sanitized
       setLocal(sanitized)
@@ -101,6 +115,42 @@ export default function AdminMockupPlacementEditor({
     commit(localRef.current)
   }
 
+  const handleBackgroundUpload = async (file: File) => {
+    if (!onBackgroundUrlChange) return
+    if (!productSlug.trim()) {
+      setBackgroundError('Set a product slug before uploading a background.')
+      return
+    }
+
+    setBackgroundError('')
+    setIsUploadingBackground(true)
+    try {
+      const body = new FormData()
+      body.append('file', file)
+      body.append('slug', productSlug)
+
+      const response = await fetch('/api/admin/uploads/product-image', {
+        method: 'POST',
+        body,
+      })
+      const data = await response.json()
+      if (!response.ok) {
+        throw new Error(data.error || 'Background upload failed')
+      }
+
+      onBackgroundUrlChange(data.imageUrl || null)
+    } catch (uploadError) {
+      setBackgroundError(
+        uploadError instanceof Error ? uploadError.message : 'Background upload failed'
+      )
+    } finally {
+      setIsUploadingBackground(false)
+      if (backgroundInputRef.current) {
+        backgroundInputRef.current.value = ''
+      }
+    }
+  }
+
   if (!imageUrl.trim()) {
     return (
       <div className="admin-mockup-placement">
@@ -119,7 +169,8 @@ export default function AdminMockupPlacementEditor({
             Wall mockup placement
           </span>
           <p className="form-help" style={{ margin: 0 }}>
-            Drag the print on the wall. This position is what shoppers see on the product page.
+            Drag the print on the wall. Preview matches the product gallery proportions; this
+            position is what shoppers see on the product page.
           </p>
         </div>
         <div className="admin-mockup-placement-actions">
@@ -167,10 +218,60 @@ export default function AdminMockupPlacementEditor({
         </div>
       </div>
 
+      {onBackgroundUrlChange ? (
+        <div className="admin-mockup-placement-background">
+          <div className="admin-mockup-placement-background-copy">
+            <span className="form-label">Wall background</span>
+            <p className="form-help" style={{ margin: 0 }}>
+              {hasCustomBackground
+                ? 'Using a custom room photo for this product.'
+                : 'Using the default room photo. Upload your own to replace it.'}
+            </p>
+          </div>
+          <div className="admin-mockup-placement-background-actions">
+            <input
+              ref={backgroundInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              className="sr-only"
+              disabled={disabled || isUploadingBackground}
+              onChange={(e) => {
+                const file = e.target.files?.[0]
+                if (file) void handleBackgroundUpload(file)
+              }}
+            />
+            <button
+              type="button"
+              className="admin-button secondary"
+              disabled={disabled || isUploadingBackground}
+              onClick={() => backgroundInputRef.current?.click()}
+            >
+              {isUploadingBackground ? 'Uploading…' : 'Upload background'}
+            </button>
+            {hasCustomBackground ? (
+              <button
+                type="button"
+                className="admin-button secondary"
+                disabled={disabled || isUploadingBackground}
+                onClick={() => {
+                  setBackgroundError('')
+                  onBackgroundUrlChange(null)
+                }}
+              >
+                Use default
+              </button>
+            ) : null}
+          </div>
+          {backgroundError ? (
+            <p className="admin-mockup-placement-background-error">{backgroundError}</p>
+          ) : null}
+        </div>
+      ) : null}
+
       <div ref={stageRef} className="admin-mockup-placement-stage">
         <div
           className="admin-mockup-placement-bg"
-          style={{ backgroundImage: `url('/images/prints-background.jpg')` }}
+          style={{ backgroundImage: `url('${resolvedBackgroundUrl}')` }}
           aria-hidden
         />
         <div

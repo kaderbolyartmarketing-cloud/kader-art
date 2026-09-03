@@ -72,6 +72,8 @@ const printMockupPlacementSchema = z
   .nullable()
   .optional()
 
+const printMockupBackgroundUrlSchema = z.string().trim().min(1).nullable().optional()
+
 const printBundleEditionSchema = z.object({
   allowedFrames: z.array(printFrameKeySchema).default([]),
   printOptions: printOptionsSchema,
@@ -149,6 +151,7 @@ const updateProductSchema = z.object({
   printFrameOrder: printFrameOrderSchema.optional(),
   printMockupDisplaySizes: printMockupDisplaySizesSchema,
   printMockupPlacement: printMockupPlacementSchema,
+  printMockupBackgroundUrl: printMockupBackgroundUrlSchema,
 })
 
 function toCents(amount: number) {
@@ -239,6 +242,7 @@ export async function PATCH(
           delete base.printFrameOrder
           delete base.printMockupDisplaySizes
           delete base.printMockupPlacement
+          delete base.printMockupBackgroundUrl
           const printMeta = buildProductPrintMetadata({
             isPrint: true,
             printBundle: parsed.printBundle ?? null,
@@ -247,6 +251,7 @@ export async function PATCH(
             printFrameOrder: parsed.printFrameOrder,
             mockupDisplaySizes: parsed.printMockupDisplaySizes,
             mockupPlacement: parsed.printMockupPlacement,
+            mockupBackgroundUrl: parsed.printMockupBackgroundUrl,
           })
           return { ...base, ...(printMeta ?? {}) }
         })()
@@ -258,6 +263,7 @@ export async function PATCH(
           delete rest.printFrameOrder
           delete rest.printMockupDisplaySizes
           delete rest.printMockupPlacement
+          delete rest.printMockupBackgroundUrl
           return rest
         })()
 

@@ -142,6 +142,8 @@ export type PrintMockupPlacement = {
 }
 
 /** Hangable wall band calibrated to `/images/prints-background.jpg`. */
+export const DEFAULT_PRINT_MOCKUP_BACKGROUND_URL = '/images/prints-background.jpg'
+
 export const MOCKUP_WALL_BOUNDS = {
   minLeftPct: 6,
   maxRightPct: 78,
@@ -153,6 +155,32 @@ export const MOCKUP_WALL_BOUNDS = {
   defaultTopPct: 18,
   defaultCenterXPct: 40,
 } as const
+
+/**
+ * Width ÷ height of the storefront print gallery stage (desktop sticky panel:
+ * ~2fr column × `calc(100dvh - 88px)`). Admin placement preview and product-show
+ * share this so saved % coordinates map to the same wall photo crop.
+ */
+export const MOCKUP_GALLERY_STAGE_ASPECT = 6 / 5
+
+/** Panel height as % of stage height from width % and image aspect (image H÷W). */
+export function mockupPanelHeightPct(
+  widthPct: number,
+  imageAspect: number,
+  stageAspect: number = MOCKUP_GALLERY_STAGE_ASPECT
+): number {
+  return widthPct * imageAspect / stageAspect
+}
+
+export function sanitizePrintMockupBackgroundUrl(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const trimmed = value.trim()
+  return trimmed.length > 0 ? trimmed : null
+}
+
+export function resolvePrintMockupBackgroundUrl(value?: string | null): string {
+  return sanitizePrintMockupBackgroundUrl(value) ?? DEFAULT_PRINT_MOCKUP_BACKGROUND_URL
+}
 
 export function defaultPrintMockupPlacement(
   widthPct: number = MOCKUP_WALL_BOUNDS.defaultWidthPct

@@ -37,6 +37,9 @@ import {
   type PrintMaterialKey,
   type PrintMockupDisplaySizes,
   type PrintMockupPlacement,
+  MOCKUP_GALLERY_STAGE_ASPECT,
+  mockupPanelHeightPct,
+  resolvePrintMockupBackgroundUrl,
 } from '@/lib/products/print-options-availability';
 import {
   resolveSizeDisplay,
@@ -76,6 +79,8 @@ export interface Product {
   printMockupDisplaySizes?: PrintMockupDisplaySizes;
   /** Admin-dragged wall position for the mockup overlay. */
   printMockupPlacement?: PrintMockupPlacement | null;
+  /** Custom wall photo for mockup; uses default room when unset. */
+  printMockupBackgroundUrl?: string | null;
   /** Primary variant cents from DB; avoids lossy rounding on `price` string. */
   variantPriceCents?: number;
   /** When loaded from Supabase catalog */
@@ -98,13 +103,6 @@ interface ProductShowProps {
   };
 }
 
-function mockupHeightPctFromWidth(
-  widthPct: number,
-  aspect: number,
-  containerAspect: number
-): number {
-  return widthPct * aspect * (1 / containerAspect);
-}
 
 /** Map admin pair placement to one panel in a multi-panel bundle. */
 function resolveSinglePanelPlacementLayout(args: {
@@ -113,7 +111,7 @@ function resolveSinglePanelPlacementLayout(args: {
   panelCount: number;
   aspect: number;
   gapPct: number;
-  containerAspect: number;
+  stageAspect: number;
   maxHeightPct: number;
 }): {
   groupLeftPct: number;
@@ -121,7 +119,7 @@ function resolveSinglePanelPlacementLayout(args: {
   panelWidthPct: number;
   heightPct: number;
 } {
-  const { placement, panelIndex, panelCount, aspect, gapPct, containerAspect, maxHeightPct } = args;
+  const { placement, panelIndex, panelCount, aspect, gapPct, stageAspect, maxHeightPct } = args;
   let panelWidthPct =
     panelCount > 1
       ? (placement.widthPct - gapPct * (panelCount - 1)) / panelCount
@@ -130,7 +128,7 @@ function resolveSinglePanelPlacementLayout(args: {
     panelCount > 1
       ? placement.leftPct + panelIndex * (panelWidthPct + gapPct)
       : placement.leftPct;
-  const heightPct = mockupHeightPctFromWidth(panelWidthPct, aspect, containerAspect);
+  const heightPct = mockupPanelHeightPct(panelWidthPct, aspect, stageAspect);
   if (heightPct > maxHeightPct) {
     const scale = maxHeightPct / heightPct;
     panelWidthPct *= scale;
@@ -140,7 +138,7 @@ function resolveSinglePanelPlacementLayout(args: {
     topPct: placement.topPct,
     panelWidthPct,
     heightPct: Math.min(
-      mockupHeightPctFromWidth(panelWidthPct, aspect, containerAspect),
+      mockupPanelHeightPct(panelWidthPct, aspect, stageAspect),
       maxHeightPct
     ),
   };
@@ -299,15 +297,20 @@ export default function ProductShow({
     return 'Limited Edition Print';
   }, [product.isPrint, activeBundle]);
 
+  const mockupBackgroundUrl = useMemo(
+    () => resolvePrintMockupBackgroundUrl(product.printMockupBackgroundUrl),
+    [product.printMockupBackgroundUrl]
+  );
+
   const specSize = useMemo(() => {
     if (selectedSize) return resolveSizeDisplay(selectedSize, printSizeCatalog);
-    return product.dimensions || '—';
+    return product.dimensions?.trim() || null;
   }, [selectedSize, printSizeCatalog, product.dimensions]);
 
   const specMaterial = useMemo(() => {
     if (selectedPrintOption === 'canvas') return 'Canvas';
     if (selectedPrintOption === 'paper') return 'Paper';
-    return product.medium || '—';
+    return product.medium?.trim() || null;
   }, [selectedPrintOption, product.medium]);
 
   const specEdition = useMemo(() => {
@@ -315,8 +318,10 @@ export default function ProductShow({
       return getEditionLabel(activeBundle, selectedEdition);
     }
     if (product.isPrint) return 'Open Edition';
-    return product.year || '—';
+    return product.year?.trim() || null;
   }, [activeBundle, selectedEdition, product.isPrint, product.year]);
+
+  const hasDescriptionSpecs = Boolean(specSize || specMaterial || specEdition);
 
 
   const sideAwareMainImage = useMemo(
@@ -429,7 +434,6 @@ export default function ProductShow({
   // --- Wall Mockup Helpers (for prints) ---
   // Calibrated to prints-background.jpg: hung art sits in the back-wall band.
   // Drive by BOTH inches so 24x48 and 24x68 render different shapes/sizes.
-  const MOCKUP_CONTAINER_ASPECT = 16 / 9;
   const MOCKUP_REF_WALL_HEIGHT_INCHES = 96; // ~8 ft of hangable wall
   const MOCKUP_WALL_TOP_PCT = 12;
   const MOCKUP_WALL_BOTTOM_PCT = 76;
@@ -451,7 +455,7 @@ export default function ProductShow({
     let panelWidthPct =
       heightPct *
       (dims.widthInches / dims.heightInches) *
-      (1 / MOCKUP_CONTAINER_ASPECT);
+      (1 / MOCKUP_GALLERY_STAGE_ASPECT);
 
     const totalWidthPct =
       panelWidthPct * count + MOCKUP_PANEL_GAP_PCT * Math.max(0, count - 1);
@@ -643,14 +647,14 @@ export default function ProductShow({
             panelCount: bundlePanelCount,
             aspect,
             gapPct: MOCKUP_PANEL_GAP_PCT,
-            containerAspect: MOCKUP_CONTAINER_ASPECT,
+            stageAspect: MOCKUP_GALLERY_STAGE_ASPECT,
             maxHeightPct: MOCKUP_MAX_HEIGHT_PCT,
           }),
         };
       }
       const panelWidthPct = placement.widthPct;
       const heightPct = Math.min(
-        mockupHeightPctFromWidth(panelWidthPct, aspect, MOCKUP_CONTAINER_ASPECT),
+        mockupPanelHeightPct(panelWidthPct, aspect, MOCKUP_GALLERY_STAGE_ASPECT),
         MOCKUP_MAX_HEIGHT_PCT
       );
       return {
@@ -661,6 +665,34 @@ export default function ProductShow({
         heightPct,
       };
     };
+
+    if (isIndividualPreview) {
+      const aspect = resolveImageAspect(selectedPanelId ?? undefined, null);
+      const placed = applySinglePanelPlacement(aspect, {
+        mode: 'preview-tall',
+        groupLeftPct: 0,
+        topPct: 0,
+        panelWidthPct: 0,
+        panelCount: 1,
+        gapPct: MOCKUP_PANEL_GAP_PCT,
+      });
+      if (placed) {
+        return placed;
+      }
+      const panelWidthPct = 18;
+      return {
+        mode: 'preview-tall' as const,
+        groupLeftPct: MOCKUP_WALL_CENTER_X_PCT - panelWidthPct / 2,
+        topPct: 12,
+        panelWidthPct,
+        heightPct: Math.min(
+          mockupPanelHeightPct(panelWidthPct, aspect, MOCKUP_GALLERY_STAGE_ASPECT),
+          MOCKUP_MAX_HEIGHT_PCT
+        ),
+        panelCount: 1,
+        gapPct: MOCKUP_PANEL_GAP_PCT,
+      };
+    }
 
     if (mockupSizeDims) {
       const sized = resolveSizedMockupLayout(mockupSizeDims, mockupPanelImages.length);
@@ -683,10 +715,10 @@ export default function ProductShow({
         gapPct: MOCKUP_PANEL_GAP_PCT,
       });
       if (placed) return placed;
-      const heightPct = mockupHeightPctFromWidth(
+      const heightPct = mockupPanelHeightPct(
         placement.widthPct,
         aspect,
-        MOCKUP_CONTAINER_ASPECT
+        MOCKUP_GALLERY_STAGE_ASPECT
       );
       return {
         ...sized,
@@ -694,34 +726,6 @@ export default function ProductShow({
         topPct: placement.topPct,
         panelWidthPct: placement.widthPct,
         heightPct,
-      };
-    }
-
-    if (isIndividualPreview) {
-      const aspect = resolveImageAspect(selectedPanelId ?? undefined, null);
-      const placed = applySinglePanelPlacement(aspect, {
-        mode: 'preview-tall',
-        groupLeftPct: 0,
-        topPct: 0,
-        panelWidthPct: 0,
-        panelCount: 1,
-        gapPct: MOCKUP_PANEL_GAP_PCT,
-      });
-      if (placed) {
-        return placed;
-      }
-      const panelWidthPct = 18;
-      return {
-        mode: 'preview-tall' as const,
-        groupLeftPct: MOCKUP_WALL_CENTER_X_PCT - panelWidthPct / 2,
-        topPct: 12,
-        panelWidthPct,
-        heightPct: Math.min(
-          mockupHeightPctFromWidth(panelWidthPct, aspect, MOCKUP_CONTAINER_ASPECT),
-          MOCKUP_MAX_HEIGHT_PCT
-        ),
-        panelCount: 1,
-        gapPct: MOCKUP_PANEL_GAP_PCT,
       };
     }
 
@@ -733,10 +737,10 @@ export default function ProductShow({
         : 16;
       let scaledPanelWidthPct = panelWidthPct;
       if (placement) {
-        const naturalHeight = mockupHeightPctFromWidth(
+        const naturalHeight = mockupPanelHeightPct(
           scaledPanelWidthPct,
           aspect,
-          MOCKUP_CONTAINER_ASPECT
+          MOCKUP_GALLERY_STAGE_ASPECT
         );
         if (naturalHeight > MOCKUP_MAX_HEIGHT_PCT) {
           scaledPanelWidthPct *= MOCKUP_MAX_HEIGHT_PCT / naturalHeight;
@@ -763,7 +767,7 @@ export default function ProductShow({
       panelWidthPct: widthPct,
       heightPct: placement
         ? Math.min(
-            mockupHeightPctFromWidth(widthPct, aspect, MOCKUP_CONTAINER_ASPECT),
+            mockupPanelHeightPct(widthPct, aspect, MOCKUP_GALLERY_STAGE_ASPECT),
             MOCKUP_MAX_HEIGHT_PCT
           )
         : undefined,
@@ -923,17 +927,38 @@ export default function ProductShow({
             <div className="product-show-info-body">
               <p className="product-show-eyebrow">{productTypeLabel}</p>
               <h1 className="product-show-title">{product.name}</h1>
-              <p className="product-show-price-display">{currentPriceDisplay}</p>
 
-              {product.description ? (
+              {product.description || hasDescriptionSpecs ? (
                 <div className="product-show-description">
                   {product.description
-                    .split(/\n\s*\n/)
-                    .map((para) => para.trim())
-                    .filter(Boolean)
-                    .map((para, index) => (
-                      <p key={index}>{para}</p>
-                    ))}
+                    ? product.description
+                        .split(/\n\s*\n/)
+                        .map((para) => para.trim())
+                        .filter(Boolean)
+                        .map((para, index) => <p key={index}>{para}</p>)
+                    : null}
+                  {hasDescriptionSpecs ? (
+                    <dl className="product-show-description-specs">
+                      {specMaterial ? (
+                        <div className="product-show-description-spec">
+                          <dt>Material</dt>
+                          <dd>{specMaterial}</dd>
+                        </div>
+                      ) : null}
+                      {specEdition ? (
+                        <div className="product-show-description-spec">
+                          <dt>{product.isPrint ? 'Edition' : 'Year'}</dt>
+                          <dd>{specEdition}</dd>
+                        </div>
+                      ) : null}
+                      {specSize ? (
+                        <div className="product-show-description-spec">
+                          <dt>Size</dt>
+                          <dd>{specSize}</dd>
+                        </div>
+                      ) : null}
+                    </dl>
+                  ) : null}
                 </div>
               ) : null}
 
@@ -941,7 +966,7 @@ export default function ProductShow({
                 <div className="product-show-print-options">
                   <h3 className="product-show-section-title">Configure your print</h3>
 
-                  <div className="product-show-option-group">
+                  <div className="product-show-option-group product-show-option-group--full">
                     <h4 className="product-show-option-title">Material</h4>
                     <div className="product-show-option-buttons">
                       {availableMaterials.includes('canvas') && (
@@ -965,113 +990,125 @@ export default function ProductShow({
                     </div>
                   </div>
 
-                  <AnimatePresence>
-                    {bundleEnabled && selectedPrintOption && availableEditions.length > 0 && (
-                      <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
-                        exit={{ opacity: 0, height: 0 }}
-                        transition={{ duration: 0.3 }}
-                        className="product-show-option-group"
-                      >
-                        <h4 className="product-show-option-title">Edition</h4>
-                        <div className="product-show-option-buttons">
-                          {availableEditions.map((edition) => (
-                            <button
-                              key={edition}
-                              type="button"
-                              onClick={() => handleEditionSelect(edition)}
-                              className={`product-show-option-button ${selectedEdition === edition ? 'selected' : ''}`}
-                            >
-                              {activeBundle ? getEditionLabel(activeBundle, edition) : edition}
-                            </button>
-                          ))}
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
+                  {bundleEnabled && selectedPrintOption && availableEditions.length > 0 ? (
+                    <div className="product-show-option-row">
+                      <AnimatePresence>
+                        <motion.div
+                          key="edition-group"
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: 'auto' }}
+                          exit={{ opacity: 0, height: 0 }}
+                          transition={{ duration: 0.3 }}
+                          className="product-show-option-group"
+                        >
+                          <h4 className="product-show-option-title">Edition</h4>
+                          <div className="product-show-option-buttons">
+                            {availableEditions.map((edition) => (
+                              <button
+                                key={edition}
+                                type="button"
+                                onClick={() => handleEditionSelect(edition)}
+                                className={`product-show-option-button ${selectedEdition === edition ? 'selected' : ''}`}
+                              >
+                                {activeBundle ? getEditionLabel(activeBundle, edition) : edition}
+                              </button>
+                            ))}
+                          </div>
+                        </motion.div>
+                      </AnimatePresence>
 
-                  <AnimatePresence>
-                    {showPanelSelection && activeBundle && (
-                      <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
-                        exit={{ opacity: 0, height: 0 }}
-                        transition={{ duration: 0.3 }}
-                        className="product-show-option-group"
-                      >
-                        <h4 className="product-show-option-title">
-                          {activeBundle.panelSectionLabel || 'Panel'}
-                        </h4>
-                        <div className="product-show-option-buttons">
-                          {sortPanels(activeBundle.panels).map((panel) => (
-                            <button
-                              key={panel.id}
-                              type="button"
-                              onClick={() => handlePanelSelect(panel.id)}
-                              className={`product-show-option-button ${selectedPanelId === panel.id ? 'selected' : ''}`}
-                            >
-                              {panel.label}
-                            </button>
-                          ))}
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
+                      <AnimatePresence>
+                        {showPanelSelection && activeBundle ? (
+                          <motion.div
+                            key="panel-group"
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                            transition={{ duration: 0.3 }}
+                            className="product-show-option-group"
+                          >
+                            <h4 className="product-show-option-title">
+                              {activeBundle.panelSectionLabel || 'Panel'}
+                            </h4>
+                            <div className="product-show-option-buttons">
+                              {sortPanels(activeBundle.panels).map((panel) => (
+                                <button
+                                  key={panel.id}
+                                  type="button"
+                                  onClick={() => handlePanelSelect(panel.id)}
+                                  className={`product-show-option-button ${selectedPanelId === panel.id ? 'selected' : ''}`}
+                                >
+                                  {panel.label}
+                                </button>
+                              ))}
+                            </div>
+                          </motion.div>
+                        ) : null}
+                      </AnimatePresence>
+                    </div>
+                  ) : null}
 
-                  <AnimatePresence>
-                    {showFrameSelection && (
-                      <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
-                        exit={{ opacity: 0, height: 0 }}
-                        transition={{ duration: 0.3 }}
-                        className="product-show-option-group"
-                      >
-                        <h4 className="product-show-option-title">Frame Type</h4>
-                        <div className="product-show-option-buttons">
-                          {availableFrameTypes.map((frameType) => (
-                            <button
-                              key={frameType}
-                              type="button"
-                              onClick={() => handleFrameTypeSelect(frameType)}
-                              className={`product-show-option-button ${selectedFrameType === frameType ? 'selected' : ''}`}
-                            >
-                              {getFrameTypeLabel(frameType, selectedPrintOption ?? undefined)}
-                            </button>
-                          ))}
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
+                  {showFrameSelection || selectedFrameType ? (
+                    <div className="product-show-option-row">
+                      <AnimatePresence>
+                        {showFrameSelection ? (
+                          <motion.div
+                            key="frame-group"
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                            transition={{ duration: 0.3 }}
+                            className="product-show-option-group"
+                          >
+                            <h4 className="product-show-option-title">Frame Type</h4>
+                            <div className="product-show-option-buttons">
+                              {availableFrameTypes.map((frameType) => (
+                                <button
+                                  key={frameType}
+                                  type="button"
+                                  onClick={() => handleFrameTypeSelect(frameType)}
+                                  className={`product-show-option-button ${selectedFrameType === frameType ? 'selected' : ''}`}
+                                >
+                                  {getFrameTypeLabel(frameType, selectedPrintOption ?? undefined)}
+                                </button>
+                              ))}
+                            </div>
+                          </motion.div>
+                        ) : null}
+                      </AnimatePresence>
 
-                  <AnimatePresence>
-                    {selectedFrameType && (
-                      <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
-                        exit={{ opacity: 0, height: 0 }}
-                        transition={{ duration: 0.3 }}
-                        className="product-show-option-group"
-                      >
-                        <h4 className="product-show-option-title">Size</h4>
-                        <div className="product-show-option-buttons">
-                          {getAvailableSizes().map((sizeId) => (
-                            <button
-                              key={sizeId}
-                              onClick={() => handleSizeSelect(sizeId)}
-                              className={`product-show-option-button ${selectedSize === sizeId ? 'selected' : ''}`}
-                            >
-                              {resolveSizeDisplay(sizeId, printSizeCatalog)}
-                            </button>
-                          ))}
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
+                      <AnimatePresence>
+                        {selectedFrameType ? (
+                          <motion.div
+                            key="size-group"
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                            transition={{ duration: 0.3 }}
+                            className="product-show-option-group"
+                          >
+                            <h4 className="product-show-option-title">Size</h4>
+                            <div className="product-show-option-buttons">
+                              {getAvailableSizes().map((sizeId) => (
+                                <button
+                                  key={sizeId}
+                                  onClick={() => handleSizeSelect(sizeId)}
+                                  className={`product-show-option-button ${selectedSize === sizeId ? 'selected' : ''}`}
+                                >
+                                  {resolveSizeDisplay(sizeId, printSizeCatalog)}
+                                </button>
+                              ))}
+                            </div>
+                          </motion.div>
+                        ) : null}
+                      </AnimatePresence>
+                    </div>
+                  ) : null}
                 </div>
               ) : null}
+            </div>
 
+            <div className="product-show-info-footer">
               <div className="product-show-purchase">
                 <button
                   className="product-show-purchase-button"
@@ -1152,22 +1189,10 @@ export default function ProductShow({
                   Add to Cart
                 </button>
               </div>
-            </div>
 
-            <div className="product-show-spec-grid" aria-label="Artwork details">
-              <div className="product-show-spec">
-                <span className="product-show-spec-label">Size</span>
-                <span className="product-show-spec-value">{specSize}</span>
-              </div>
-              <div className="product-show-spec">
-                <span className="product-show-spec-label">Material</span>
-                <span className="product-show-spec-value">{specMaterial}</span>
-              </div>
-              <div className="product-show-spec">
-                <span className="product-show-spec-label">
-                  {product.isPrint ? 'Edition' : 'Year'}
-                </span>
-                <span className="product-show-spec-value">{specEdition}</span>
+              <div className="product-show-price-bar" aria-live="polite">
+                <span className="product-show-price-label">Price</span>
+                <p className="product-show-price-display">{currentPriceDisplay}</p>
               </div>
             </div>
           </div>
@@ -1198,7 +1223,7 @@ export default function ProductShow({
                           <div
                             className="absolute inset-0 overflow-hidden"
                             style={{
-                              backgroundImage: `url('/images/prints-background.jpg')`,
+                              backgroundImage: `url('${mockupBackgroundUrl}')`,
                               backgroundSize: 'cover',
                               backgroundPosition: 'center',
                             }}
@@ -1210,15 +1235,22 @@ export default function ProductShow({
                               index *
                                 (mockupArtworkLayout.panelWidthPct +
                                   (mockupArtworkLayout.gapPct ?? MOCKUP_PANEL_GAP_PCT));
-                            const panelAspect = resolvePanelAspect(
-                              panel.id,
-                              mockupSizeDims
-                                ? mockupSizeDims.heightInches / mockupSizeDims.widthInches
-                                : null
-                            );
                             const usesAspectBox =
                               mockupArtworkLayout.mode === 'preview-tall' ||
                               mockupArtworkLayout.mode === 'preview-set';
+                            const panelAspect = resolvePanelAspect(
+                              panel.id,
+                              usesAspectBox
+                                ? null
+                                : mockupSizeDims
+                                  ? mockupSizeDims.heightInches / mockupSizeDims.widthInches
+                                  : null
+                            );
+                            /** Set pairs share one box size so panels match on the wall. */
+                            const boxAspect =
+                              mockupArtworkLayout.mode === 'preview-set'
+                                ? pairMockupLayoutAspect
+                                : panelAspect;
 
                             return (
                               <motion.div
@@ -1239,7 +1271,7 @@ export default function ProductShow({
                                     : usesAspectBox
                                       ? {
                                           width: `${mockupArtworkLayout.panelWidthPct}%`,
-                                          aspectRatio: `${1 / panelAspect}`,
+                                          aspectRatio: `${1 / boxAspect}`,
                                         }
                                       : {
                                           width: `${mockupArtworkLayout.panelWidthPct}%`,
@@ -1248,7 +1280,7 @@ export default function ProductShow({
                                     ? frameStyle.backgroundColor || MOCKUP_MAT_COLOR
                                     : frameStyle.backgroundColor || 'transparent',
                                   boxShadow: frameStyle.frameShadow,
-                                  overflow: useSizedContainMat ? undefined : 'hidden',
+                                  overflow: 'hidden',
                                 }}
                               >
                                 {useSizedContainMat ? (
@@ -1307,7 +1339,7 @@ export default function ProductShow({
                                         ? {
                                             width: '100%',
                                             height: '100%',
-                                            objectFit: 'contain',
+                                            objectFit: 'cover',
                                             objectPosition: 'center',
                                             display: 'block',
                                           }
@@ -1382,16 +1414,22 @@ export default function ProductShow({
                     >
                       <span
                         className="product-show-thumbnail-wall-bg"
-                        style={{ backgroundImage: `url('/images/prints-background.jpg')` }}
+                        style={{ backgroundImage: `url('${mockupBackgroundUrl}')` }}
+                        aria-hidden
                       />
-                      <Image
-                        src={allImages[0] ?? product.mainImage}
-                        alt=""
-                        width={64}
-                        height={64}
-                        className="product-show-thumbnail-wall-art"
-                      />
+                      <span className="product-show-thumbnail-wall-frame" aria-hidden>
+                        <Image
+                          src={allImages[0] ?? product.mainImage}
+                          alt=""
+                          width={48}
+                          height={64}
+                          className="product-show-thumbnail-wall-art"
+                        />
+                      </span>
                     </button>
+
+                    <span className="product-show-thumbnails-divider" aria-hidden />
+
                     {allImages.map((image, index) => (
                       <button
                         key={`print-thumb-${image}-${index}`}
@@ -1407,7 +1445,7 @@ export default function ProductShow({
                           setPrintGalleryView('print');
                           setCurrentImageIndex(index);
                         }}
-                        className={`product-show-thumbnail ${
+                        className={`product-show-thumbnail product-show-thumbnail--print ${
                           printGalleryView === 'print' && currentImageIndex === index
                             ? 'active'
                             : ''
@@ -1416,9 +1454,9 @@ export default function ProductShow({
                         <Image
                           src={image}
                           alt=""
-                          width={64}
-                          height={64}
-                          className="w-full h-full object-cover"
+                          width={56}
+                          height={80}
+                          className="product-show-thumbnail-media"
                         />
                       </button>
                     ))}
@@ -1461,7 +1499,7 @@ export default function ProductShow({
                             alt={`${product.name} view ${index + 1}`}
                             width={64}
                             height={64}
-                            className="w-full h-full object-cover"
+                            className="product-show-thumbnail-media"
                           />
                         </button>
                       ))}
