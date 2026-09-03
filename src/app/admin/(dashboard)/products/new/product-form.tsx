@@ -874,6 +874,57 @@ export default function ProductForm({
                   <span>This item is a print product</span>
                 </label>
               </div>
+
+              <div id="tour-section-image" className="admin-new-product-fields-2">
+                <div className="form-group">
+                  <label htmlFor="imageUrl" className="form-label">
+                    Primary Image URL
+                  </label>
+                  <input
+                    id="imageUrl"
+                    className="form-input"
+                    value={form.imageUrl}
+                    onChange={(e) => setForm((prev) => ({ ...prev, imageUrl: e.target.value }))}
+                    placeholder="https://..."
+                  />
+                  <p className="form-help">Paste an external URL or upload a file below.</p>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="form-input"
+                    onChange={(e) => {
+                      const selectedFile = e.target.files?.[0]
+                      if (selectedFile) {
+                        void handleImageUpload(selectedFile)
+                      }
+                    }}
+                    disabled={isUploadingImage}
+                  />
+                  {isUploadingImage && <p className="form-help">Uploading image...</p>}
+                  {form.imageUrl.trim() ? (
+                    <div className="admin-new-product-image-preview">
+                      <p className="admin-new-product-image-preview-label">Current image</p>
+                      <img
+                        src={form.imageUrl.trim()}
+                        alt={form.imageAlt.trim() || 'Product image preview'}
+                        className="admin-new-product-image-preview-img"
+                      />
+                    </div>
+                  ) : null}
+                </div>
+                <div className="form-group">
+                  <label htmlFor="imageAlt" className="form-label">
+                    Image Alt Text
+                  </label>
+                  <input
+                    id="imageAlt"
+                    className="form-input"
+                    value={form.imageAlt}
+                    onChange={(e) => setForm((prev) => ({ ...prev, imageAlt: e.target.value }))}
+                    placeholder="Optional alt text"
+                  />
+                </div>
+              </div>
             </section>
 
             <section id="tour-section-variant" className="admin-new-product-section">
@@ -1037,7 +1088,7 @@ export default function ProductForm({
           </div>
 
           <section className="admin-new-product-section">
-            <h2 className="admin-new-product-section-title">Categories & Image</h2>
+            <h2 className="admin-new-product-section-title">Categories & Print Options</h2>
 
             {form.isPrint ? (
               <div className="form-group" id="print-options">
@@ -1231,57 +1282,6 @@ export default function ProductForm({
                 productSlug={form.slug || 'your-product-slug'}
               />
               <FieldError field="categories" />
-            </div>
-
-            <div id="tour-section-image" className="admin-new-product-fields-2">
-              <div className="form-group">
-                <label htmlFor="imageUrl" className="form-label">
-                  Primary Image URL
-                </label>
-                <input
-                  id="imageUrl"
-                  className="form-input"
-                  value={form.imageUrl}
-                  onChange={(e) => setForm((prev) => ({ ...prev, imageUrl: e.target.value }))}
-                  placeholder="https://..."
-                />
-                <p className="form-help">Paste an external URL or upload a file below.</p>
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="form-input"
-                  onChange={(e) => {
-                    const selectedFile = e.target.files?.[0]
-                    if (selectedFile) {
-                      void handleImageUpload(selectedFile)
-                    }
-                  }}
-                  disabled={isUploadingImage}
-                />
-                {isUploadingImage && <p className="form-help">Uploading image...</p>}
-                {form.imageUrl.trim() ? (
-                  <div className="admin-new-product-image-preview">
-                    <p className="admin-new-product-image-preview-label">Current image</p>
-                    <img
-                      src={form.imageUrl.trim()}
-                      alt={form.imageAlt.trim() || 'Product image preview'}
-                      className="admin-new-product-image-preview-img"
-                    />
-                  </div>
-                ) : null}
-              </div>
-              <div className="form-group">
-                <label htmlFor="imageAlt" className="form-label">
-                  Image Alt Text
-                </label>
-                <input
-                  id="imageAlt"
-                  className="form-input"
-                  value={form.imageAlt}
-                  onChange={(e) => setForm((prev) => ({ ...prev, imageAlt: e.target.value }))}
-                  placeholder="Optional alt text"
-                />
-              </div>
             </div>
           </section>
 

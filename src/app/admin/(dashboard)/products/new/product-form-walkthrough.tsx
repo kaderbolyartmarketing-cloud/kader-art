@@ -32,6 +32,12 @@ function buildSteps(isPrint: boolean): GuidedWalkthroughStep[] {
       body: 'Enable “This item is a print product” when customers choose material, frame type, and size at checkout. Leave it off for originals and other single-price works.',
     },
     {
+      id: 'image',
+      title: 'Primary image',
+      targetId: 'tour-section-image',
+      body: 'Paste an image URL or upload a file for the gallery and product page. Alt text improves accessibility and SEO.',
+    },
+    {
       id: 'variant',
       title: 'Variant, Pricing & Inventory',
       targetId: 'tour-section-variant',
@@ -54,12 +60,6 @@ function buildSteps(isPrint: boolean): GuidedWalkthroughStep[] {
       title: 'Categories',
       targetId: 'product-categories',
       body: 'Select at least one category so the product appears in the correct storefront collection and URL path (for example, Prints › Animal Migrations).',
-    },
-    {
-      id: 'image',
-      title: 'Primary image',
-      targetId: 'tour-section-image',
-      body: 'Paste an image URL or upload a file for the gallery and product page. Alt text improves accessibility and SEO.',
     },
     {
       id: 'submit',
