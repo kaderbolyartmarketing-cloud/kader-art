@@ -1087,7 +1087,7 @@ export default function ProductShow({
                             transition={{ duration: 0.3 }}
                             className="product-show-option-group"
                           >
-                            <h4 className="product-show-option-title">Size</h4>
+                            <h4 className="product-show-option-title">Size (Mock Image not to scale)</h4>
                             <div className="product-show-option-buttons">
                               {getAvailableSizes().map((sizeId) => (
                                 <button
