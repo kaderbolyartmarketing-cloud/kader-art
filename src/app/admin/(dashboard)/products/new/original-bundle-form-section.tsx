@@ -116,7 +116,7 @@ export default function OriginalBundleFormSection({
 
   return (
     <div className="admin-print-bundle" style={{ marginTop: 8 }}>
-      <label className="admin-print-bundle-enable">
+      <label className="admin-new-product-checkbox" style={{ marginBottom: 12 }}>
         <input
           type="checkbox"
           checked={value.enabled}
