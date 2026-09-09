@@ -2102,7 +2102,7 @@ main {
   align-items: center;
   justify-content: center;
   background: #2a2a2a;
-  padding: clamp(1rem, 3vw, 2rem);
+  padding: 0;
 }
 
 .product-show-gallery-nav {
@@ -2139,30 +2139,20 @@ main {
   position: relative;
   width: 100%;
   height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
   cursor: crosshair;
   overflow: hidden;
 }
 
 .product-print-magnifier-frame {
-  position: relative;
-  max-width: 100%;
-  max-height: 100%;
-  height: 100%;
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  position: absolute;
+  inset: 0;
+  display: block;
 }
 
 .product-print-magnifier-image {
-  max-width: 100%;
-  max-height: 100%;
-  width: auto;
-  height: auto;
   object-fit: contain;
+  object-position: center;
   user-select: none;
   pointer-events: none;
 }
@@ -2245,19 +2235,16 @@ main {
 }
 
 .product-print-fullscreen-frame {
+  position: relative;
   width: min(100%, 1200px);
   height: min(100%, 92vh);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  max-width: 100%;
+  max-height: 100%;
 }
 
 .product-print-fullscreen-image {
-  max-width: 100%;
-  max-height: 100%;
-  width: auto;
-  height: auto;
   object-fit: contain;
+  object-position: center;
 }
 
 @media (hover: none), (pointer: coarse) {
@@ -2813,21 +2800,8 @@ main {
   .product-show-print-stage.is-fullprint .product-show-fullprint-stage {
     position: absolute;
     inset: 0;
-    padding: 0.75rem;
+    padding: 0;
     min-height: 0;
-  }
-
-  .product-show-print-stage.is-fullprint .product-print-magnifier,
-  .product-show-print-stage.is-fullprint .product-print-magnifier-frame {
-    height: 100%;
-    min-height: 0;
-  }
-
-  .product-show-print-stage.is-fullprint .product-print-magnifier-image {
-    width: 100%;
-    height: 100%;
-    max-height: 100%;
-    object-fit: contain;
   }
 
   .product-show-print-stage.is-fullprint .product-show-gallery-nav {

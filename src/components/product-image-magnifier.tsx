@@ -45,15 +45,37 @@ export default function ProductImageMagnifier({
     if (!stage || !imageWrap) return
 
     const stageRect = stage.getBoundingClientRect()
+    const wrapRect = imageWrap.getBoundingClientRect()
     const imgEl = imageWrap.querySelector('img')
-    const imgRect = imgEl?.getBoundingClientRect() ?? imageWrap.getBoundingClientRect()
-    if (imgRect.width <= 0 || imgRect.height <= 0) return
+    const naturalW = imgEl?.naturalWidth ?? 0
+    const naturalH = imgEl?.naturalHeight ?? 0
+    if (wrapRect.width <= 0 || wrapRect.height <= 0 || naturalW <= 0 || naturalH <= 0) return
 
+    const containerAspect = wrapRect.width / wrapRect.height
+    const imageAspect = naturalW / naturalH
+    let renderW: number
+    let renderH: number
+    let offsetX: number
+    let offsetY: number
+    if (imageAspect > containerAspect) {
+      renderW = wrapRect.width
+      renderH = wrapRect.width / imageAspect
+      offsetX = 0
+      offsetY = (wrapRect.height - renderH) / 2
+    } else {
+      renderH = wrapRect.height
+      renderW = wrapRect.height * imageAspect
+      offsetX = (wrapRect.width - renderW) / 2
+      offsetY = 0
+    }
+
+    const imgLeft = wrapRect.left + offsetX
+    const imgTop = wrapRect.top + offsetY
     const overImage =
-      clientX >= imgRect.left &&
-      clientX <= imgRect.right &&
-      clientY >= imgRect.top &&
-      clientY <= imgRect.bottom
+      clientX >= imgLeft &&
+      clientX <= imgLeft + renderW &&
+      clientY >= imgTop &&
+      clientY <= imgTop + renderH
 
     if (!overImage) {
       setLens((prev) => ({ ...prev, visible: false }))
@@ -62,8 +84,8 @@ export default function ProductImageMagnifier({
 
     const x = clientX - stageRect.left
     const y = clientY - stageRect.top
-    const bgX = ((clientX - imgRect.left) / imgRect.width) * 100
-    const bgY = ((clientY - imgRect.top) / imgRect.height) * 100
+    const bgX = ((clientX - imgLeft) / renderW) * 100
+    const bgY = ((clientY - imgTop) / renderH) * 100
     setLens({ x, y, bgX, bgY, visible: true })
   }, [])
 
@@ -111,10 +133,9 @@ export default function ProductImageMagnifier({
           <Image
             src={src}
             alt={alt}
-            width={1600}
-            height={1200}
+            fill
             className="product-print-magnifier-image"
-            sizes="(max-width: 900px) 100vw, 60vw"
+            sizes="(max-width: 1023px) 100vw, 66vw"
             priority
           />
         </div>
@@ -171,8 +192,7 @@ export default function ProductImageMagnifier({
                 <Image
                   src={src}
                   alt={alt}
-                  width={2000}
-                  height={1500}
+                  fill
                   className="product-print-fullscreen-image"
                   sizes="100vw"
                   priority
