@@ -13,6 +13,11 @@ import {
 } from '../../../../../lib/admin/product-price-rules'
 import { zodIssuesToFieldErrors } from '../../../../../lib/admin/validate-product-form'
 import { buildProductPrintMetadata, validatePrintBundleConfig } from '../../../../../lib/products/print-bundle'
+import {
+  buildProductOriginalMetadata,
+  validateOriginalBundleConfig,
+  type OriginalBundleConfig,
+} from '../../../../../lib/products/original-bundle'
 
 const printOptionsSchema = z.object({
   canvas: z.object({
@@ -73,6 +78,30 @@ const printMockupPlacementSchema = z
   .optional()
 
 const printMockupBackgroundUrlSchema = z.string().trim().min(1).nullable().optional()
+
+const originalBundlePanelSchema = z.object({
+  id: z.string().trim().min(1),
+  label: z.string().trim().min(1),
+  imageUrl: z.string().trim().optional(),
+  sortOrder: z.number().int().nonnegative(),
+  priceCents: z.number().int().positive(),
+})
+
+const originalBundlePayloadSchema = z
+  .object({
+    enabled: z.literal(true),
+    editionLabels: z
+      .object({
+        set: z.string().trim().optional(),
+        individual: z.string().trim().optional(),
+      })
+      .optional(),
+    panelSectionLabel: z.string().trim().optional(),
+    panels: z.array(originalBundlePanelSchema).min(2),
+    setPriceCents: z.number().int().positive(),
+  })
+  .nullable()
+  .optional()
 
 const printBundleEditionSchema = z.object({
   allowedFrames: z.array(printFrameKeySchema).default([]),
@@ -152,6 +181,8 @@ const updateProductSchema = z.object({
   printMockupDisplaySizes: printMockupDisplaySizesSchema,
   printMockupPlacement: printMockupPlacementSchema,
   printMockupBackgroundUrl: printMockupBackgroundUrlSchema,
+  originalBundle: originalBundlePayloadSchema,
+  soldOut: z.boolean().optional().default(false),
 })
 
 function toCents(amount: number) {
@@ -175,6 +206,7 @@ export async function PATCH(
       priceUsd,
       printOptions: parsed.printOptions,
       printBundle: parsed.printBundle ?? null,
+      originalBundle: (parsed.originalBundle as OriginalBundleConfig | null) ?? null,
     })
     if (!pricingCheck.ok) {
       return NextResponse.json({ error: pricingCheck.message, fieldErrors: { [pricingCheck.field]: pricingCheck.message } }, { status: 400 })
@@ -185,6 +217,14 @@ export async function PATCH(
       if (!bundleCheck.ok) {
         return NextResponse.json(
           { error: bundleCheck.message, fieldErrors: { printOptions: bundleCheck.message } },
+          { status: 400 }
+        )
+      }
+    } else if (!parsed.isPrint && parsed.originalBundle?.enabled) {
+      const bundleCheck = validateOriginalBundleConfig(parsed.originalBundle)
+      if (!bundleCheck.ok) {
+        return NextResponse.json(
+          { error: bundleCheck.message, fieldErrors: { originalBundle: bundleCheck.message } },
           { status: 400 }
         )
       }
@@ -243,6 +283,8 @@ export async function PATCH(
           delete base.printMockupDisplaySizes
           delete base.printMockupPlacement
           delete base.printMockupBackgroundUrl
+          delete base.originalBundle
+          delete base.soldOut
           const printMeta = buildProductPrintMetadata({
             isPrint: true,
             printBundle: parsed.printBundle ?? null,
@@ -264,7 +306,14 @@ export async function PATCH(
           delete rest.printMockupDisplaySizes
           delete rest.printMockupPlacement
           delete rest.printMockupBackgroundUrl
-          return rest
+          delete rest.originalBundle
+          delete rest.soldOut
+          const originalMeta = buildProductOriginalMetadata({
+            isPrint: false,
+            originalBundle: (parsed.originalBundle as OriginalBundleConfig | null) ?? null,
+            soldOut: Boolean(parsed.soldOut),
+          })
+          return { ...rest, ...(originalMeta ?? {}) }
         })()
 
     const compareAtCents = typeof parsed.compareAtPrice === 'number' ? toCents(parsed.compareAtPrice) : null
@@ -364,6 +413,7 @@ export async function PATCH(
       priceUsd,
       printPrices: parsed.printPrices,
       printBundle: parsed.printBundle ?? null,
+      originalBundle: (parsed.originalBundle as OriginalBundleConfig | null) ?? null,
     })
 
     if (priceRow) {

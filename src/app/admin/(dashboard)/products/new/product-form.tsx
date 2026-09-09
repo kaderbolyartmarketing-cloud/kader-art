@@ -45,7 +45,15 @@ import {
   printBundleFormFromMetadata,
   type PrintBundleFormState,
 } from '@/lib/products/print-bundle'
+import {
+  buildOriginalBundlePayloadFromForm,
+  emptyOriginalBundleFormState,
+  originalBundleFormFromMetadata,
+  parseProductSoldOut,
+  type OriginalBundleFormState,
+} from '@/lib/products/original-bundle'
 import PrintBundleFormSection from '@/app/admin/(dashboard)/products/new/print-bundle-form-section'
+import OriginalBundleFormSection from '@/app/admin/(dashboard)/products/new/original-bundle-form-section'
 import PrintSizeCatalogEditor from '@/app/admin/(dashboard)/products/new/print-size-catalog-editor'
 import PrintFrameSlotEditor, {
   buildMockupDisplayOptions,
@@ -112,6 +120,10 @@ export interface ProductFormState {
   printMockupPlacement: PrintMockupPlacement | null
   /** Optional custom wall photo; defaults to `/images/prints-background.jpg`. */
   printMockupBackgroundUrl: string | null
+  /** Set / single bundle for original artworks (pair, triple, …). */
+  originalBundle: OriginalBundleFormState
+  /** Keep published originals on the storefront as Sold Out (no add to cart). */
+  soldOut: boolean
 }
 
 const initialState: ProductFormState = {
@@ -144,6 +156,8 @@ const initialState: ProductFormState = {
   printMockupDisplaySizes: emptyPrintMockupDisplaySizes(),
   printMockupPlacement: null,
   printMockupBackgroundUrl: null,
+  originalBundle: emptyOriginalBundleFormState(),
+  soldOut: false,
 }
 
 const LEGACY_FRAME_OPTIONS: FrameOption[] = [
@@ -248,6 +262,11 @@ export default function ProductForm({
               ? (initialMetadata as { printMockupBackgroundUrl?: unknown }).printMockupBackgroundUrl
               : undefined
           )
+    const originalBundle =
+      initialForm?.originalBundle ?? originalBundleFormFromMetadata(initialMetadata)
+    const soldOut =
+      initialForm?.soldOut ??
+      (!initialForm?.isPrint && parseProductSoldOut(initialMetadata))
 
     return {
       ...initialState,
@@ -262,6 +281,8 @@ export default function ProductForm({
       printMockupDisplaySizes: mockupDisplaySizes,
       printMockupPlacement: mockupPlacement,
       printMockupBackgroundUrl: mockupBackgroundUrl,
+      originalBundle,
+      soldOut: Boolean(soldOut) && !(initialForm?.isPrint ?? false),
     }
   })
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>(initialCategoryIds ?? [])
@@ -558,10 +579,16 @@ export default function ProductForm({
 
   const scrollToField = (field: ProductFormFieldKey) => {
     const el = document.getElementById(
-      field === 'categories' ? 'product-categories' : field === 'printOptions' ? 'print-options' : field
+      field === 'categories'
+        ? 'product-categories'
+        : field === 'printOptions'
+          ? 'print-options'
+          : field === 'originalBundle'
+            ? 'original-bundle'
+            : field
     )
     el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    if (field !== 'categories' && field !== 'printOptions') {
+    if (field !== 'categories' && field !== 'printOptions' && field !== 'originalBundle') {
       el?.focus()
     }
   }
@@ -599,6 +626,9 @@ export default function ProductForm({
       const method = isEdit ? 'PATCH' : 'POST'
 
       const printBundlePayload = form.isPrint ? buildPrintBundlePayloadFromForm(form.printBundle) : undefined
+      const originalBundlePayload = !form.isPrint
+        ? buildOriginalBundlePayloadFromForm(form.originalBundle)
+        : undefined
 
       const printOptionsPayload =
         form.isPrint && !form.printBundle.enabled
@@ -631,6 +661,8 @@ export default function ProductForm({
           printOptions: printOptionsPayload,
           printPrices: printPricesPayload,
           printBundle: printBundlePayload,
+          originalBundle: originalBundlePayload ?? null,
+          soldOut: !form.isPrint && form.soldOut,
           printFrameOrder:
             printOptionsPayload && !printBundlePayload?.enabled
               ? sanitizePrintFrameOrder(form.printFrameOrder, printOptionsPayload)
@@ -885,11 +917,36 @@ export default function ProductForm({
                   <input
                     type="checkbox"
                     checked={form.isPrint}
-                    onChange={(e) => setForm((prev) => ({ ...prev, isPrint: e.target.checked }))}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        isPrint: e.target.checked,
+                        soldOut: e.target.checked ? false : prev.soldOut,
+                      }))
+                    }
                   />
                   <span>This item is a print product</span>
                 </label>
               </div>
+
+              {!form.isPrint ? (
+                <div className="form-group">
+                  <label className="admin-new-product-checkbox">
+                    <input
+                      type="checkbox"
+                      checked={form.soldOut}
+                      onChange={(e) =>
+                        setForm((prev) => ({ ...prev, soldOut: e.target.checked }))
+                      }
+                    />
+                    <span>Mark as Sold Out</span>
+                  </label>
+                  <p className="form-help" style={{ marginTop: 6 }}>
+                    Keeps the artwork published on the storefront for display, but disables Add to
+                    Cart.
+                  </p>
+                </div>
+              ) : null}
 
               <div id="tour-section-image" className="admin-new-product-fields-2">
                 <div className="form-group">
@@ -1017,7 +1074,7 @@ export default function ProductForm({
               <div className="admin-new-product-fields-2">
                 <div className="form-group">
                   <label htmlFor="price" className="form-label">
-                    Price (USD){form.isPrint ? '' : ' *'}
+                    Price (USD){form.isPrint || form.originalBundle.enabled ? '' : ' *'}
                   </label>
                   <input
                     id="price"
@@ -1030,12 +1087,23 @@ export default function ProductForm({
                       clearFieldError('price')
                       setForm((prev) => ({ ...prev, price: e.target.value }))
                     }}
-                    placeholder={form.isPrint ? 'Optional — set per print size below' : '250.00'}
+                    placeholder={
+                      form.isPrint
+                        ? 'Optional — set per print size below'
+                        : form.originalBundle.enabled
+                          ? 'Optional — set / single prices below'
+                          : '250.00'
+                    }
                     aria-invalid={Boolean(fieldErrors.price)}
                   />
                   {form.isPrint ? (
                     <p className="form-help" style={{ marginTop: 6 }}>
                       Optional for print products. Leave blank when prices are set on each print size below.
+                    </p>
+                  ) : form.originalBundle.enabled ? (
+                    <p className="form-help" style={{ marginTop: 6 }}>
+                      Optional when set / single is enabled. Leave blank to use the lowest configured
+                      set or panel price on lists.
                     </p>
                   ) : null}
                   <FieldError field="price" />
@@ -1104,7 +1172,26 @@ export default function ProductForm({
           </div>
 
           <section className="admin-new-product-section">
-            <h2 className="admin-new-product-section-title">Categories & Print Options</h2>
+            <h2 className="admin-new-product-section-title">
+              {form.isPrint ? 'Categories & Print Options' : 'Categories & Options'}
+            </h2>
+
+            {!form.isPrint ? (
+              <div className="form-group" id="original-bundle">
+                <OriginalBundleFormSection
+                  value={form.originalBundle}
+                  onChange={(originalBundle) => {
+                    clearFieldError('originalBundle')
+                    clearFieldError('price')
+                    setForm((prev) => ({ ...prev, originalBundle }))
+                  }}
+                  productSlug={form.slug}
+                  disabled={isSubmitting}
+                  validationMessage={fieldErrors.originalBundle}
+                  onUploadError={(message) => setError(message)}
+                />
+              </div>
+            ) : null}
 
             {form.isPrint ? (
               <div className="form-group" id="print-options">

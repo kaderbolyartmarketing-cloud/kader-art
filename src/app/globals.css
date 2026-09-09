@@ -2739,6 +2739,37 @@ main {
   border: 0;
 }
 
+.product-show-sold-out {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 1rem 1.15rem;
+  border-radius: 0.75rem;
+  background: rgba(248, 250, 252, 0.06);
+  border: 1px solid rgba(248, 250, 252, 0.14);
+}
+
+.product-show-sold-out-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.4rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(248, 250, 252, 0.12);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.product-show-sold-out-copy {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: rgba(248, 250, 252, 0.65);
+}
+
 .product-show-purchase-button {
   width: 100%;
   padding: 1rem 1.5rem;
@@ -8024,6 +8055,10 @@ main {
   margin-bottom: 0.75rem;
 }
 
+.admin-original-bundle-panel-row {
+  grid-template-columns: auto minmax(7rem, 0.9fr) minmax(6rem, 0.55fr) minmax(8rem, 1.1fr) auto auto;
+}
+
 .admin-print-bundle-panel-preview {
   grid-column: 1 / -1;
 }
@@ -8040,6 +8075,10 @@ main {
   }
 
   .admin-print-bundle-panel-row {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-original-bundle-panel-row {
     grid-template-columns: 1fr;
   }
 }

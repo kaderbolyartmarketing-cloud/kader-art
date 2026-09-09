@@ -42,6 +42,18 @@ import {
   resolvePrintMockupBackgroundUrl,
 } from '@/lib/products/print-options-availability';
 import {
+  buildOriginalBundleCartItemId,
+  formatOriginalBundleCartLineSuffix,
+  getOriginalEditionLabel,
+  getOriginalPanelLabel,
+  lookupOriginalBundlePriceCents,
+  originalBundlePriceRangeCents,
+  resolveOriginalBundleDisplayImage,
+  sortOriginalPanels,
+  type OriginalBundleConfig,
+  type OriginalEditionKey,
+} from '@/lib/products/original-bundle';
+import {
   resolveSizeDisplay,
   resolveSizeInches,
   type PrintSizeDefinition,
@@ -81,6 +93,10 @@ export interface Product {
   printMockupPlacement?: PrintMockupPlacement | null;
   /** Custom wall photo for mockup; uses default room when unset. */
   printMockupBackgroundUrl?: string | null;
+  /** Set / single for original multi-panel artworks. */
+  originalBundle?: OriginalBundleConfig;
+  /** Original kept on display but unavailable to purchase. */
+  soldOut?: boolean;
   /** Primary variant cents from DB; avoids lossy rounding on `price` string. */
   variantPriceCents?: number;
   /** When loaded from Supabase catalog */
@@ -168,11 +184,18 @@ export default function ProductShow({
   const [selectedPanelId, setSelectedPanelId] = useState<string | null>(null);
   const [selectedFrameType, setSelectedFrameType] = useState<PrintFrameKey | null>(null);
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
+  const [selectedOriginalEdition, setSelectedOriginalEdition] =
+    useState<OriginalEditionKey | null>(null);
+  const [selectedOriginalPanelId, setSelectedOriginalPanelId] = useState<string | null>(null);
   const [mockupPanelAspects, setMockupPanelAspects] = useState<Record<string, number>>({});
   const { addItem, setIsOpen } = useCart();
 
   const bundleEnabled = Boolean(product.isPrint && product.printBundle?.enabled && product.printBundle);
   const activeBundle = bundleEnabled ? product.printBundle! : null;
+  const originalBundleEnabled = Boolean(
+    !product.isPrint && product.originalBundle?.enabled && product.originalBundle
+  );
+  const activeOriginalBundle = originalBundleEnabled ? product.originalBundle! : null;
   const parseDisplayPriceToCents = (priceLabel: string): number => {
     const match = priceLabel.match(/[\d,]+(?:\.\d{1,2})?/);
     if (!match) return 0;
@@ -203,6 +226,11 @@ export default function ProductShow({
   }, [activeBundle, selectedEdition, product.printOptions]);
 
   const selectionComplete = useMemo(() => {
+    if (originalBundleEnabled) {
+      if (!selectedOriginalEdition) return false;
+      if (selectedOriginalEdition === 'individual' && !selectedOriginalPanelId) return false;
+      return true;
+    }
     if (!product.isPrint) return true;
     if (!selectedPrintOption) return false;
     if (bundleEnabled) {
@@ -212,6 +240,9 @@ export default function ProductShow({
     return Boolean(selectedFrameType && selectedSize);
   }, [
     product.isPrint,
+    originalBundleEnabled,
+    selectedOriginalEdition,
+    selectedOriginalPanelId,
     bundleEnabled,
     selectedPrintOption,
     selectedEdition,
@@ -221,6 +252,15 @@ export default function ProductShow({
   ]);
 
   const currentPriceCents = useMemo(() => {
+    if (originalBundleEnabled && activeOriginalBundle && selectedOriginalEdition) {
+      const cents = lookupOriginalBundlePriceCents(
+        activeOriginalBundle,
+        selectedOriginalEdition,
+        selectedOriginalEdition === 'individual' ? selectedOriginalPanelId : null
+      );
+      if (typeof cents === 'number') return cents;
+    }
+
     if (
       product.isPrint &&
       activeBundle &&
@@ -276,6 +316,11 @@ export default function ProductShow({
     selectedPrintOption,
     selectedFrameType,
     selectedSize,
+    originalBundleEnabled,
+    activeOriginalBundle,
+    selectedOriginalEdition,
+    selectedOriginalPanelId,
+    printSizeCatalog,
   ]);
 
   const printPriceRange = useMemo(() => {
@@ -284,18 +329,34 @@ export default function ProductShow({
     return printPriceRangeCents(product.printPrices);
   }, [product.isPrint, activeBundle, product.printPrices]);
 
+  const originalPriceRange = useMemo(() => {
+    if (!activeOriginalBundle) return null;
+    return originalBundlePriceRangeCents(activeOriginalBundle);
+  }, [activeOriginalBundle]);
+
   const currentPriceDisplay = useMemo(() => {
+    if (originalBundleEnabled && originalPriceRange && !selectionComplete) {
+      return formatPrintPriceRangeLabel(originalPriceRange);
+    }
     if (product.isPrint && printPriceRange && !selectionComplete) {
       return formatPrintPriceRangeLabel(printPriceRange);
     }
     return formatCentsToDisplayPrice(currentPriceCents);
-  }, [product.isPrint, printPriceRange, selectionComplete, currentPriceCents]);
+  }, [
+    product.isPrint,
+    printPriceRange,
+    originalBundleEnabled,
+    originalPriceRange,
+    selectionComplete,
+    currentPriceCents,
+  ]);
 
   const productTypeLabel = useMemo(() => {
+    if (originalBundleEnabled) return 'Original Collection';
     if (!product.isPrint) return 'Original Artwork';
     if (activeBundle) return 'Print Collection';
     return 'Limited Edition Print';
-  }, [product.isPrint, activeBundle]);
+  }, [product.isPrint, activeBundle, originalBundleEnabled]);
 
   const mockupBackgroundUrl = useMemo(
     () => resolvePrintMockupBackgroundUrl(product.printMockupBackgroundUrl),
@@ -314,26 +375,50 @@ export default function ProductShow({
   }, [selectedPrintOption, product.medium]);
 
   const specEdition = useMemo(() => {
+    if (activeOriginalBundle && selectedOriginalEdition) {
+      return getOriginalEditionLabel(activeOriginalBundle, selectedOriginalEdition);
+    }
     if (activeBundle && selectedEdition) {
       return getEditionLabel(activeBundle, selectedEdition);
     }
     if (product.isPrint) return 'Open Edition';
     return product.year?.trim() || null;
-  }, [activeBundle, selectedEdition, product.isPrint, product.year]);
+  }, [
+    activeBundle,
+    selectedEdition,
+    activeOriginalBundle,
+    selectedOriginalEdition,
+    product.isPrint,
+    product.year,
+  ]);
 
   const hasDescriptionSpecs = Boolean(specSize || specMaterial || specEdition);
 
 
-  const sideAwareMainImage = useMemo(
-    () =>
-      resolveBundleDisplayImage({
-        bundle: activeBundle,
-        edition: selectedEdition,
-        panelId: selectedPanelId,
-        fallbackUrl: product.mainImage,
-      }),
-    [activeBundle, selectedEdition, selectedPanelId, product.mainImage]
-  );
+  const sideAwareMainImage = useMemo(() => {
+    if (activeOriginalBundle) {
+      return resolveOriginalBundleDisplayImage({
+        bundle: activeOriginalBundle,
+        edition: selectedOriginalEdition,
+        panelId: selectedOriginalPanelId,
+        fallbackImage: product.mainImage,
+      });
+    }
+    return resolveBundleDisplayImage({
+      bundle: activeBundle,
+      edition: selectedEdition,
+      panelId: selectedPanelId,
+      fallbackUrl: product.mainImage,
+    });
+  }, [
+    activeBundle,
+    selectedEdition,
+    selectedPanelId,
+    activeOriginalBundle,
+    selectedOriginalEdition,
+    selectedOriginalPanelId,
+    product.mainImage,
+  ]);
 
   const allImages = useMemo(
     () => [sideAwareMainImage, ...product.hoverImages.filter(Boolean)],
@@ -351,6 +436,12 @@ export default function ProductShow({
       setCurrentImageIndex(0);
     }
   }, [bundleEnabled, selectedEdition, selectedPanelId]);
+
+  useEffect(() => {
+    if (originalBundleEnabled) {
+      setCurrentImageIndex(0);
+    }
+  }, [originalBundleEnabled, selectedOriginalEdition, selectedOriginalPanelId]);
 
   const availableMaterials = useMemo(() => {
     if (activeBundle) return getAvailablePrintMaterialsForBundle(activeBundle);
@@ -962,6 +1053,59 @@ export default function ProductShow({
                 </div>
               ) : null}
 
+              {originalBundleEnabled && activeOriginalBundle ? (
+                <div className="product-show-print-options">
+                  <h3 className="product-show-section-title">Configure your artwork</h3>
+
+                  <div className="product-show-option-row">
+                    <div className="product-show-option-group">
+                      <h4 className="product-show-option-title">Edition</h4>
+                      <div className="product-show-option-buttons">
+                        {(['set', 'individual'] as OriginalEditionKey[]).map((edition) => (
+                          <button
+                            key={edition}
+                            type="button"
+                            onClick={() => {
+                              setSelectedOriginalEdition(edition);
+                              if (edition === 'set') {
+                                setSelectedOriginalPanelId(null);
+                              }
+                            }}
+                            className={`product-show-option-button ${
+                              selectedOriginalEdition === edition ? 'selected' : ''
+                            }`}
+                          >
+                            {getOriginalEditionLabel(activeOriginalBundle, edition)}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {selectedOriginalEdition === 'individual' ? (
+                      <div className="product-show-option-group">
+                        <h4 className="product-show-option-title">
+                          {activeOriginalBundle.panelSectionLabel || 'Selection'}
+                        </h4>
+                        <div className="product-show-option-buttons">
+                          {sortOriginalPanels(activeOriginalBundle.panels).map((panel) => (
+                            <button
+                              key={panel.id}
+                              type="button"
+                              onClick={() => setSelectedOriginalPanelId(panel.id)}
+                              className={`product-show-option-button ${
+                                selectedOriginalPanelId === panel.id ? 'selected' : ''
+                              }`}
+                            >
+                              {panel.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+              ) : null}
+
               {product.isPrint && availableMaterials.length > 0 ? (
                 <div className="product-show-print-options">
                   <h3 className="product-show-section-title">Configure your print</h3>
@@ -1110,11 +1254,22 @@ export default function ProductShow({
 
             <div className="product-show-info-footer">
               <div className="product-show-purchase">
-                <button
-                  className="product-show-purchase-button"
-                  disabled={product.isPrint ? !selectionComplete : false}
-                  onClick={() => {
-                    if (product.isPrint && !selectionComplete) return;
+                {product.soldOut ? (
+                  <div className="product-show-sold-out" role="status">
+                    <span className="product-show-sold-out-badge">Sold Out</span>
+                    <p className="product-show-sold-out-copy">
+                      This original is no longer available for purchase.
+                    </p>
+                  </div>
+                ) : (
+                  <button
+                    className="product-show-purchase-button"
+                    disabled={
+                      product.isPrint || originalBundleEnabled ? !selectionComplete : false
+                    }
+                    onClick={() => {
+                    if (product.soldOut) return;
+                    if ((product.isPrint || originalBundleEnabled) && !selectionComplete) return;
 
                     const priceValue = currentPriceCents / 100;
                     const frameLabel = selectedFrameType
@@ -1125,6 +1280,28 @@ export default function ProductShow({
                     let cartId = `${product.id}-${selectedSize || 'default'}-${selectedPrintOption || 'original'}-${selectedFrameType || 'none'}`;
 
                     if (
+                      originalBundleEnabled &&
+                      activeOriginalBundle &&
+                      selectedOriginalEdition
+                    ) {
+                      const suffix = formatOriginalBundleCartLineSuffix({
+                        bundle: activeOriginalBundle,
+                        edition: selectedOriginalEdition,
+                        panelId:
+                          selectedOriginalEdition === 'individual'
+                            ? selectedOriginalPanelId
+                            : null,
+                      });
+                      lineName = `${product.name} — ${suffix}`;
+                      cartId = buildOriginalBundleCartItemId({
+                        productId: product.id,
+                        edition: selectedOriginalEdition,
+                        panelId:
+                          selectedOriginalEdition === 'individual'
+                            ? selectedOriginalPanelId
+                            : null,
+                      });
+                    } else if (
                       bundleEnabled &&
                       activeBundle &&
                       selectedEdition &&
@@ -1177,6 +1354,17 @@ export default function ProductShow({
                         selectedEdition === 'individual' && selectedPanelId && activeBundle
                           ? getPanelLabel(activeBundle, selectedPanelId)
                           : undefined,
+                      originalEdition: selectedOriginalEdition || undefined,
+                      originalPanelId:
+                        selectedOriginalEdition === 'individual'
+                          ? selectedOriginalPanelId || undefined
+                          : undefined,
+                      originalPanelLabel:
+                        selectedOriginalEdition === 'individual' &&
+                        selectedOriginalPanelId &&
+                        activeOriginalBundle
+                          ? getOriginalPanelLabel(activeOriginalBundle, selectedOriginalPanelId)
+                          : undefined,
                       assetUrl: selectedImage,
                       productId: product.dbProductId,
                       variantId: product.dbVariantId,
@@ -1188,6 +1376,7 @@ export default function ProductShow({
                 >
                   Add to Cart
                 </button>
+                )}
               </div>
 
               <div className="product-show-price-bar" aria-live="polite">

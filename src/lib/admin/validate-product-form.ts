@@ -3,7 +3,11 @@ import {
   validatePrintPriceFormMaps,
   type PrintPriceFormMaps,
 } from '@/lib/products/print-pricing'
-import { validatePrintBundleForm } from '@/lib/products/print-bundle'
+import { validatePrintBundleForm, buildPrintBundlePayloadFromForm } from '@/lib/products/print-bundle'
+import {
+  buildOriginalBundlePayloadFromForm,
+  validateOriginalBundleForm,
+} from '@/lib/products/original-bundle'
 import { parseOptionalPriceUsd, validateProductPricing } from '@/lib/admin/product-price-rules'
 import type { ProductFormState } from '@/app/admin/(dashboard)/products/new/product-form'
 
@@ -17,6 +21,7 @@ export type ProductFormFieldKey =
   | 'compareAtPrice'
   | 'categories'
   | 'printOptions'
+  | 'originalBundle'
 
 export type ProductFormFieldErrors = Partial<Record<ProductFormFieldKey, string>>
 
@@ -66,10 +71,20 @@ export function validateProductForm(
   }
 
   const priceUsd = parseUsd(form.price)
+  const printBundlePayload =
+    form.isPrint && form.printBundle?.enabled
+      ? buildPrintBundlePayloadFromForm(form.printBundle)
+      : null
+  const originalBundlePayload =
+    !form.isPrint && form.originalBundle?.enabled
+      ? buildOriginalBundlePayloadFromForm(form.originalBundle)
+      : null
   const pricingCheck = validateProductPricing({
     isPrint: form.isPrint,
     priceUsd,
     printOptions: form.isPrint ? form.printOptions : undefined,
+    printBundle: printBundlePayload,
+    originalBundle: originalBundlePayload,
   })
   if (!pricingCheck.ok) {
     errors[pricingCheck.field] = pricingCheck.message
@@ -145,6 +160,11 @@ export function validateProductForm(
       }
     }
     }
+  } else if (form.originalBundle?.enabled) {
+    const bundleCheck = validateOriginalBundleForm(form.originalBundle)
+    if (!bundleCheck.ok) {
+      errors.originalBundle = bundleCheck.message
+    }
   }
 
   const keys = Object.keys(errors) as ProductFormFieldKey[]
@@ -173,6 +193,7 @@ export function firstInvalidProductFormField(
     'compareAtPrice',
     'categories',
     'printOptions',
+    'originalBundle',
   ]
   return order.find((key) => errors[key]) ?? null
 }
@@ -190,6 +211,7 @@ export function mapApiFieldToFormField(field: string): ProductFormFieldKey | nul
     categoryIds: 'categories',
     printOptions: 'printOptions',
     printPrices: 'printOptions',
+    originalBundle: 'originalBundle',
   }
   return map[field] ?? null
 }

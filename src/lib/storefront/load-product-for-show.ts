@@ -12,6 +12,11 @@ import {
 } from './product-path'
 import { metadataToPrintPricePayload, resolveGalleryPriceLabel } from '@/lib/products/print-pricing'
 import { metadataToPrintBundle, printBundlePriceRangeCents } from '@/lib/products/print-bundle'
+import {
+  metadataToOriginalBundle,
+  originalBundlePriceRangeCents,
+  parseProductSoldOut,
+} from '@/lib/products/original-bundle'
 import { parsePrintFrameOrder, parsePrintMockupDisplaySizes, parsePrintMockupPlacement, sanitizePrintMockupBackgroundUrl } from '@/lib/products/print-options-availability'
 import { fetchPrintSizeCatalog } from '@/lib/supabase/print-size-catalog'
 import type { PrintSizeDefinition } from '@/lib/products/print-sizes'
@@ -215,12 +220,15 @@ export async function loadProductForShow(
   const printOptions = row.is_print ? metadataToPrintOptions(row.metadata) : undefined
   const printPrices = row.is_print ? metadataToPrintPricePayload(row.metadata) : undefined
   const printBundle = row.is_print ? metadataToPrintBundle(row.metadata) : undefined
+  const originalBundle = !row.is_print ? metadataToOriginalBundle(row.metadata) : undefined
+  const soldOut = !row.is_print && parseProductSoldOut(row.metadata)
   const priceStr =
     resolveGalleryPriceLabel({
       isPrint: Boolean(row.is_print),
       variantCents: amountCents,
       printPrices,
       printBundleRange: printBundle ? printBundlePriceRangeCents(printBundle) : null,
+      originalBundleRange: originalBundle ? originalBundlePriceRangeCents(originalBundle) : null,
     }) || formatPriceDetail(amountCents)
 
   const printFrameOrder = row.is_print ? parsePrintFrameOrder(row.metadata) : undefined
@@ -264,6 +272,8 @@ export async function loadProductForShow(
     printMockupDisplaySizes,
     printMockupPlacement,
     printMockupBackgroundUrl,
+    originalBundle,
+    soldOut,
     variantPriceCents: amountCents,
     dbProductId: row.id as string,
     dbVariantId: primary?.id,

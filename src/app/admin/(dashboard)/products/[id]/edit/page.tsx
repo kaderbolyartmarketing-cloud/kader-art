@@ -12,6 +12,7 @@ import {
 import { fetchPrintSizeCatalog } from '@/lib/supabase/print-size-catalog'
 import { parsePrintFrameOrder, derivePrintFrameOrder, parsePrintMockupDisplaySizes, sanitizePrintMockupDisplaySizes, parsePrintMockupPlacement, sanitizePrintMockupBackgroundUrl, sanitizePrintMockupPlacement } from '@/lib/products/print-options-availability'
 import { printBundleFormFromMetadata } from '@/lib/products/print-bundle'
+import { originalBundleFormFromMetadata, parseProductSoldOut } from '@/lib/products/original-bundle'
 
 export const dynamic = 'force-dynamic'
 
@@ -143,6 +144,8 @@ function buildInitialForm(product: ProductRow): ProductFormState {
         ? (product.metadata as { printMockupBackgroundUrl?: unknown }).printMockupBackgroundUrl
         : undefined
     ),
+    originalBundle: originalBundleFormFromMetadata(product.metadata),
+    soldOut: !product.is_print && parseProductSoldOut(product.metadata),
   }
 }
 

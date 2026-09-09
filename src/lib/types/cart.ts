@@ -22,10 +22,16 @@ export interface CartItem {
   sizeLabel?: string;
   /** Set or Single edition for bundle print products. */
   printEdition?: 'pair' | 'individual';
-  /** Panel id when edition is individual. */
+  /** Set / Single panel id when edition is individual. */
   printPanelId?: string;
   /** Panel label snapshot at add-to-cart time. */
   printPanelLabel?: string;
+  /** Set or Single for original artwork bundles. */
+  originalEdition?: 'set' | 'individual';
+  /** Panel id when original edition is individual. */
+  originalPanelId?: string;
+  /** Panel label for original individual selection. */
+  originalPanelLabel?: string;
   /** @deprecated legacy carts — use printPanelId */
   printSide?: 'homme' | 'femme';
   /** Public HTTPS URL of the print image asset (defaults to `image` at fulfillment if relative). */

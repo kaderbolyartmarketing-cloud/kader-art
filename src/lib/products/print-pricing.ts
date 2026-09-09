@@ -302,10 +302,14 @@ export function resolveGalleryPriceLabel(args: {
   printPrices?: PrintPricePayload
   /** Combined Pair + Individual range when bundle is enabled. */
   printBundleRange?: { min: number; max: number } | null
+  /** Set + panel range for original artwork bundles. */
+  originalBundleRange?: { min: number; max: number } | null
 }): string {
   if (args.isPrint) {
     const range = args.printBundleRange ?? printPriceRangeCents(args.printPrices)
     if (range) return formatPrintPriceRangeLabel(range, { wholeDollars: true })
+  } else if (args.originalBundleRange) {
+    return formatPrintPriceRangeLabel(args.originalBundleRange, { wholeDollars: true })
   }
   if (args.variantCents > 0) {
     return formatUsdFromCents(args.variantCents, { wholeDollars: true })
