@@ -1,10 +1,10 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { Filter, Search, ArrowUpDown, Eye, Pencil, Package } from 'lucide-react'
+import { Filter, Search, ArrowUpDown, Eye, Pencil, Package, Trash2 } from 'lucide-react'
 import {
   parseProductsListQuery,
   productsEditHref,
@@ -82,8 +82,30 @@ export default function ProductsInventoryClient({
   const searchParams = useSearchParams()
   const filters = useMemo(() => parseProductsListQuery(searchParams), [searchParams])
   const [searchDraft, setSearchDraft] = useState(filters.search)
+  const [removedIds, setRemovedIds] = useState<Set<string>>(() => new Set())
+  const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [deleteError, setDeleteError] = useState('')
+  /** Last search value we wrote to the URL (or adopted from an external URL change). */
+  const committedSearchRef = useRef(filters.search)
+  const searchParamsRef = useRef(searchParams)
+  searchParamsRef.current = searchParams
 
+  // Drop stale removed ids after a server refresh brings a new product list.
   useEffect(() => {
+    setRemovedIds((prev) => {
+      if (prev.size === 0) return prev
+      const next = new Set<string>()
+      for (const id of prev) {
+        if (products.some((p) => p.id === id)) next.add(id)
+      }
+      return next.size === prev.size ? prev : next
+    })
+  }, [products])
+
+  // Adopt URL search only when it changed outside this input (back/forward, clear, share link).
+  useEffect(() => {
+    if (filters.search === committedSearchRef.current) return
+    committedSearchRef.current = filters.search
     setSearchDraft(filters.search)
   }, [filters.search])
 
@@ -97,25 +119,58 @@ export default function ProductsInventoryClient({
 
   const patchFilters = useCallback(
     (patch: Partial<ProductsListFilters>) => {
-      replaceFilters({ ...filters, ...patch })
+      const current = parseProductsListQuery(searchParamsRef.current)
+      replaceFilters({ ...current, ...patch })
     },
-    [filters, replaceFilters]
+    [replaceFilters]
   )
 
+  // Debounce URL updates only — keep the input as the source of truth while typing.
   useEffect(() => {
+    if (searchDraft === committedSearchRef.current) return
+
     const handle = window.setTimeout(() => {
-      if (searchDraft !== filters.search) {
-        patchFilters({ search: searchDraft })
-      }
+      committedSearchRef.current = searchDraft
+      patchFilters({ search: searchDraft })
     }, 300)
 
     return () => window.clearTimeout(handle)
-  }, [searchDraft, filters.search, patchFilters])
+  }, [searchDraft, patchFilters])
+
+  const handleDeleteProduct = useCallback(
+    async (product: AdminProductRow) => {
+      const confirmed = window.confirm(
+        `Delete “${product.title}”? This permanently removes the product and cannot be undone.`
+      )
+      if (!confirmed) return
+
+      setDeleteError('')
+      setDeletingId(product.id)
+      try {
+        const response = await fetch(`/api/admin/products/${product.id}`, {
+          method: 'DELETE',
+        })
+        const data = await response.json().catch(() => ({}))
+        if (!response.ok) {
+          throw new Error(
+            typeof data.error === 'string' ? data.error : 'Failed to delete product'
+          )
+        }
+        setRemovedIds((prev) => new Set(prev).add(product.id))
+        router.refresh()
+      } catch (error) {
+        setDeleteError(error instanceof Error ? error.message : 'Failed to delete product')
+      } finally {
+        setDeletingId(null)
+      }
+    },
+    [router]
+  )
 
   const filteredSorted = useMemo(() => {
-    let list = [...products]
+    let list = products.filter((p) => !removedIds.has(p.id))
 
-    const q = filters.search.trim().toLowerCase()
+    const q = searchDraft.trim().toLowerCase()
     if (q) {
       list = list.filter(
         (p) =>
@@ -167,7 +222,7 @@ export default function ProductsInventoryClient({
 
     list.sort(cmp)
     return list
-  }, [products, filters])
+  }, [products, filters, searchDraft, removedIds])
 
   const grouped = useMemo(() => {
     const map = new Map<string, AdminProductRow[]>()
@@ -327,6 +382,12 @@ export default function ProductsInventoryClient({
         </p>
       </div>
 
+      {deleteError ? (
+        <p className="admin-products-v2-delete-error" role="alert">
+          {deleteError}
+        </p>
+      ) : null}
+
       {filteredSorted.length === 0 ? (
         <p className="admin-products-v2-no-match" role="status">
           No products match your filters. Try clearing search or setting filters to &quot;All&quot;.
@@ -434,6 +495,16 @@ export default function ProductsInventoryClient({
                         <Link href={productsEditHref(product.id, filters)} className="admin-products-v2-icon-btn" title="Edit">
                           <Pencil size={18} />
                         </Link>
+                        <button
+                          type="button"
+                          className="admin-products-v2-icon-btn admin-products-v2-icon-btn--danger"
+                          title="Delete product"
+                          aria-label={`Delete ${product.title}`}
+                          disabled={deletingId === product.id}
+                          onClick={() => void handleDeleteProduct(product)}
+                        >
+                          <Trash2 size={18} />
+                        </button>
                       </div>
                     </td>
                   </tr>

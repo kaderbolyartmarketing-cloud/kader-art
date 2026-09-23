@@ -8777,6 +8777,28 @@ main {
   border-color: #e5e7eb;
 }
 
+.admin-products-v2-icon-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.admin-products-v2-icon-btn--danger:hover {
+  background: #fef2f2;
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+
+.admin-products-v2-delete-error {
+  margin: 0 0 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-size: 0.875rem;
+}
+
 /* Admin Import Page Styles */
 .admin-import {
   display: flex;
