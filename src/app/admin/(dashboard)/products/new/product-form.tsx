@@ -756,14 +756,14 @@ export default function ProductForm({
   const submittingLabel = isEdit ? 'Saving...' : 'Creating...'
 
   return (
-    <div className="admin-products">
+    <div className="admin-products admin-product-form-page">
       <div className="admin-products-header">
         <div className="admin-products-title-section">
           <h1 className="admin-products-title">{headingTitle}</h1>
           <p className="admin-products-subtitle">{headingSubtitle}</p>
         </div>
-        <div className="admin-products-actions">
-          <Link href={productsListHref} className="admin-button secondary">
+        <div className="admin-products-actions admin-product-form-header-actions">
+          <Link href={productsListHref} className="admin-button secondary admin-product-form-cancel-desktop">
             Cancel
           </Link>
           <ProductFormHelpButton onClick={() => setWalkthroughOpen(true)} disabled={isSubmitting} />
@@ -775,7 +775,7 @@ export default function ProductForm({
         </div>
       </div>
 
-      <div className="admin-products-list">
+      <div className="admin-products-list admin-product-form-card">
         <form onSubmit={handleSubmit} className="admin-new-product-form">
           {error && <p className="admin-new-product-error">{error}</p>}
 
@@ -1393,7 +1393,7 @@ export default function ProductForm({
             </div>
           </section>
 
-          <div id="tour-section-actions" className="modal-actions">
+          <div id="tour-section-actions" className="modal-actions admin-product-form-actions">
             <Link href={productsListHref} className="admin-button secondary">
               Cancel
             </Link>

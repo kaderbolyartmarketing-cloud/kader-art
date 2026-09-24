@@ -426,8 +426,8 @@ export default function ProductsInventoryClient({
                             <Image
                               src={product.imageUrl}
                               alt={product.imageAlt || product.title}
-                              width={48}
-                              height={48}
+                              width={56}
+                              height={56}
                               className="admin-products-v2-thumb-img"
                             />
                           ) : (
