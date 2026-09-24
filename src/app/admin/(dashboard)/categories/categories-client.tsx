@@ -3,6 +3,17 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '../../../../lib/supabase/client'
+import {
+  ExternalLink,
+  FolderTree,
+  Layers3,
+  Package,
+  Pencil,
+  Plus,
+  Search,
+  Tag,
+  X,
+} from 'lucide-react'
 
 interface Category {
   id: string
@@ -25,6 +36,7 @@ export default function CategoriesClient({ initialCategories }: CategoriesClient
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [search, setSearch] = useState('')
   const [formData, setFormData] = useState({
     name: '',
     slug: '',
@@ -104,49 +116,61 @@ export default function CategoriesClient({ initialCategories }: CategoriesClient
     setError(null)
   }
 
+  const filteredCategories = categories.filter((category) => {
+    const query = search.trim().toLowerCase()
+    if (!query) return true
+    return [category.name, category.slug, category.description].join(' ').toLowerCase().includes(query)
+  })
+  const assignedProducts = categories.reduce(
+    (total, category) => total + (category.product_categories?.length || 0),
+    0
+  )
+  const emptyCategories = categories.filter(
+    (category) => !category.product_categories?.length
+  ).length
+
   return (
     <>
-      <div className="admin-categories">
-        <div className="admin-categories-header">
-          <div className="admin-categories-title-section">
+      <div className="admin-categories admin-dash">
+        <div className="admin-categories-header admin-dash-header">
+          <div className="admin-categories-title-section admin-dash-heading">
+            <span className="admin-dash-eyebrow">Catalog / Organization</span>
             <h1 className="admin-categories-title">Categories</h1>
             <p className="admin-categories-subtitle">
-              Manage product categories
+              Organize products into storefront collections and maintain clean URLs.
             </p>
           </div>
           <div className="admin-products-actions">
-            <Link
-              href="/admin"
-              className="admin-button secondary"
-            >
-              Back to Dashboard
-            </Link>
             <button
               onClick={() => setIsModalOpen(true)}
-              className="admin-button primary"
+              className="admin-dash-button admin-dash-button--primary"
             >
-              Add Category
+              <Plus aria-hidden /> Add category
             </button>
           </div>
         </div>
 
+        <section className="admin-category-stats" aria-label="Category summary">
+          <article><span className="is-green"><FolderTree aria-hidden /></span><div><small>Total categories</small><strong>{categories.length}</strong><p>Storefront destinations</p></div></article>
+          <article><span className="is-blue"><Package aria-hidden /></span><div><small>Product assignments</small><strong>{assignedProducts}</strong><p>Across all categories</p></div></article>
+          <article><span className="is-amber"><Tag aria-hidden /></span><div><small>Empty categories</small><strong>{emptyCategories}</strong><p>Ready for products</p></div></article>
+        </section>
+
         <div className="admin-categories-list">
+          <div className="admin-category-toolbar">
+            <div>
+              <h2>All categories</h2>
+              <p>{filteredCategories.length} of {categories.length} categories</p>
+            </div>
+            <label className="admin-category-search">
+              <Search aria-hidden />
+              <span className="sr-only">Search categories</span>
+              <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search categories…" />
+            </label>
+          </div>
           {!categories || categories.length === 0 ? (
             <div className="admin-products-empty">
-              <svg
-                className="admin-products-empty-icon"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                aria-hidden="true"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
-                />
-              </svg>
+              <Layers3 className="admin-products-empty-icon" aria-hidden />
               <h3 className="admin-products-empty-title">No categories</h3>
               <p className="admin-products-empty-description">
                 Get started by creating a new category.
@@ -154,18 +178,25 @@ export default function CategoriesClient({ initialCategories }: CategoriesClient
               <div className="admin-products-empty-actions">
                 <button
                   onClick={() => setIsModalOpen(true)}
-                  className="admin-button primary"
+                  className="admin-dash-button admin-dash-button--primary"
                 >
-                  Add Category
+                  <Plus aria-hidden /> Add category
                 </button>
               </div>
             </div>
+          ) : filteredCategories.length === 0 ? (
+            <div className="admin-products-empty">
+              <Search className="admin-products-empty-icon" aria-hidden />
+              <h3 className="admin-products-empty-title">No matching categories</h3>
+              <p className="admin-products-empty-description">Try a different name, slug, or description.</p>
+            </div>
           ) : (
             <ul className="admin-categories-list-items">
-              {categories.map((category) => (
+              {filteredCategories.map((category) => (
                 <li key={category.id} className="admin-categories-list-item">
                   <div className="admin-category-item">
                     <div className="admin-category-content">
+                      <span className="admin-category-item-icon"><Tag aria-hidden /></span>
                       <div className="admin-category-info">
                         <h3 className="admin-category-name">
                           {category.name}
@@ -174,24 +205,24 @@ export default function CategoriesClient({ initialCategories }: CategoriesClient
                           {category.description || 'No description'}
                         </p>
                         <p className="admin-category-description">
-                          Slug: {category.slug} | 
-                          Products: {category.product_categories?.length || 0}
+                          <code>/{category.slug}</code>
+                          <span>{category.product_categories?.length || 0} products</span>
                         </p>
                       </div>
                     </div>
                     <div className="admin-category-actions">
                       <Link
                         href={`/admin/categories/${category.id}/edit`}
-                        className="admin-category-link"
+                        className="admin-category-action"
                       >
-                        Edit
+                        <Pencil aria-hidden /> Edit
                       </Link>
                       <Link
                         href={`/artwork/${category.slug}`}
                         target="_blank"
-                        className="admin-product-link secondary"
+                        className="admin-category-action"
                       >
-                        View
+                        <ExternalLink aria-hidden /> View
                       </Link>
                     </div>
                   </div>
@@ -204,27 +235,18 @@ export default function CategoriesClient({ initialCategories }: CategoriesClient
 
       {isModalOpen && (
         <div className="modal-overlay" onClick={handleClose}>
-          <div className="modal-container" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-container admin-category-modal" role="dialog" aria-modal="true" aria-labelledby="add-category-title" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h2 className="modal-title">Add New Category</h2>
+              <div className="admin-category-modal-title">
+                <span><Tag aria-hidden /></span>
+                <div><h2 id="add-category-title" className="modal-title">Add category</h2><p>Create a new storefront destination.</p></div>
+              </div>
               <button
                 onClick={handleClose}
                 className="modal-close"
                 aria-label="Close modal"
               >
-                <svg
-                  className="modal-close-icon"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M6 18L18 6M6 6l12 12"
-                  />
-                </svg>
+                <X className="modal-close-icon" aria-hidden />
               </button>
             </div>
 

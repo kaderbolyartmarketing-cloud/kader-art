@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useState, useEffect, useRef } from 'react'
 import { createClient } from '../../../../lib/supabase/client'
-import { Home, User, Palette, Mail, ArrowLeft, Save, Eye, Settings, ChevronDown, ChevronUp, RefreshCw, HelpCircle } from 'lucide-react'
+import { Home, User, Palette, Mail, ArrowLeft, ArrowRight, Save, Eye, Settings, ChevronDown, ChevronUp, RefreshCw, HelpCircle, FileText, LayoutGrid } from 'lucide-react'
 
 // Define pages and their content blocks
 const pages = [
@@ -532,11 +532,6 @@ export default function ContentPage() {
     setTimeout(() => setIsRefreshing(false), 1000)
   }
 
-  const handleSaveAndRefresh = async () => {
-    await handleSaveAll()
-    // Refresh happens automatically after save
-  }
-
   const handleIframeLoad = (blockKey: string, content: string) => {
     if (!highlightEnabled || !content) return
     
@@ -756,18 +751,18 @@ export default function ContentPage() {
 
   if (!selectedPage) {
     return (
-      <div className="admin-content">
-        <div className="admin-content-header">
-          <div className="admin-content-title-section">
+      <div className="admin-content admin-dash">
+        <div className="admin-content-header admin-dash-header">
+          <div className="admin-content-title-section admin-dash-heading">
+            <span className="admin-dash-eyebrow">Website / Content</span>
             <h1 className="admin-content-title">Content Management</h1>
             <p className="admin-content-subtitle">
-              Select a page to manage its content blocks
+              Update storefront copy, page metadata, and customer-facing information.
             </p>
           </div>
-          <div className="admin-content-actions">
-            <Link href="/admin" className="admin-button secondary">
-              Back to Dashboard
-            </Link>
+          <div className="admin-content-summary">
+            <LayoutGrid aria-hidden />
+            <span><strong>{pages.length}</strong> managed pages</span>
           </div>
         </div>
 
@@ -775,38 +770,32 @@ export default function ContentPage() {
           {pages.map((page) => {
             const IconComponent = page.icon
             return (
-              <div 
+              <article
                 key={page.id} 
                 className="admin-content-card admin-page-card"
-                onClick={() => handlePageSelect(page.id)}
               >
                 <div className="admin-content-card-header">
                   <div className="admin-page-card-icon">
-                    <IconComponent className="w-6 h-6" />
+                    <IconComponent aria-hidden />
                   </div>
-                  <h3 className="admin-content-card-title">
-                    {page.name}
-                  </h3>
-                  <p className="admin-content-card-description">
-                    {page.description}
-                  </p>
+                  <div className="admin-content-card-copy">
+                    <span className="admin-content-card-path">{page.slug}</span>
+                    <h2 className="admin-content-card-title">{page.name}</h2>
+                    <p className="admin-content-card-description">{page.description}</p>
+                  </div>
+                </div>
+                <div className="admin-content-card-meta">
+                  <FileText aria-hidden />
+                  <span>{page.contentBlocks.length} content {page.contentBlocks.length === 1 ? 'block' : 'blocks'}</span>
                 </div>
                 <div className="admin-content-card-actions">
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '100%' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-                      <span style={{ color: '#6b7280' }}>
-                        {page.contentBlocks.length} content blocks
-                      </span>
-                      <span className="admin-content-button primary">
-                        Edit Content
-                      </span>
-                    </div>
+                    <button type="button" className="admin-content-button primary" onClick={() => handlePageSelect(page.id)}>
+                      Edit content <ArrowRight aria-hidden />
+                    </button>
                     {'manageHref' in page && page.manageHref && (
                       <Link
                         href={page.manageHref}
                         className="admin-content-button secondary"
-                        style={{ width: '100%', textAlign: 'center' }}
-                        onClick={(e) => e.stopPropagation()}
                       >
                         {page.manageLabel}
                       </Link>
@@ -815,15 +804,12 @@ export default function ContentPage() {
                       <Link
                         href={`/admin/content/${page.id}/seo`}
                         className="admin-content-button secondary"
-                        style={{ width: '100%', textAlign: 'center' }}
-                        onClick={(e) => e.stopPropagation()}
                       >
-                        ⚙️ Manage SEO
+                        <Settings aria-hidden /> SEO
                       </Link>
                     )}
-                  </div>
                 </div>
-              </div>
+              </article>
             )
           })}
         </div>
@@ -832,16 +818,19 @@ export default function ContentPage() {
   }
 
   return (
-    <div className="content-editor-page">
+    <div className="content-editor-page admin-content-editor-v2">
       {/* Header */}
       <div className="content-editor-header">
         <div className="content-editor-header-left">
           <button onClick={handleBackToPages} className="content-back-button">
             <ArrowLeft className="w-4 h-4" />
-            Back to Pages
+            All pages
           </button>
           <div className="content-editor-title-group">
-            <h1 className="content-editor-title">{selectedPageData?.name}</h1>
+            <div>
+              <span className="admin-dash-eyebrow">Content editor</span>
+              <h1 className="content-editor-title">{selectedPageData?.name}</h1>
+            </div>
             <span className="content-editor-badge">
               {selectedPageData?.contentBlocks.length} blocks
             </span>
@@ -903,7 +892,7 @@ export default function ContentPage() {
             </div>
           ) : (
             <div className="content-blocks-list">
-              {selectedPageData?.contentBlocks.map((block, index) => {
+              {selectedPageData?.contentBlocks.map((block) => {
                 const isExpanded = expandedBlocks.has(block.key)
                 const currentContent = contentData[block.key] || ''
                 const existingBlock = contentBlocks.find(cb => cb.key === block.key)
@@ -911,18 +900,27 @@ export default function ContentPage() {
                 return (
                   <div key={block.key} className="content-block-item">
                     {/* Block Header */}
-                    <div 
+                    <div
                       className="content-block-header"
                       onClick={() => toggleBlockExpand(block.key)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault()
+                          toggleBlockExpand(block.key)
+                        }
+                      }}
+                      role="button"
+                      tabIndex={0}
+                      aria-expanded={isExpanded}
                     >
                       <div className="content-block-header-left">
-                        <button className="content-block-toggle">
+                        <span className="content-block-toggle" aria-hidden>
                           {isExpanded ? (
                             <ChevronUp className="w-4 h-4" />
                           ) : (
                             <ChevronDown className="w-4 h-4" />
                           )}
-                        </button>
+                        </span>
                         <div className="content-block-info">
                           <h3 className="content-block-title">
                             {block.title}

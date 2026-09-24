@@ -3,6 +3,16 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import {
+  ArrowRight,
+  CheckCircle2,
+  Download,
+  FileSpreadsheet,
+  Info,
+  PackageSearch,
+  UploadCloud,
+  XCircle,
+} from 'lucide-react'
+import {
   buildImportCsvTemplate,
   CSV_TEMPLATE_VARIANTS,
   type CsvTemplateVariantId,
@@ -84,32 +94,43 @@ export default function ImportPage() {
   }
 
   return (
-    <div className="admin-import">
-      <div className="admin-import-header">
-        <div className="admin-import-title-section">
+    <div className="admin-import admin-dash">
+      <div className="admin-import-header admin-dash-header">
+        <div className="admin-import-title-section admin-dash-heading">
+          <span className="admin-dash-eyebrow">Products / Import</span>
           <h1 className="admin-import-title">Import Products</h1>
           <p className="admin-import-subtitle">
-            Upload a CSV file to bulk import products
+            Add or update your catalog in bulk with a validated CSV file.
           </p>
         </div>
         <Link
-          href="/admin"
-          className="admin-button secondary"
+          href="/admin/products"
+          className="admin-dash-button admin-dash-button--secondary"
         >
-          Back to Dashboard
+          <PackageSearch aria-hidden /> View products
         </Link>
       </div>
 
+      <div className="admin-import-layout">
       <div className="admin-import-card">
         <div className="admin-import-card-content">
-          <h3 className="admin-import-card-title">
-            CSV Import
-          </h3>
+          <div className="admin-import-card-head">
+            <span className="admin-import-card-icon"><UploadCloud aria-hidden /></span>
+            <div>
+              <h2 className="admin-import-card-title">Upload product CSV</h2>
+              <p>Choose a template, prepare your catalog, then upload it for validation.</p>
+            </div>
+          </div>
 
           <form onSubmit={handleSubmit} className="admin-import-form">
             <div className="admin-import-field">
-              <label htmlFor="file" className="admin-import-label">
-                Select CSV File
+              <label htmlFor="file" className={`admin-import-dropzone${file ? ' has-file' : ''}`}>
+                <span className="admin-import-drop-icon">
+                  {file ? <FileSpreadsheet aria-hidden /> : <UploadCloud aria-hidden />}
+                </span>
+                <strong>{file ? file.name : 'Choose a CSV file'}</strong>
+                <span>{file ? `${(file.size / 1024).toFixed(1)} KB · Ready to import` : 'Click to browse your computer · CSV up to 10 MB'}</span>
+                <span className="admin-import-browse">{file ? 'Replace file' : 'Browse files'}</span>
               </label>
               <input
                 type="file"
@@ -147,7 +168,8 @@ export default function ImportPage() {
                 disabled={!file || isUploading}
                 className="admin-import-button primary"
               >
-                {isUploading ? 'Uploading...' : 'Upload CSV'}
+                <UploadCloud aria-hidden />
+                {isUploading ? 'Importing products…' : 'Import products'}
               </button>
 
               <button
@@ -155,20 +177,24 @@ export default function ImportPage() {
                 onClick={downloadTemplate}
                 className="admin-import-button secondary"
               >
-                Download template
+                <Download aria-hidden /> Download template
               </button>
             </div>
           </form>
 
           {error && (
-            <div className="admin-import-error">
+            <div className="admin-import-error" role="alert">
+              <XCircle aria-hidden />
               <div className="admin-import-error-text">{error}</div>
             </div>
           )}
 
           {result && (
             <div className="admin-import-results">
-              <h4 className="admin-import-results-title">Import Results</h4>
+              <div className="admin-import-results-head">
+                <CheckCircle2 aria-hidden />
+                <h3 className="admin-import-results-title">Import complete</h3>
+              </div>
               
               <div className="admin-import-stats">
                 <div className="admin-import-stat gray">
@@ -205,7 +231,7 @@ export default function ImportPage() {
               {result.success && result.errors.length === 0 && (
                 <div className="admin-import-success">
                   <div className="admin-import-success-text">
-                    ✅ Import completed successfully! All products were processed without errors.
+                    Import completed successfully. All products were processed without errors.
                   </div>
                 </div>
               )}
@@ -215,22 +241,34 @@ export default function ImportPage() {
       </div>
 
       <div className="admin-import-instructions">
-        <h4 className="admin-import-instructions-title">CSV Format Instructions</h4>
+        <div className="admin-import-instructions-head">
+          <span><Info aria-hidden /></span>
+          <div>
+            <h2 className="admin-import-instructions-title">Prepare your CSV</h2>
+            <p>Follow these rules to avoid validation errors.</p>
+          </div>
+        </div>
         <ul className="admin-import-instructions-list">
-          <li>• Choose a template variant, then download — Standard (category_slugs only), With top + subcategory (explicit collection path), or Full (includes Prodigi columns)</li>
-          <li>• Separate multiple categories with pipe (|) characters in category_slugs</li>
-          <li>• For hierarchical templates, set top_category_slug (e.g. paintings) and subcategory_slug (e.g. abstracts); you can leave category_slugs empty when using both</li>
-          <li>• Separate multiple image URLs with pipe (|) characters</li>
-          <li>• Prices should be in dollars (e.g., 25.00 for $25.00)</li>
-          <li>• Product slugs must be unique and URL-friendly</li>
-          <li>• SKUs must be unique across all products</li>
-          <li>• <strong>dimensions</strong>: Product dimensions (e.g., &quot;24 x 36 inches&quot;)</li>
-          <li>• <strong>medium</strong>: Art medium (e.g., &quot;Oil on Canvas&quot;)</li>
-          <li>• <strong>year</strong>: Year created (e.g., &quot;2024&quot;)</li>
-          <li>• <strong>is_print</strong>: Set to &quot;true&quot; for print products, &quot;false&quot; for originals</li>
-          <li>• <strong>Print options</strong>: For prints, separate size options with pipe (|) characters</li>
-          <li>• Available print option columns: print_canvas_full_frame, print_canvas_scroll_frame, print_canvas_no_frame, print_paper_full_frame, print_paper_scroll_frame, print_paper_no_frame</li>
+          <li><CheckCircle2 aria-hidden /><span>Choose and download the template that matches your catalog.</span></li>
+          <li><CheckCircle2 aria-hidden /><span>Separate categories, image URLs, and print sizes with a pipe (<code>|</code>).</span></li>
+          <li><CheckCircle2 aria-hidden /><span>Use <code>top_category_slug</code> and <code>subcategory_slug</code> for collection paths.</span></li>
+          <li><CheckCircle2 aria-hidden /><span>Enter prices in dollars, such as <code>25.00</code>.</span></li>
+          <li><CheckCircle2 aria-hidden /><span>Every product slug and SKU must be unique.</span></li>
+          <li><CheckCircle2 aria-hidden /><span>Set <code>is_print</code> to <code>true</code> for prints and <code>false</code> for originals.</span></li>
         </ul>
+        <details className="admin-import-column-guide">
+          <summary>Advanced print columns</summary>
+          <p>
+            Print templates support <code>print_canvas_full_frame</code>, <code>print_canvas_scroll_frame</code>,
+            <code>print_canvas_no_frame</code>, <code>print_paper_full_frame</code>,
+            <code>print_paper_scroll_frame</code>, and <code>print_paper_no_frame</code>.
+          </p>
+          <p>
+            Optional artwork metadata includes <code>dimensions</code>, <code>medium</code>, and <code>year</code>.
+          </p>
+        </details>
+        <Link href="/admin/help" className="admin-import-help-link">View import documentation <ArrowRight aria-hidden /></Link>
+      </div>
       </div>
     </div>
   )

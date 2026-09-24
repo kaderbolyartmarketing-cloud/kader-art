@@ -767,7 +767,7 @@ export default function ProductForm({
   const submittingLabel = isEdit ? 'Saving...' : 'Creating...'
 
   return (
-    <div className={`admin-products admin-product-form-page admin-product-editor${isEdit ? ' is-edit-mode' : ''}`}>
+    <div className={`admin-products admin-product-form-page admin-product-editor is-edit-mode${isEdit ? ' is-existing-product' : ' is-new-product'}`}>
       <div className="admin-products-header">
         <div className="admin-products-title-section">
           <span className="admin-dash-eyebrow">{isEdit ? 'Products / Edit' : 'Products / New'}</span>
