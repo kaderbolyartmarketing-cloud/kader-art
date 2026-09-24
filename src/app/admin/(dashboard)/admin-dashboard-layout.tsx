@@ -23,6 +23,7 @@ import {
   Users,
   DollarSign,
   ShoppingBag,
+  Feather,
 } from 'lucide-react'
 import {
   hasAdminPageAccess,
@@ -103,9 +104,11 @@ const searchItems: { name: string; href: string; pageKey: AdminPageKey; keywords
 export default function AdminDashboardLayout({
   children,
   session,
+  newOrderCount = 0,
 }: {
   children: React.ReactNode
   session: AdminSession | null
+  newOrderCount?: number
 }) {
   const router = useRouter()
   const pathname = usePathname()
@@ -169,7 +172,7 @@ export default function AdminDashboardLayout({
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      const openSearch = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'f'
+      const openSearch = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k'
       if (openSearch) {
         event.preventDefault()
         searchInputRef.current?.focus()
@@ -211,14 +214,15 @@ export default function AdminDashboardLayout({
 
       <div className={`admin-sidebar ${sidebarOpen ? 'admin-sidebar-open' : ''}`}>
         <div className="admin-sidebar-header">
-          <div className="admin-logo">
-            <div className="admin-logo-icon">
-              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-            </div>
-            <span className="admin-logo-text">Kader Boly Art</span>
-          </div>
+          <Link href="/admin" className="admin-logo" onClick={() => setSidebarOpen(false)}>
+            <span className="admin-logo-icon" aria-hidden>
+              <Feather className="w-5 h-5" />
+            </span>
+            <span className="admin-logo-copy">
+              <span className="admin-logo-text">Kader Boly Art</span>
+              <span className="admin-logo-tagline">Art. Culture. Home.</span>
+            </span>
+          </Link>
         </div>
 
         <nav className="admin-sidebar-nav">
@@ -367,7 +371,7 @@ export default function AdminDashboardLayout({
                   setSearchOpen(true)
                 }}
               >
-                ⌘F
+                ⌘K
               </button>
               {searchOpen && (
                 <div className="admin-search-dropdown" id="admin-search-results">
@@ -392,26 +396,32 @@ export default function AdminDashboardLayout({
           </div>
 
           <div className="admin-top-bar-right">
-            {canAccess('email') && (
-              <button
+            {canAccess('orders') && (
+              <Link
+                href="/admin/orders"
                 className="admin-notification-button"
-                type="button"
-                onClick={() => router.push('/admin/email-marketing')}
+                aria-label={
+                  newOrderCount > 0
+                    ? `Orders, ${newOrderCount} new ${newOrderCount === 1 ? 'order' : 'orders'} to fulfill`
+                    : 'Orders'
+                }
+                title={newOrderCount > 0 ? `${newOrderCount} new to fulfill` : 'Orders'}
+              >
+                <Bell className="w-5 h-5" aria-hidden />
+                {newOrderCount > 0 ? <span className="admin-notification-dot" aria-hidden /> : null}
+              </Link>
+            )}
+            {canAccess('email') && (
+              <Link
+                href="/admin/email-marketing"
+                className="admin-notification-button"
+                aria-label="Email marketing"
                 title="Email marketing"
               >
-                <Mail className="w-5 h-5" />
-              </button>
+                <Mail className="w-5 h-5" aria-hidden />
+              </Link>
             )}
-            {canAccess('analytics') && (
-              <button
-                className="admin-notification-button"
-                type="button"
-                onClick={() => router.push('/admin/analytics/sales')}
-                title="Sales analytics"
-              >
-                <Bell className="w-5 h-5" />
-              </button>
-            )}
+            <span className="admin-top-bar-divider" aria-hidden />
             <div className="admin-user-profile-wrap" ref={profileRef}>
               <button
                 className="admin-user-profile"

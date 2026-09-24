@@ -1,47 +1,29 @@
-import { Plus } from 'lucide-react'
+import type { ComponentType } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
+import {
+  ArrowRight,
+  BarChart3,
+  Box,
+  ChevronRight,
+  Image as ImageIcon,
+  PackageOpen,
+  Plus,
+  ShoppingBag,
+  ShoppingCart,
+} from 'lucide-react'
 import { createClient } from '../../../lib/supabase/server'
-import { getVariantInventory } from '@/lib/supabase/inventory-embed'
-import { fulfillmentStatusLabel } from '@/lib/orders/fulfillment-status'
+import { getAdminSession } from '@/lib/auth/admin-session'
+import { hasAdminPageAccess, type AdminPageKey } from '@/lib/auth/admin-pages'
+import { fulfillmentStatusLabel, normalizeFulfillmentStatus } from '@/lib/orders/fulfillment-status'
+import { loadDashboardData, parseRangeDays, type StockState } from '@/lib/admin/dashboard-data'
+import { DASHBOARD_TIME_ZONE } from '@/lib/admin/dashboard-shared'
+import DashboardRangeMenu from '@/components/admin/dashboard/dashboard-range-menu'
+import DashboardChartCard from '@/components/admin/dashboard/dashboard-chart-card'
+import RowActionsMenu from '@/components/admin/dashboard/row-actions-menu'
 
-interface ProductImage {
-  file_path: string
-}
-
-interface Price {
-  amount_cents: number
-  currency: string
-}
-
-interface Variant {
-  sku: string
-  created_at: string
-  prices: Price[]
-  /** 1:1 embed is usually a single object; array also supported */
-  inventory: unknown
-}
-
-interface DashboardProduct {
-  id: string
-  title: string
-  product_images: ProductImage[]
-  variants: Variant[]
-}
-
-interface DashboardOrder {
-  id: string
-  square_order_id: string | null
-  customer_name: string | null
-  customer_email: string | null
-  total_amount: number | string | null
-  currency: string | null
-  fulfillment_status: string | null
-  paid_at: string | null
-  created_at: string
-}
-
-type StockState = 'in-stock' | 'low-stock' | 'out-of-stock'
+// Force dynamic rendering - admin pages require authentication
+export const dynamic = 'force-dynamic'
 
 const STOCK_LABELS: Record<StockState, string> = {
   'in-stock': 'In stock',
@@ -49,25 +31,17 @@ const STOCK_LABELS: Record<StockState, string> = {
   'out-of-stock': 'Out of stock',
 }
 
-const DEFAULT_LOW_STOCK_THRESHOLD = 5
-
-function primaryVariant(variants: Variant[] | undefined): Variant | undefined {
-  if (!variants?.length) return undefined
-  return [...variants].sort(
-    (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
-  )[0]
-}
-
-function stockState(quantity: number, threshold: number): StockState {
-  if (quantity <= 0) return 'out-of-stock'
-  if (quantity <= threshold) return 'low-stock'
-  return 'in-stock'
-}
-
-function toAmount(value: number | string | null): number {
-  const n = typeof value === 'number' ? value : Number.parseFloat(String(value ?? 0))
-  return Number.isFinite(n) ? n : 0
-}
+const orderDateFormat = new Intl.DateTimeFormat('en-US', {
+  timeZone: DASHBOARD_TIME_ZONE,
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+})
+const orderTimeFormat = new Intl.DateTimeFormat('en-US', {
+  timeZone: DASHBOARD_TIME_ZONE,
+  hour: 'numeric',
+  minute: '2-digit',
+})
 
 function formatMoney(amount: number, currency = 'USD', fractionDigits = 0): string {
   return new Intl.NumberFormat('en-US', {
@@ -78,172 +52,231 @@ function formatMoney(amount: number, currency = 'USD', fractionDigits = 0): stri
   }).format(amount)
 }
 
-function formatCount(num: number): string {
-  return new Intl.NumberFormat('en-US', { notation: num >= 10000 ? 'compact' : 'standard' }).format(num)
+function formatCount(n: number): string {
+  return new Intl.NumberFormat('en-US', { notation: n >= 10000 ? 'compact' : 'standard' }).format(n)
 }
 
-function formatDate(iso: string): string {
-  return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(new Date(iso))
+function initials(name: string): string {
+  const parts = name.replace(/@.*/, '').split(/[\s._-]+/).filter(Boolean)
+  if (parts.length === 0) return '?'
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase()
 }
 
-// Force dynamic rendering - admin pages require authentication
-export const dynamic = 'force-dynamic'
+function firstName(displayName: string | null | undefined, email: string | undefined): string {
+  const fromName = displayName?.trim().split(/\s+/)[0]
+  if (fromName) return fromName
+  const fromEmail = email?.split('@')[0]?.replace(/[^a-zA-Z]/g, '')
+  return fromEmail ? fromEmail.charAt(0).toUpperCase() + fromEmail.slice(1) : 'there'
+}
 
-export default async function AdminDashboard() {
+type StatCard = {
+  label: string
+  value: string
+  meta: string
+  href: string
+  pageKey: AdminPageKey
+  icon: ComponentType<{ className?: string }>
+  tone: 'green' | 'amber' | 'blue'
+}
+
+export default async function AdminDashboard({
+  searchParams,
+}: {
+  searchParams: Promise<{ range?: string | string[] }>
+}) {
+  const { range } = await searchParams
   const supabase = await createClient()
+  const [session, data] = await Promise.all([getAdminSession(), loadDashboardData(supabase, parseRangeDays(range))])
 
-  const thirtyDaysAgo = new Date()
-  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30)
-  const since = thirtyDaysAgo.toISOString()
+  const pageKeys = session?.pageKeys ?? []
+  const canAccess = (key: AdminPageKey) => hasAdminPageAccess(pageKeys, key)
+  const rangeSuffix = `(${data.rangeDays} days)`
 
-  const [
-    totalProductsRes,
-    publishedProductsRes,
-    productViewsRes,
-    addToCartsRes,
-    paidOrders30dRes,
-    recentProductsRes,
-    recentOrdersRes,
-  ] = await Promise.all([
-    supabase.from('products').select('*', { count: 'exact', head: true }),
-    supabase.from('products').select('*', { count: 'exact', head: true }).eq('status', 'published'),
-    supabase
-      .from('analytics_events')
-      .select('*', { count: 'exact', head: true })
-      .eq('event_type', 'product_view')
-      .gte('created_at', since),
-    supabase
-      .from('analytics_events')
-      .select('*', { count: 'exact', head: true })
-      .eq('event_type', 'add_to_cart')
-      .gte('created_at', since),
-    supabase
-      .from('orders')
-      .select('total_amount')
-      .eq('status', 'paid')
-      .not('paid_at', 'is', null)
-      .gte('paid_at', since),
-    supabase
-      .from('products')
-      .select(`
-        id,
-        title,
-        product_images ( file_path ),
-        variants (
-          sku,
-          created_at,
-          prices ( amount_cents, currency ),
-          inventory ( quantity, low_stock_threshold )
-        )
-      `)
-      .eq('status', 'published')
-      .order('created_at', { ascending: false })
-      .limit(5),
-    supabase
-      .from('orders')
-      .select(
-        'id, square_order_id, customer_name, customer_email, total_amount, currency, fulfillment_status, paid_at, created_at'
-      )
-      .eq('status', 'paid')
-      .order('created_at', { ascending: false })
-      .limit(5),
-  ])
-
-  const statsError = [
-    totalProductsRes,
-    publishedProductsRes,
-    productViewsRes,
-    addToCartsRes,
-    paidOrders30dRes,
-  ].some((res) => res.error)
-
-  const totalProducts = totalProductsRes.count ?? 0
-  const publishedProducts = publishedProductsRes.count ?? 0
-  const productViews = productViewsRes.count ?? 0
-  const addToCarts = addToCartsRes.count ?? 0
-  const paidOrders30d = paidOrders30dRes.data ?? []
-  const revenue30d = paidOrders30d.reduce((sum, o) => sum + toAmount(o.total_amount), 0)
-  const viewToCart = productViews > 0 ? ((addToCarts / productViews) * 100).toFixed(1) : '0.0'
-
-  const recentProducts = (recentProductsRes.data ?? []) as DashboardProduct[]
-  const recentOrders = (recentOrdersRes.data ?? []) as DashboardOrder[]
+  const statCards: StatCard[] = data.stats
+    ? [
+        {
+          label: 'Products',
+          value: formatCount(data.stats.totalProducts),
+          meta: `${formatCount(data.stats.publishedProducts)} published`,
+          href: '/admin/products',
+          pageKey: 'products',
+          icon: Box,
+          tone: 'green',
+        },
+        {
+          label: `Orders ${rangeSuffix}`,
+          value: formatCount(data.stats.orders),
+          meta: `${formatMoney(data.stats.revenue)} revenue`,
+          href: '/admin/orders',
+          pageKey: 'orders',
+          icon: ShoppingBag,
+          tone: 'amber',
+        },
+        {
+          label: `Product views ${rangeSuffix}`,
+          value: formatCount(data.stats.productViews),
+          meta: 'Artwork page visits',
+          href: '/admin/analytics/traffic',
+          pageKey: 'analytics',
+          icon: BarChart3,
+          tone: 'blue',
+        },
+        {
+          label: `Add to cart ${rangeSuffix}`,
+          value: formatCount(data.stats.addToCarts),
+          meta: `${
+            data.stats.productViews > 0
+              ? ((data.stats.addToCarts / data.stats.productViews) * 100).toFixed(1)
+              : '0.0'
+          }% of product views`,
+          href: '/admin/analytics/sales',
+          pageKey: 'analytics',
+          icon: ShoppingCart,
+          tone: 'green',
+        },
+      ]
+    : []
 
   return (
-    <div className="admin-dashboard admin-dashboard-home">
-      <div className="admin-dashboard-header">
-        <div className="admin-dashboard-title-section">
-          <h1 className="admin-dashboard-title">Dashboard</h1>
-          <p className="admin-dashboard-subtitle">
-            Manage your art inventory, track sales, and grow your business.
-          </p>
+    <div className="admin-dash">
+      <header className="admin-dash-header">
+        <div className="admin-dash-heading">
+          <p className="admin-dash-eyebrow">Dashboard</p>
+          <h1 className="admin-dash-title">
+            Welcome back, {firstName(session?.user.display_name, session?.user.email)}{' '}
+            <span aria-hidden>👋</span>
+          </h1>
+          <p className="admin-dash-subtitle">Manage your art inventory, track sales, and grow your business.</p>
         </div>
-        <div className="admin-dashboard-actions">
-          <Link href="/admin/products/new" className="admin-button-primary">
-            <Plus className="w-4 h-4" aria-hidden />
+        <div className="admin-dash-actions">
+          <DashboardRangeMenu rangeDays={data.rangeDays} rangeLabel={data.rangeLabel} />
+          <Link href="/admin/products/new" className="admin-dash-button is-primary">
+            <Plus className="admin-dash-icon-16" aria-hidden />
             Add product
           </Link>
-          <Link href="/admin/import" className="admin-button-secondary">
+          <Link href="/admin/import" className="admin-dash-button">
             Import CSV
           </Link>
         </div>
-      </div>
+      </header>
 
-      <section aria-labelledby="dashboard-summary-heading">
-        <h2 id="dashboard-summary-heading" className="sr-only">
-          Summary, last 30 days
+      <section aria-labelledby="admin-dash-summary-heading">
+        <h2 id="admin-dash-summary-heading" className="sr-only">
+          Summary for the last {data.rangeDays} days
         </h2>
-        {statsError ? (
-          <p className="admin-dashboard-error" role="alert">
+        {data.stats ? (
+          <ul className="admin-dash-stats">
+            {statCards.map((card) => {
+              const Icon = card.icon
+              const body = (
+                <>
+                  <span className={`admin-dash-stat-icon is-${card.tone}`} aria-hidden>
+                    <Icon className="admin-dash-icon-20" />
+                  </span>
+                  <span className="admin-dash-stat-body">
+                    <span className="admin-dash-stat-label">{card.label}</span>
+                    <span className="admin-dash-stat-value">{card.value}</span>
+                    <span className="admin-dash-stat-meta">{card.meta}</span>
+                  </span>
+                </>
+              )
+              return (
+                <li key={card.label}>
+                  {canAccess(card.pageKey) ? (
+                    <Link href={card.href} className="admin-dash-card admin-dash-stat is-link">
+                      {body}
+                      <ChevronRight className="admin-dash-icon-18 admin-dash-stat-chevron" aria-hidden />
+                    </Link>
+                  ) : (
+                    <div className="admin-dash-card admin-dash-stat">{body}</div>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        ) : (
+          <p className="admin-dash-error" role="alert">
             Unable to load summary figures. Refresh the page to try again.
           </p>
-        ) : (
-          <dl className="admin-stats-grid">
-            <div className="admin-stat-card">
-              <dt className="admin-stat-title">Products</dt>
-              <dd className="admin-stat-number">{formatCount(totalProducts)}</dd>
-              <dd className="admin-stat-meta">{formatCount(publishedProducts)} published</dd>
-            </div>
-            <div className="admin-stat-card">
-              <dt className="admin-stat-title">Orders (30 days)</dt>
-              <dd className="admin-stat-number">{formatCount(paidOrders30d.length)}</dd>
-              <dd className="admin-stat-meta">{formatMoney(revenue30d)} revenue</dd>
-            </div>
-            <div className="admin-stat-card">
-              <dt className="admin-stat-title">Product views (30 days)</dt>
-              <dd className="admin-stat-number">{formatCount(productViews)}</dd>
-              <dd className="admin-stat-meta">Artwork page visits</dd>
-            </div>
-            <div className="admin-stat-card">
-              <dt className="admin-stat-title">Add to cart (30 days)</dt>
-              <dd className="admin-stat-number">{formatCount(addToCarts)}</dd>
-              <dd className="admin-stat-meta">{viewToCart}% of product views</dd>
-            </div>
-          </dl>
         )}
       </section>
 
-      <div className="admin-dashboard-grid">
-        <section className="admin-dashboard-card" aria-labelledby="recent-products-heading">
-          <div className="admin-card-header">
-            <h2 id="recent-products-heading" className="admin-card-title">
+      <div className="admin-dash-row admin-dash-row--insights">
+        <DashboardChartCard series={data.series} dayLabels={data.dayLabels} rangeDays={data.rangeDays} />
+
+        <section className="admin-dash-card" aria-labelledby="admin-dash-categories-heading">
+          <div className="admin-dash-card-head">
+            <h2 id="admin-dash-categories-heading" className="admin-dash-card-title">
+              Top categories
+            </h2>
+            {canAccess('analytics') ? (
+              <Link href="/admin/analytics/traffic" className="admin-dash-link">
+                View all
+                <span className="sr-only"> traffic analytics</span>
+              </Link>
+            ) : null}
+          </div>
+          {data.topCategories === null ? (
+            <p className="admin-dash-error" role="alert">
+              Unable to load category views. Refresh the page to try again.
+            </p>
+          ) : data.topCategories.length === 0 ? (
+            <div className="admin-dash-empty">
+              <p className="admin-dash-empty-title">No category views yet</p>
+              <p className="admin-dash-empty-text">
+                Categories rank here once visitors open artwork pages.
+              </p>
+            </div>
+          ) : (
+            <ul className="admin-dash-categories">
+              {data.topCategories.map((cat) => (
+                <li key={cat.name} className="admin-dash-category">
+                  <span className="admin-dash-thumb is-sm">
+                    {cat.imageUrl ? (
+                      <Image src={cat.imageUrl} alt="" width={36} height={36} className="admin-dash-thumb-img" />
+                    ) : (
+                      <ImageIcon className="admin-dash-icon-16" aria-hidden />
+                    )}
+                  </span>
+                  <span className="admin-dash-category-name">{cat.name}</span>
+                  <span className="admin-dash-category-stats">
+                    <span className="admin-dash-category-numbers">
+                      <span>{formatCount(cat.views)} views</span>
+                      <span className="admin-dash-category-share">{cat.share}%</span>
+                    </span>
+                    <span className="admin-dash-bar" aria-hidden>
+                      <span className="admin-dash-bar-fill" style={{ width: `${cat.share}%` }} />
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+
+      <div className="admin-dash-row">
+        <section className="admin-dash-card is-flush" aria-labelledby="admin-dash-products-heading">
+          <div className="admin-dash-card-head">
+            <h2 id="admin-dash-products-heading" className="admin-dash-card-title">
               Recent products
             </h2>
-            <Link href="/admin/products" className="admin-view-all-link">
+            <Link href="/admin/products" className="admin-dash-link">
               View all products
+              <ArrowRight className="admin-dash-icon-14" aria-hidden />
             </Link>
           </div>
 
-          {recentProductsRes.error ? (
-            <p className="admin-dashboard-error" role="alert">
+          {data.recentProducts === null ? (
+            <p className="admin-dash-error" role="alert">
               Unable to load products. Refresh the page to try again.
             </p>
-          ) : recentProducts.length === 0 ? (
+          ) : data.recentProducts.length === 0 ? (
             <div className="admin-dash-empty">
-              <p className="admin-dash-empty-title">No published products yet</p>
-              <p className="admin-dash-empty-text">
-                Published artworks appear here with their stock and price.
-              </p>
-              <Link href="/admin/products/new" className="admin-view-all-link">
+              <p className="admin-dash-empty-title">No products yet</p>
+              <p className="admin-dash-empty-text">New artworks appear here with their stock and price.</p>
+              <Link href="/admin/products/new" className="admin-dash-link">
                 Add a product
               </Link>
             </div>
@@ -253,117 +286,161 @@ export default async function AdminDashboard() {
                 <tr>
                   <th scope="col">Product</th>
                   <th scope="col">Stock</th>
-                  <th scope="col" className="admin-dash-table-num">
-                    Price
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {recentProducts.map((product) => {
-                  const v0 = primaryVariant(product.variants)
-                  const inventory = getVariantInventory(v0?.inventory)
-                  const price = v0?.prices?.[0]
-                  const image = product.product_images?.[0]
-                  const quantity = Number(inventory?.quantity ?? 0)
-                  const threshold = inventory?.low_stock_threshold ?? DEFAULT_LOW_STOCK_THRESHOLD
-                  const state = stockState(quantity, threshold)
-
-                  return (
-                    <tr key={product.id}>
-                      <td data-label="Product">
-                        <div className="admin-product-info">
-                          <div className="admin-product-image">
-                            {image?.file_path ? (
-                              <Image
-                                src={image.file_path}
-                                alt=""
-                                width={48}
-                                height={48}
-                                className="admin-product-image-img"
-                              />
-                            ) : (
-                              <div className="admin-product-image-placeholder" aria-hidden>
-                                No image
-                              </div>
-                            )}
-                          </div>
-                          <Link
-                            href={`/admin/products/${product.id}/edit`}
-                            className="admin-product-name-link"
-                          >
-                            {product.title}
-                          </Link>
-                        </div>
-                      </td>
-                      <td data-label="Stock">
-                        <span className={`admin-availability ${state}`}>{STOCK_LABELS[state]}</span>
-                        <span className="admin-dash-subtext">
-                          {quantity} {quantity === 1 ? 'unit' : 'units'}
-                        </span>
-                      </td>
-                      <td data-label="Price" className="admin-dash-table-num">
-                        {price ? formatMoney(price.amount_cents / 100, price.currency || 'USD') : '—'}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          )}
-        </section>
-
-        <section className="admin-dashboard-card" aria-labelledby="recent-orders-heading">
-          <div className="admin-card-header">
-            <h2 id="recent-orders-heading" className="admin-card-title">
-              Recent orders
-            </h2>
-            <Link href="/admin/orders" className="admin-view-all-link">
-              View all orders
-            </Link>
-          </div>
-
-          {recentOrdersRes.error ? (
-            <p className="admin-dashboard-error" role="alert">
-              Unable to load orders. Refresh the page to try again.
-            </p>
-          ) : recentOrders.length === 0 ? (
-            <div className="admin-dash-empty">
-              <p className="admin-dash-empty-title">No orders yet</p>
-              <p className="admin-dash-empty-text">
-                Paid orders appear here as soon as a customer checks out.
-              </p>
-            </div>
-          ) : (
-            <table className="admin-dash-table">
-              <thead>
-                <tr>
-                  <th scope="col">Customer</th>
+                  <th scope="col">Price</th>
                   <th scope="col">Status</th>
-                  <th scope="col" className="admin-dash-table-num">
-                    Total
+                  <th scope="col">
+                    <span className="sr-only">Actions</span>
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {recentOrders.map((order) => (
-                  <tr key={order.id}>
-                    <td data-label="Customer">
-                      <span className="admin-dash-primary-text">
-                        {order.customer_name || order.customer_email || 'Guest checkout'}
-                      </span>
-                      <span className="admin-dash-subtext">
-                        {formatDate(order.paid_at ?? order.created_at)}
-                        {order.square_order_id ? ` · #${order.square_order_id.slice(-6)}` : ''}
+                {data.recentProducts.map((product) => (
+                  <tr key={product.id}>
+                    <td data-label="Product">
+                      <span className="admin-dash-product">
+                        <span className="admin-dash-thumb">
+                          {product.imageUrl ? (
+                            <Image
+                              src={product.imageUrl}
+                              alt=""
+                              width={40}
+                              height={40}
+                              className="admin-dash-thumb-img"
+                            />
+                          ) : (
+                            <ImageIcon className="admin-dash-icon-16" aria-hidden />
+                          )}
+                        </span>
+                        <Link
+                          href={`/admin/products/${product.id}/edit`}
+                          className="admin-dash-product-link"
+                          title={product.title}
+                        >
+                          {product.title}
+                        </Link>
                       </span>
                     </td>
-                    <td data-label="Status">{fulfillmentStatusLabel(order.fulfillment_status)}</td>
-                    <td data-label="Total" className="admin-dash-table-num">
-                      {formatMoney(toAmount(order.total_amount), order.currency || 'USD', 2)}
+                    <td data-label="Stock">
+                      <span className={`admin-dash-pill is-${product.stock}`}>{STOCK_LABELS[product.stock]}</span>
+                      <span className="admin-dash-subtext">
+                        {product.quantity} {product.quantity === 1 ? 'unit' : 'units'}
+                      </span>
+                    </td>
+                    <td data-label="Price" className="admin-dash-num">
+                      {product.priceCents !== null ? formatMoney(product.priceCents / 100, product.currency) : '—'}
+                    </td>
+                    <td data-label="Status">
+                      <span className={`admin-dash-status is-${product.status}`}>
+                        {product.status === 'published' ? 'Published' : 'Draft'}
+                      </span>
+                    </td>
+                    <td className="admin-dash-actions-cell">
+                      <RowActionsMenu
+                        label={`Actions for ${product.title}`}
+                        actions={[
+                          { label: 'Edit product', href: `/admin/products/${product.id}/edit` },
+                          ...(product.status === 'published'
+                            ? [{ label: 'View on storefront', href: product.storefrontHref, external: true }]
+                            : []),
+                        ]}
+                      />
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
+          )}
+        </section>
+
+        <section className="admin-dash-card is-flush" aria-labelledby="admin-dash-orders-heading">
+          <div className="admin-dash-card-head">
+            <h2 id="admin-dash-orders-heading" className="admin-dash-card-title">
+              Recent orders
+            </h2>
+            {canAccess('orders') ? (
+              <Link href="/admin/orders" className="admin-dash-link">
+                View all orders
+                <ArrowRight className="admin-dash-icon-14" aria-hidden />
+              </Link>
+            ) : null}
+          </div>
+
+          {data.recentOrders === null ? (
+            <p className="admin-dash-error" role="alert">
+              Unable to load orders. Refresh the page to try again.
+            </p>
+          ) : (
+            <>
+              {data.recentOrders.length > 0 ? (
+                <table className="admin-dash-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Customer</th>
+                      <th scope="col">Date</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Total</th>
+                      <th scope="col">
+                        <span className="sr-only">Actions</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.recentOrders.map((order) => {
+                      const placed = new Date(order.placedAt)
+                      const status = normalizeFulfillmentStatus(order.fulfillmentStatus)
+                      return (
+                        <tr key={order.id}>
+                          <td data-label="Customer">
+                            <span className="admin-dash-customer">
+                              <span className="admin-dash-avatar" aria-hidden>
+                                {initials(order.customer)}
+                              </span>
+                              <span className="admin-dash-customer-text">
+                                <span className="admin-dash-primary-text">{order.customer}</span>
+                                {order.reference ? (
+                                  <span className="admin-dash-subtext">#{order.reference}</span>
+                                ) : null}
+                              </span>
+                            </span>
+                          </td>
+                          <td data-label="Date">
+                            <span className="admin-dash-primary-text is-regular">{orderDateFormat.format(placed)}</span>
+                            <span className="admin-dash-subtext">{orderTimeFormat.format(placed)}</span>
+                          </td>
+                          <td data-label="Status">
+                            <span className={`admin-dash-pill is-${status}`}>
+                              {fulfillmentStatusLabel(status)}
+                            </span>
+                          </td>
+                          <td data-label="Total" className="admin-dash-num">
+                            {formatMoney(order.total, order.currency, 2)}
+                          </td>
+                          <td className="admin-dash-actions-cell">
+                            {canAccess('orders') ? (
+                              <RowActionsMenu
+                                orientation="vertical"
+                                label={`Actions for order from ${order.customer}`}
+                                actions={[{ label: 'Open in orders', href: '/admin/orders' }]}
+                              />
+                            ) : null}
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              ) : null}
+
+              {data.recentOrders.length < 5 ? (
+                <div className="admin-dash-empty">
+                  <PackageOpen className="admin-dash-empty-icon" aria-hidden />
+                  <p className="admin-dash-empty-title">
+                    {data.recentOrders.length === 0 ? 'No orders yet' : 'No more recent orders'}
+                  </p>
+                  <p className="admin-dash-empty-text">New orders will appear here.</p>
+                </div>
+              ) : null}
+            </>
           )}
         </section>
       </div>
