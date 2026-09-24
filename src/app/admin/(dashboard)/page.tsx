@@ -132,7 +132,7 @@ export default async function AdminDashboard() {
     return num.toString()
   }
   return (
-    <div className="admin-dashboard">
+    <div className="admin-dashboard admin-dashboard-home">
       {/* Header */}
       <div className="admin-dashboard-header">
         <div className="admin-dashboard-title-section">
@@ -143,7 +143,7 @@ export default async function AdminDashboard() {
         </div>
         <div className="admin-dashboard-actions">
           <Link href="/admin/products/new" className="admin-button-primary">
-            <Plus className="w-4 h-4" />
+            <Plus className="w-4 h-4" aria-hidden />
             Add Artwork
           </Link>
           <Link href="/admin/import" className="admin-button-secondary">
@@ -153,11 +153,11 @@ export default async function AdminDashboard() {
       </div>
 
       {/* Stats Cards */}
-      <div className="admin-stats-grid">
+      <div className="admin-stats-grid" aria-label="Dashboard summary">
         <div className="admin-stat-card">
           <div className="admin-stat-header">
             <h3 className="admin-stat-title">Total Products</h3>
-            <div className="admin-stat-chart-icon">
+            <div className="admin-stat-chart-icon" aria-hidden>
               <BarChart3 className="w-4 h-4" />
             </div>
           </div>
@@ -170,7 +170,7 @@ export default async function AdminDashboard() {
         <div className="admin-stat-card">
           <div className="admin-stat-header">
             <h3 className="admin-stat-title">Page Views (30d)</h3>
-            <div className="admin-stat-chart-icon">
+            <div className="admin-stat-chart-icon" aria-hidden>
               <BarChart3 className="w-4 h-4" />
             </div>
           </div>
@@ -183,7 +183,7 @@ export default async function AdminDashboard() {
         <div className="admin-stat-card">
           <div className="admin-stat-header">
             <h3 className="admin-stat-title">Product Views (30d)</h3>
-            <div className="admin-stat-chart-icon">
+            <div className="admin-stat-chart-icon" aria-hidden>
               <BarChart3 className="w-4 h-4" />
             </div>
           </div>
@@ -196,7 +196,7 @@ export default async function AdminDashboard() {
         <div className="admin-stat-card">
           <div className="admin-stat-header">
             <h3 className="admin-stat-title">Add to Cart (30d)</h3>
-            <div className="admin-stat-chart-icon">
+            <div className="admin-stat-chart-icon" aria-hidden>
               <BarChart3 className="w-4 h-4" />
             </div>
           </div>
@@ -209,7 +209,7 @@ export default async function AdminDashboard() {
         <div className="admin-stat-card">
           <div className="admin-stat-header">
             <h3 className="admin-stat-title">Orders (30d)</h3>
-            <div className="admin-stat-chart-icon">
+            <div className="admin-stat-chart-icon" aria-hidden>
               <BarChart3 className="w-4 h-4" />
             </div>
           </div>
@@ -222,7 +222,7 @@ export default async function AdminDashboard() {
         <div className="admin-stat-card">
           <div className="admin-stat-header">
             <h3 className="admin-stat-title">Est. Revenue (30d)</h3>
-            <div className="admin-stat-chart-icon">
+            <div className="admin-stat-chart-icon" aria-hidden>
               <BarChart3 className="w-4 h-4" />
             </div>
           </div>
@@ -235,7 +235,7 @@ export default async function AdminDashboard() {
         <div className="admin-stat-card">
           <div className="admin-stat-header">
             <h3 className="admin-stat-title">Conversion Rate</h3>
-            <div className="admin-stat-chart-icon">
+            <div className="admin-stat-chart-icon" aria-hidden>
               <BarChart3 className="w-4 h-4" />
             </div>
           </div>
@@ -259,7 +259,7 @@ export default async function AdminDashboard() {
             </Link>
           </div>
           <div className="admin-table">
-            <div className="admin-table-header">
+            <div className="admin-table-header" aria-hidden>
               <div className="admin-table-cell">PRODUCT</div>
               <div className="admin-table-cell">AVAILABILITY</div>
               <div className="admin-table-cell">PRICE</div>
@@ -286,16 +286,16 @@ export default async function AdminDashboard() {
                   
                   return (
                     <div key={product.id} className="admin-table-row">
-                      <div className="admin-table-cell">
+                      <div className="admin-table-cell" data-label="Product">
                         <div className="admin-product-info">
                           <div className="admin-product-image">
                             {image?.file_path ? (
                               <Image
                                 src={image.file_path}
                                 alt={product.title}
-                                width={40}
-                                height={40}
-                                className="w-full h-full object-cover rounded"
+                                width={48}
+                                height={48}
+                                className="admin-product-image-img"
                               />
                             ) : (
                               <div className="admin-product-image-placeholder">No Image</div>
@@ -309,19 +309,19 @@ export default async function AdminDashboard() {
                           </Link>
                         </div>
                       </div>
-                      <div className="admin-table-cell">
+                      <div className="admin-table-cell" data-label="Availability">
                         <span className={`admin-availability ${availabilityClass}`}>
                           {availabilityText}
                         </span>
                       </div>
-                      <div className="admin-table-cell">
+                      <div className="admin-table-cell" data-label="Price">
                         {price ? formatCurrency(price.amount_cents) : 'N/A'}
                       </div>
                     </div>
                   )
                 })
               ) : (
-                <div className="admin-table-row">
+                <div className="admin-table-row admin-table-row--empty">
                   <div className="admin-table-empty-cell">
                     <p className="admin-table-empty-text">
                       No products yet.{' '}
@@ -346,16 +346,16 @@ export default async function AdminDashboard() {
             </Link>
           </div>
           <div className="admin-table">
-            <div className="admin-table-header">
+            <div className="admin-table-header" aria-hidden>
               <div className="admin-table-cell">EVENT</div>
-              <div className="admin-table-cell">PRODUCT</div>
-              <div className="admin-table-cell">TIME</div>
+              <div className="admin-table-cell">STATUS</div>
+              <div className="admin-table-cell">DETAIL</div>
             </div>
             <div className="admin-table-body">
               <div className="admin-table-row">
-                <div className="admin-table-cell">
+                <div className="admin-table-cell" data-label="Event">
                   <div className="admin-order-info">
-                    <div className="admin-order-avatar">
+                    <div className="admin-order-avatar" aria-hidden>
                       <div className="admin-order-avatar-placeholder">📊</div>
                     </div>
                     <div className="admin-order-details">
@@ -366,15 +366,15 @@ export default async function AdminDashboard() {
                     </div>
                   </div>
                 </div>
-                <div className="admin-table-cell">
+                <div className="admin-table-cell" data-label="Status">
                   <span className="admin-order-status completed">Last 30 days</span>
                 </div>
-                <div className="admin-table-cell">{formatNumber(totalPageviews || 0)} views</div>
+                <div className="admin-table-cell" data-label="Detail">{formatNumber(totalPageviews || 0)} views</div>
               </div>
               <div className="admin-table-row">
-                <div className="admin-table-cell">
+                <div className="admin-table-cell" data-label="Event">
                   <div className="admin-order-info">
-                    <div className="admin-order-avatar">
+                    <div className="admin-order-avatar" aria-hidden>
                       <div className="admin-order-avatar-placeholder">🛒</div>
                     </div>
                     <div className="admin-order-details">
@@ -385,15 +385,15 @@ export default async function AdminDashboard() {
                     </div>
                   </div>
                 </div>
-                <div className="admin-table-cell">
+                <div className="admin-table-cell" data-label="Status">
                   <span className="admin-order-status processing">Active</span>
                 </div>
-                <div className="admin-table-cell">Last 30d</div>
+                <div className="admin-table-cell" data-label="Detail">Last 30d</div>
               </div>
               <div className="admin-table-row">
-                <div className="admin-table-cell">
+                <div className="admin-table-cell" data-label="Event">
                   <div className="admin-order-info">
-                    <div className="admin-order-avatar">
+                    <div className="admin-order-avatar" aria-hidden>
                       <div className="admin-order-avatar-placeholder">🎨</div>
                     </div>
                     <div className="admin-order-details">
@@ -404,10 +404,10 @@ export default async function AdminDashboard() {
                     </div>
                   </div>
                 </div>
-                <div className="admin-table-cell">
+                <div className="admin-table-cell" data-label="Status">
                   <span className="admin-order-status completed">Live</span>
                 </div>
-                <div className="admin-table-cell">{totalProducts || 0} total</div>
+                <div className="admin-table-cell" data-label="Detail">{totalProducts || 0} total</div>
               </div>
             </div>
           </div>
