@@ -170,7 +170,7 @@ export default async function ProductsPage() {
             Import CSV
           </Link>
           <Link href="/admin/products/new" className="admin-button primary">
-            + Add product
+            Add product
           </Link>
         </div>
       </div>

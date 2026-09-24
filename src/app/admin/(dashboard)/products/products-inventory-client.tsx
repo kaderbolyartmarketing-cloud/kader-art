@@ -262,7 +262,7 @@ export default function ProductsInventoryClient({
         <p className="admin-products-empty-description">Get started by creating a new product or importing from CSV.</p>
         <div className="admin-products-empty-actions">
           <Link href="/admin/products/new" className="admin-button primary">
-            Add Product
+            Add product
           </Link>
         </div>
       </div>
