@@ -5,11 +5,9 @@ import Link from 'next/link'
 import { MoreHorizontal, MoreVertical } from 'lucide-react'
 import { useDismissable } from './use-dismissable'
 
-export type RowAction = {
-  label: string
-  href: string
-  external?: boolean
-}
+export type RowAction =
+  | { label: string; href: string; external?: boolean; onSelect?: never; tone?: never }
+  | { label: string; onSelect: () => void; tone?: 'danger'; href?: never; external?: never; disabled?: boolean }
 
 export default function RowActionsMenu({
   label,
@@ -45,8 +43,24 @@ export default function RowActionsMenu({
       </button>
       {open ? (
         <div id={menuId} className="admin-dash-popover admin-dash-popover--end">
-          {actions.map((action) =>
-            action.external ? (
+          {actions.map((action) => {
+            if (action.onSelect) {
+              return (
+                <button
+                  key={action.label}
+                  type="button"
+                  className={`admin-dash-popover-item${action.tone === 'danger' ? ' is-danger' : ''}`}
+                  disabled={action.disabled}
+                  onClick={() => {
+                    close()
+                    action.onSelect()
+                  }}
+                >
+                  {action.label}
+                </button>
+              )
+            }
+            return action.external ? (
               <a
                 key={action.href}
                 href={action.href}
@@ -62,7 +76,7 @@ export default function RowActionsMenu({
                 {action.label}
               </Link>
             )
-          )}
+          })}
         </div>
       ) : null}
     </div>

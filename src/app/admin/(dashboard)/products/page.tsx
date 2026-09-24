@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { Suspense } from 'react'
+import { Plus, Upload } from 'lucide-react'
 import { createClient } from '../../../../lib/supabase/server'
 import { fetchCategoryLookupRows, rootCategoryFilterOptions } from '../../../../lib/supabase/category-lookup'
 import {
@@ -74,33 +75,6 @@ function mapToRow(product: RawProduct, categoryById: Map<string, CategoryLookupR
   }
 }
 
-function computeStats(rows: AdminProductRow[]) {
-  let published = 0
-  let draft = 0
-  let inStock = 0
-  let outOfStock = 0
-  let lowStock = 0
-
-  for (const r of rows) {
-    if (r.status === 'published') published++
-    else draft++
-    if (r.quantity <= 0) outOfStock++
-    else {
-      inStock++
-      if (r.quantity <= r.lowStockThreshold) lowStock++
-    }
-  }
-
-  return {
-    total: rows.length,
-    published,
-    draft,
-    inStock,
-    outOfStock,
-    lowStock,
-  }
-}
-
 export default async function ProductsPage() {
   const supabase = await createClient()
 
@@ -150,8 +124,6 @@ export default async function ProductsPage() {
   const categoryById = buildCategoryById(lookupRows)
   const rows: AdminProductRow[] =
     (products as RawProduct[] | null)?.map((p) => mapToRow(p, categoryById)) ?? []
-  const stats = computeStats(rows)
-
   const categoryOptionsBase = rootCategoryFilterOptions(lookupRows)
   const hasUncat = rows.some((r) => r.groupKey === 'uncategorized')
   const categoryOptions = hasUncat
@@ -159,25 +131,34 @@ export default async function ProductsPage() {
     : categoryOptionsBase
 
   return (
-    <div className="admin-products admin-products-v2-layout">
-      <div className="admin-products-header admin-products-v2-header">
-        <div className="admin-products-title-section">
-          <h1 className="admin-products-title">Products</h1>
-          <p className="admin-products-subtitle">Manage inventory, status, and storefront links</p>
+    <div className="admin-dash admin-prod-page">
+      <header className="admin-dash-header">
+        <div className="admin-dash-heading">
+          <p className="admin-dash-eyebrow">Products</p>
+          <h1 className="admin-dash-title">Products</h1>
+          <p className="admin-dash-subtitle">Manage inventory, status, pricing, and storefront listings.</p>
         </div>
-        <div className="admin-products-actions">
-          <Link href="/admin/import" className="admin-button secondary">
-            Import CSV
-          </Link>
-          <Link href="/admin/products/new" className="admin-button primary">
+        <div className="admin-dash-actions">
+          <Link href="/admin/products/new" className="admin-dash-button is-primary">
+            <Plus className="admin-dash-icon-16" aria-hidden />
             Add product
           </Link>
+          <Link href="/admin/import" className="admin-dash-button">
+            <Upload className="admin-dash-icon-16" aria-hidden />
+            Import CSV
+          </Link>
         </div>
-      </div>
+      </header>
 
-      <Suspense fallback={<p className="admin-products-v2-loading">Loading products…</p>}>
-        <ProductsInventoryClient products={rows} categoryOptions={categoryOptions} stats={stats} />
-      </Suspense>
+      {error ? (
+        <p className="admin-dash-error" role="alert">
+          Unable to load products. Refresh the page to try again.
+        </p>
+      ) : (
+        <Suspense fallback={<p className="admin-prod-loading">Loading products…</p>}>
+          <ProductsInventoryClient products={rows} categoryOptions={categoryOptions} />
+        </Suspense>
+      )}
     </div>
   )
 }
