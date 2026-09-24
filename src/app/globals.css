@@ -20090,3 +20090,407 @@ select.form-input-invalid:focus {
     border-bottom: 0;
   }
 }
+
+/* Product editor — structured workspace */
+.admin-product-editor.is-edit-mode {
+  max-width: 1380px;
+  gap: 20px;
+  padding: 0;
+}
+
+.admin-product-editor.is-edit-mode .admin-products-header {
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.admin-product-editor.is-edit-mode .admin-products-title-section {
+  min-width: 0;
+}
+
+.admin-product-editor.is-edit-mode .admin-products-title {
+  margin-top: 3px;
+  color: var(--admin-text);
+  font-family: var(--font-cormorant), Georgia, serif;
+  font-size: clamp(2rem, 3vw, 2.65rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.025em;
+}
+
+.admin-product-editor.is-edit-mode .admin-products-subtitle {
+  max-width: 640px;
+  margin: 8px 0 0;
+  color: var(--admin-text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.admin-product-editor.is-edit-mode .admin-product-form-header-actions {
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.admin-product-editor.is-edit-mode .admin-button {
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border-radius: 9px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.admin-product-editor.is-edit-mode .admin-button svg {
+  width: 14px;
+  height: 14px;
+}
+
+.admin-product-editor.is-edit-mode .admin-button.secondary {
+  border-color: var(--admin-border);
+  background: var(--admin-surface);
+  color: var(--admin-text);
+}
+
+.admin-product-editor.is-edit-mode .admin-button.primary {
+  border-color: #3f684c;
+  background: #3f684c;
+  color: #fff;
+}
+
+.admin-product-editor.is-edit-mode .admin-button.primary:hover:not(:disabled) {
+  border-color: #34573f;
+  background: #34573f;
+}
+
+.admin-product-editor.is-edit-mode .admin-product-form-card {
+  overflow: visible;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.admin-product-editor.is-edit-mode .admin-new-product-form {
+  gap: 16px;
+  padding: 0;
+}
+
+.admin-product-editor.is-edit-mode .admin-new-product-grid {
+  grid-template-columns: minmax(0, 1.3fr) minmax(340px, 0.7fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.admin-product-editor.is-edit-mode .admin-new-product-section {
+  min-width: 0;
+  padding: 0 18px 18px;
+  border: 1px solid var(--admin-border);
+  border-radius: 14px;
+  background: var(--admin-surface);
+  box-shadow: 0 1px 2px rgba(22, 49, 35, 0.025);
+}
+
+.admin-product-editor.is-edit-mode .admin-product-editor-wide {
+  width: auto;
+}
+
+.admin-product-editor-section-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin: 0 -18px 18px;
+  padding: 15px 18px 13px;
+  border-bottom: 1px solid var(--admin-divider);
+}
+
+.admin-product-editor-section-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: #edf3ef;
+  color: #486d55;
+}
+
+.admin-product-editor-section-icon svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 1.8;
+}
+
+.admin-product-editor-section-head > div {
+  min-width: 0;
+}
+
+.admin-product-editor.is-edit-mode .admin-new-product-section-title {
+  margin: 0;
+  color: var(--admin-text);
+  font-family: var(--font-cormorant), Georgia, serif;
+  font-size: 1.18rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.admin-product-editor-section-head p {
+  margin: 3px 0 0;
+  color: var(--admin-text-muted);
+  font-size: 0.6875rem;
+  line-height: 1.4;
+}
+
+.admin-product-editor.is-edit-mode .form-group {
+  min-width: 0;
+  margin-bottom: 15px;
+}
+
+.admin-product-editor.is-edit-mode .form-group:last-child {
+  margin-bottom: 0;
+}
+
+.admin-product-editor.is-edit-mode .form-label {
+  margin-bottom: 6px;
+  color: #45564b;
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.admin-product-editor.is-edit-mode .form-input,
+.admin-product-editor.is-edit-mode .form-textarea {
+  min-height: 38px;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border-color: var(--admin-border);
+  border-radius: 8px;
+  background: #fcfdfc;
+  color: var(--admin-text);
+  font-size: 0.75rem;
+}
+
+.admin-product-editor.is-edit-mode .form-textarea {
+  min-height: 104px;
+  line-height: 1.55;
+}
+
+.admin-product-editor.is-edit-mode .form-input:focus,
+.admin-product-editor.is-edit-mode .form-textarea:focus {
+  border-color: #759581;
+  box-shadow: 0 0 0 3px rgba(74, 111, 87, 0.1);
+}
+
+.admin-product-editor.is-edit-mode .form-help {
+  margin-top: 5px;
+  color: var(--admin-text-muted);
+  font-size: 0.6875rem;
+  line-height: 1.45;
+}
+
+.admin-product-editor.is-edit-mode .form-help code {
+  overflow-wrap: anywhere;
+}
+
+.admin-product-editor.is-edit-mode .admin-new-product-fields-2,
+.admin-product-editor.is-edit-mode .admin-new-product-fields-3 {
+  gap: 10px;
+}
+
+.admin-product-editor.is-edit-mode .admin-new-product-checkbox {
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  background: #fafcfa;
+  color: var(--admin-text);
+  font-size: 0.75rem;
+}
+
+.admin-product-editor.is-edit-mode .admin-new-product-checkbox input[type='checkbox'] {
+  accent-color: #426d50;
+}
+
+.admin-product-editor.is-edit-mode .admin-sku-generate-btn {
+  min-height: 28px;
+  border-color: #bfcfc4;
+  border-radius: 7px;
+  background: #f5f9f6;
+  color: #41634c;
+  font-size: 0.6875rem;
+}
+
+.admin-product-editor.is-edit-mode .admin-new-product-image-preview {
+  margin-top: 10px;
+  padding: 10px;
+  border-color: var(--admin-border);
+  border-radius: 10px;
+  background: #f8faf8;
+}
+
+.admin-product-editor.is-edit-mode .admin-new-product-image-preview-img {
+  max-height: 190px;
+  border-radius: 7px;
+  object-fit: contain;
+}
+
+.admin-product-editor.is-edit-mode .admin-new-product-variant-note,
+.admin-product-editor.is-edit-mode .admin-new-product-error {
+  margin: 0;
+  border-radius: 10px;
+}
+
+.admin-product-editor.is-edit-mode .admin-print-size-catalog,
+.admin-product-editor.is-edit-mode .admin-print-bundle,
+.admin-product-editor.is-edit-mode .admin-print-bundle-section,
+.admin-product-editor.is-edit-mode .admin-mockup-placement {
+  border-color: var(--admin-border);
+  border-radius: 11px;
+  background: #fafbfa;
+  box-shadow: none;
+}
+
+.admin-product-editor.is-edit-mode .admin-new-product-print-size-grid {
+  gap: 12px;
+}
+
+.admin-product-editor.is-edit-mode .admin-new-product-print-size-card,
+.admin-product-editor.is-edit-mode .admin-frame-slot,
+.admin-product-editor.is-edit-mode .admin-category-group,
+.admin-product-editor.is-edit-mode .admin-category-selector-summary,
+.admin-product-editor.is-edit-mode .admin-category-option {
+  border-color: var(--admin-border);
+  background: #fbfcfb;
+}
+
+.admin-product-editor.is-edit-mode .admin-frame-slot.is-configured {
+  border-color: #9db9a6;
+  box-shadow: inset 3px 0 0 #4e765b;
+}
+
+.admin-product-editor.is-edit-mode .admin-frame-slot-badge.is-active,
+.admin-product-editor.is-edit-mode .admin-category-group-badge.is-active {
+  background: #e7f1ea;
+  color: #3f684c;
+}
+
+.admin-product-editor.is-edit-mode .admin-category-group.has-selection,
+.admin-product-editor.is-edit-mode .admin-category-option.is-selected {
+  border-color: #6f947a;
+  background: #f0f6f2;
+  box-shadow: 0 0 0 1px rgba(63, 104, 76, 0.1);
+}
+
+.admin-product-editor.is-edit-mode .admin-category-option.is-selected .admin-category-option-check {
+  border-color: #426d50;
+  background: #426d50;
+}
+
+.admin-product-editor.is-edit-mode .admin-category-selector-chip {
+  border-color: #b8cabc;
+  background: #f4f8f5;
+  color: #385744;
+}
+
+.admin-product-editor.is-edit-mode .admin-product-editor-mockup > .admin-mockup-placement {
+  margin-top: 0;
+}
+
+.admin-product-editor.is-edit-mode .admin-product-form-actions {
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 2px;
+  padding: 14px 16px;
+  border: 1px solid var(--admin-border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.92);
+}
+
+@media (max-width: 1100px) {
+  .admin-product-editor.is-edit-mode .admin-new-product-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .admin-product-editor.is-edit-mode {
+    gap: 16px;
+  }
+
+  .admin-product-editor.is-edit-mode .admin-products-header {
+    align-items: stretch;
+  }
+
+  .admin-product-editor.is-edit-mode .admin-products-title {
+    font-size: 2rem;
+  }
+
+  .admin-product-editor.is-edit-mode .admin-product-form-header-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-product-editor.is-edit-mode .admin-product-form-cancel-desktop,
+  .admin-product-editor.is-edit-mode .admin-product-editor-save {
+    display: none;
+  }
+
+  .admin-product-editor.is-edit-mode .admin-product-form-header-actions > .admin-button {
+    width: 100%;
+  }
+
+  .admin-product-editor.is-edit-mode .admin-new-product-form {
+    gap: 12px;
+    padding: 0 0 94px;
+  }
+
+  .admin-product-editor.is-edit-mode .admin-new-product-section {
+    padding: 0 14px 15px;
+    border-radius: 12px;
+  }
+
+  .admin-product-editor-section-head {
+    margin-right: -14px;
+    margin-left: -14px;
+    padding-right: 14px;
+    padding-left: 14px;
+  }
+
+  .admin-product-editor.is-edit-mode .admin-product-form-actions {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 40;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    margin: 0;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+    border: 0;
+    border-top: 1px solid var(--admin-border);
+    border-radius: 0;
+    box-shadow: 0 -8px 24px rgba(25, 48, 33, 0.08);
+    backdrop-filter: blur(12px);
+  }
+
+  .admin-product-editor.is-edit-mode .admin-product-form-actions .admin-form-help-btn,
+  .admin-product-editor.is-edit-mode .admin-product-form-actions .admin-product-editor-footer-preview {
+    display: none;
+  }
+
+  .admin-product-editor.is-edit-mode .admin-product-form-actions .admin-button {
+    min-height: 46px;
+  }
+}
+
+@media (max-width: 560px) {
+  .admin-product-editor.is-edit-mode .admin-new-product-fields-2,
+  .admin-product-editor.is-edit-mode .admin-new-product-fields-3,
+  .admin-product-editor.is-edit-mode .admin-new-product-print-size-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-product-editor.is-edit-mode .admin-products-title {
+    font-size: 1.8rem;
+  }
+}

@@ -3,6 +3,17 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import {
+  Boxes,
+  ExternalLink,
+  FileImage,
+  Image as ImageIcon,
+  Layers3,
+  PackageOpen,
+  Save,
+  Settings2,
+  Tags,
+} from 'lucide-react'
 import type { CategoryOption } from '@/lib/admin/product-category-options'
 import CategorySelector from './category-selector'
 import { resolveStorefrontProductPath, type LinkedCategory } from '@/lib/storefront/product-path'
@@ -756,9 +767,10 @@ export default function ProductForm({
   const submittingLabel = isEdit ? 'Saving...' : 'Creating...'
 
   return (
-    <div className="admin-products admin-product-form-page">
+    <div className={`admin-products admin-product-form-page admin-product-editor${isEdit ? ' is-edit-mode' : ''}`}>
       <div className="admin-products-header">
         <div className="admin-products-title-section">
+          <span className="admin-dash-eyebrow">{isEdit ? 'Products / Edit' : 'Products / New'}</span>
           <h1 className="admin-products-title">{headingTitle}</h1>
           <p className="admin-products-subtitle">{headingSubtitle}</p>
         </div>
@@ -766,17 +778,25 @@ export default function ProductForm({
           <Link href={productsListHref} className="admin-button secondary admin-product-form-cancel-desktop">
             Cancel
           </Link>
-          <ProductFormHelpButton onClick={() => setWalkthroughOpen(true)} disabled={isSubmitting} />
           {isEdit && form.slug ? (
             <Link href={storefrontPreview} target="_blank" rel="noreferrer" className="admin-button secondary">
-              View on storefront
+              <ExternalLink aria-hidden /> Preview
             </Link>
           ) : null}
+          <button
+            type="submit"
+            form="admin-product-editor-form"
+            className="admin-button primary admin-product-editor-save"
+            disabled={isSubmitting}
+          >
+            <Save aria-hidden />
+            {isSubmitting ? submittingLabel : submitLabel}
+          </button>
         </div>
       </div>
 
       <div className="admin-products-list admin-product-form-card">
-        <form onSubmit={handleSubmit} className="admin-new-product-form">
+        <form id="admin-product-editor-form" onSubmit={handleSubmit} className="admin-new-product-form">
           {error && <p className="admin-new-product-error">{error}</p>}
 
           {isEdit && variantCount > 1 ? (
@@ -788,7 +808,13 @@ export default function ProductForm({
 
           <div className="admin-new-product-grid">
             <section id="tour-section-details" className="admin-new-product-section">
-              <h2 className="admin-new-product-section-title">Product Details</h2>
+              <div className="admin-product-editor-section-head">
+                <span className="admin-product-editor-section-icon"><PackageOpen aria-hidden /></span>
+                <div>
+                  <h2 className="admin-new-product-section-title">Product Details</h2>
+                  <p>Core information customers see across the storefront.</p>
+                </div>
+              </div>
 
               <div className="form-group">
                 <label htmlFor="title" className="form-label">
@@ -1001,7 +1027,13 @@ export default function ProductForm({
             </section>
 
             <section id="tour-section-variant" className="admin-new-product-section">
-              <h2 className="admin-new-product-section-title">Variant, Pricing, Inventory</h2>
+              <div className="admin-product-editor-section-head">
+                <span className="admin-product-editor-section-icon"><Boxes aria-hidden /></span>
+                <div>
+                  <h2 className="admin-new-product-section-title">Variant, Pricing &amp; Inventory</h2>
+                  <p>Manage the primary SKU, price, options, and stock levels.</p>
+                </div>
+              </div>
 
               <div className="form-group">
                 <div className="admin-sku-field-header">
@@ -1171,12 +1203,15 @@ export default function ProductForm({
             </section>
           </div>
 
-          <section className="admin-new-product-section">
-            <h2 className="admin-new-product-section-title">
-              {form.isPrint ? 'Categories & Print Options' : 'Categories & Options'}
-            </h2>
-
-            {!form.isPrint ? (
+          {!form.isPrint ? (
+            <section className="admin-new-product-section admin-product-editor-wide">
+              <div className="admin-product-editor-section-head">
+                <span className="admin-product-editor-section-icon"><Layers3 aria-hidden /></span>
+                <div>
+                  <h2 className="admin-new-product-section-title">Artwork Set &amp; Pricing</h2>
+                  <p>Configure a multi-panel original, individual panel sales, and preview imagery.</p>
+                </div>
+              </div>
               <div className="form-group" id="original-bundle">
                 <OriginalBundleFormSection
                   value={form.originalBundle}
@@ -1191,9 +1226,18 @@ export default function ProductForm({
                   onUploadError={(message) => setError(message)}
                 />
               </div>
-            ) : null}
+            </section>
+          ) : null}
 
-            {form.isPrint ? (
+          {form.isPrint ? (
+            <section className="admin-new-product-section admin-product-editor-wide">
+              <div className="admin-product-editor-section-head">
+                <span className="admin-product-editor-section-icon"><Settings2 aria-hidden /></span>
+                <div>
+                  <h2 className="admin-new-product-section-title">Print Catalog &amp; Options</h2>
+                  <p>Set available print materials, frames, sizes, and customer-facing prices.</p>
+                </div>
+              </div>
               <div className="form-group" id="print-options">
                 <PrintSizeCatalogEditor
                   sizes={printSizeCatalog}
@@ -1356,10 +1400,19 @@ export default function ProductForm({
                   </p>
                 )}
               </div>
-            ) : null}
+            </section>
+          ) : null}
 
-            {form.isPrint ? (
-              <div className="form-group" style={{ marginTop: 8 }}>
+          {form.isPrint ? (
+            <section className="admin-new-product-section admin-product-editor-wide">
+              <div className="admin-product-editor-section-head">
+                <span className="admin-product-editor-section-icon"><ImageIcon aria-hidden /></span>
+                <div>
+                  <h2 className="admin-new-product-section-title">Wall Preview &amp; Display Settings</h2>
+                  <p>Position the artwork in its room preview and choose the storefront display background.</p>
+                </div>
+              </div>
+              <div className="form-group admin-product-editor-mockup">
                 <AdminMockupPlacementEditor
                   imageUrl={form.imageUrl}
                   productSlug={form.slug}
@@ -1374,8 +1427,17 @@ export default function ProductForm({
                   }
                 />
               </div>
-            ) : null}
+            </section>
+          ) : null}
 
+          <section className="admin-new-product-section admin-product-editor-wide">
+            <div className="admin-product-editor-section-head">
+              <span className="admin-product-editor-section-icon"><Tags aria-hidden /></span>
+              <div>
+                <h2 className="admin-new-product-section-title">Categories &amp; Collections</h2>
+                <p>Choose where this product appears and how customers discover it.</p>
+              </div>
+            </div>
             <div className="form-group" id="product-categories">
               <label className="form-label">Categories *</label>
               <p className="form-help" style={{ marginBottom: 10 }}>
@@ -1398,6 +1460,11 @@ export default function ProductForm({
               Cancel
             </Link>
             <ProductFormHelpButton onClick={() => setWalkthroughOpen(true)} disabled={isSubmitting} />
+            {isEdit && form.slug ? (
+              <Link href={storefrontPreview} target="_blank" rel="noreferrer" className="admin-button secondary admin-product-editor-footer-preview">
+                <FileImage aria-hidden /> Preview
+              </Link>
+            ) : null}
             <button
               type="submit"
               className="admin-button primary"
