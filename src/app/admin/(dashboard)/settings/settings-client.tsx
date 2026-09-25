@@ -15,6 +15,11 @@ import {
   Users,
   Wallet,
   RefreshCw,
+  Save,
+  Send,
+  ExternalLink,
+  Info,
+  Check,
   type LucideIcon,
 } from 'lucide-react';
 import { createClient } from '../../../../lib/supabase/client';
@@ -478,23 +483,30 @@ export default function SettingsClient({
   };
 
   return (
-    <div className="admin-settings">
-      {/* Header */}
-      <div className="admin-settings-header">
-        <div className="admin-settings-title-section">
+    <div className="admin-settings admin-dash">
+      <header className="admin-dash-header admin-settings-header">
+        <div className="admin-dash-heading">
+          <span className="admin-dash-eyebrow">Workspace / Settings</span>
           <h1 className="admin-settings-title">Settings</h1>
           <p className="admin-settings-subtitle">
-            Configure integrations, email delivery, payments, and admin access
+            Configure integrations, email delivery, payments, and admin access.
           </p>
         </div>
-      </div>
+        <div className="admin-settings-identity" aria-label="Signed in as">
+          <span className="admin-settings-identity-avatar"><User aria-hidden /></span>
+          <span>
+            <strong>{currentUserEmail || 'Not signed in'}</strong>
+            <small>{isSuperAdmin ? 'Super admin' : 'Admin'}</small>
+          </span>
+        </div>
+      </header>
 
-      {/* Messages */}
       {error && (
         <motion.div
-          initial={{ opacity: 0, y: -10 }}
+          initial={{ opacity: 0, y: -6 }}
           animate={{ opacity: 1, y: 0 }}
-          className="admin-message error"
+          className="admin-settings-notice is-error"
+          role="alert"
         >
           {error}
         </motion.div>
@@ -502,11 +514,12 @@ export default function SettingsClient({
 
       {success && (
         <motion.div
-          initial={{ opacity: 0, y: -10 }}
+          initial={{ opacity: 0, y: -6 }}
           animate={{ opacity: 1, y: 0 }}
-          className="admin-message success"
+          className="admin-settings-notice is-ok"
+          role="status"
         >
-          {success}
+          <Check aria-hidden /> {success}
         </motion.div>
       )}
 
@@ -516,13 +529,15 @@ export default function SettingsClient({
           return (
             <button
               key={tab.id}
+              id={`settings-tab-${tab.id}`}
               type="button"
               role="tab"
               aria-selected={activeTab === tab.id}
+              aria-controls={`settings-panel-${tab.id}`}
               className="admin-settings-tab"
               onClick={() => setActiveTab(tab.id)}
             >
-              <Icon className="w-4 h-4 shrink-0" aria-hidden />
+              <Icon aria-hidden />
               {tab.label}
             </button>
           );
@@ -531,46 +546,44 @@ export default function SettingsClient({
 
       {/* Tracking & Analytics */}
       {activeTab === 'tracking' && isSuperAdmin && (
-        <div className="admin-settings-section">
-          <div className="admin-settings-section-header">
-            <h2 className="admin-settings-section-title">Tracking & Analytics</h2>
-            <p className="admin-settings-section-description">
-              Configure Google Tag Manager and Facebook Pixel for storefront and checkout pages (excludes admin pages)
-            </p>
+        <section
+          id="settings-panel-tracking"
+          role="tabpanel"
+          aria-labelledby="settings-tab-tracking"
+          className="admin-settings-panel"
+        >
+          <div className="admin-settings-panel-head">
+            <span className="admin-settings-panel-icon"><BarChart3 aria-hidden /></span>
+            <div>
+              <h2>Tracking &amp; Analytics</h2>
+              <p>Google Tag Manager, Meta Pixel, and Conversions API for storefront and checkout pages. Admin pages are excluded.</p>
+            </div>
           </div>
-          
-          <div style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '20px' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-              {/* Google Tag Manager */}
-              <div>
-                <label htmlFor="gtm_container_id" className="admin-form-label" style={{ marginBottom: '8px', display: 'block' }}>
-                  Google Tag Manager Container ID
+
+          <div className="admin-settings-panel-body">
+            <div className="admin-settings-fields">
+              <div className="admin-settings-field">
+                <label htmlFor="gtm_container_id" className="admin-form-label">
+                  Google Tag Manager container ID
                 </label>
                 <input
                   type="text"
                   id="gtm_container_id"
                   value={gtmContainerId}
                   onChange={(e) => setGtmContainerId(e.target.value)}
-                  className="admin-form-input text-black"
+                  className="admin-form-input"
                   placeholder="GTM-XXXXXXX"
-                  style={{ maxWidth: '400px' }}
                 />
-                <p className="admin-form-help" style={{ marginTop: '8px', fontSize: '12px', color: '#6b7280' }}>
-                  Your GTM container ID (format: GTM-XXXXXXX). Leave blank to disable.
-                  <a 
-                    href="https://tagmanager.google.com/" 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    style={{ color: '#2563eb', marginLeft: '4px' }}
-                  >
-                    Find your ID →
+                <p className="admin-form-help">
+                  Format: GTM-XXXXXXX. Leave blank to disable.{' '}
+                  <a href="https://tagmanager.google.com/" target="_blank" rel="noopener noreferrer" className="admin-settings-link">
+                    Find your ID <ExternalLink aria-hidden />
                   </a>
                 </p>
               </div>
 
-              {/* Facebook Pixel */}
-              <div>
-                <label htmlFor="facebook_pixel_id" className="admin-form-label" style={{ marginBottom: '8px', display: 'block' }}>
+              <div className="admin-settings-field">
+                <label htmlFor="facebook_pixel_id" className="admin-form-label">
                   Facebook Pixel ID
                 </label>
                 <input
@@ -578,25 +591,19 @@ export default function SettingsClient({
                   id="facebook_pixel_id"
                   value={facebookPixelId}
                   onChange={(e) => setFacebookPixelId(e.target.value)}
-                  className="admin-form-input text-black"
+                  className="admin-form-input"
                   placeholder="1234567890123456"
-                  style={{ maxWidth: '400px' }}
                 />
-                <p className="admin-form-help" style={{ marginTop: '8px', fontSize: '12px', color: '#6b7280' }}>
-                  Your Facebook Pixel ID (15-16 digit number). Leave blank to disable.
-                  <a 
-                    href="https://www.facebook.com/business/help/952192354843755" 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    style={{ color: '#2563eb', marginLeft: '4px' }}
-                  >
-                    Find your ID →
+                <p className="admin-form-help">
+                  15–16 digit number. Leave blank to disable.{' '}
+                  <a href="https://www.facebook.com/business/help/952192354843755" target="_blank" rel="noopener noreferrer" className="admin-settings-link">
+                    Find your ID <ExternalLink aria-hidden />
                   </a>
                 </p>
               </div>
 
-              <div>
-                <label htmlFor="facebook_capi_access_token" className="admin-form-label" style={{ marginBottom: '8px', display: 'block' }}>
+              <div className="admin-settings-field">
+                <label htmlFor="facebook_capi_access_token" className="admin-form-label">
                   Facebook Conversions API access token
                 </label>
                 <input
@@ -605,423 +612,426 @@ export default function SettingsClient({
                   value={facebookCapiAccessToken}
                   onChange={(e) => setFacebookCapiAccessToken(e.target.value)}
                   autoComplete="off"
-                  className="admin-form-input text-black"
+                  className="admin-form-input"
                   placeholder="Server-side token from Events Manager"
-                  style={{ maxWidth: '480px' }}
                 />
-                <p className="admin-form-help" style={{ marginTop: '8px', fontSize: '12px', color: '#6b7280' }}>
-                  Used only on the server for Meta Conversions API. Pair with the Pixel ID above. Leave blank to disable CAPI.
+                <p className="admin-form-help">
+                  Used only on the server. Pair with the Pixel ID above; leave blank to disable CAPI.
                 </p>
               </div>
 
-              <div>
-                <label htmlFor="facebook_capi_test_event_code" className="admin-form-label" style={{ marginBottom: '8px', display: 'block' }}>
-                  Facebook CAPI test event code (optional)
+              <div className="admin-settings-field">
+                <label htmlFor="facebook_capi_test_event_code" className="admin-form-label">
+                  Facebook CAPI test event code <span>(optional)</span>
                 </label>
                 <input
                   type="text"
                   id="facebook_capi_test_event_code"
                   value={facebookCapiTestEventCode}
                   onChange={(e) => setFacebookCapiTestEventCode(e.target.value)}
-                  className="admin-form-input text-black"
+                  className="admin-form-input"
                   placeholder="TEST12345"
-                  style={{ maxWidth: '320px' }}
                 />
-                <p className="admin-form-help" style={{ marginTop: '8px', fontSize: '12px', color: '#6b7280' }}>
-                  From Meta Events Manager → Test Events. Remove for production traffic only showing in live streams.
+                <p className="admin-form-help">
+                  From Meta Events Manager → Test Events. Remove before sending production traffic.
                 </p>
-              </div>
-
-              <div>
-                <label htmlFor="tracking_custom_html" className="admin-form-label" style={{ marginBottom: '8px', display: 'block' }}>
-                  Custom HTML (optional)
-                </label>
-                <textarea
-                  id="tracking_custom_html"
-                  value={trackingCustomHtml}
-                  onChange={(e) => setTrackingCustomHtml(e.target.value)}
-                  className="admin-form-input text-black"
-                  placeholder={'<!-- e.g. TikTok Pixel, LinkedIn Insight, extra script tags -->\n<script>...</script>'}
-                  rows={10}
-                  spellCheck={false}
-                  style={{ maxWidth: '100%', width: '100%', fontFamily: 'ui-monospace, monospace', fontSize: '13px' }}
-                />
-                <p className="admin-form-help" style={{ marginTop: '8px', fontSize: '12px', color: '#6b7280' }}>
-                  Injected at the end of the public storefront body together with GTM and Facebook (after those scripts load).{' '}
-                  <strong>Super-admin only</strong> — treat as trusted code. Leave empty to disable.
-                </p>
-              </div>
-
-              {/* Info box */}
-              <div style={{ 
-                background: '#eff6ff', 
-                border: '1px solid #bfdbfe', 
-                borderRadius: '6px', 
-                padding: '12px',
-                fontSize: '13px',
-                color: '#1e40af'
-              }}>
-                <strong>Where tracking is enabled:</strong>
-                <ul style={{ marginTop: '8px', marginLeft: '20px', lineHeight: '1.6' }}>
-                  <li>All public storefront pages (home, artist, artwork, contact, etc.)</li>
-                  <li>Checkout and payment pages</li>
-                  <li>Product detail pages</li>
-                </ul>
-                <p style={{ marginTop: '8px' }}>
-                  <strong>Where tracking is disabled:</strong> Admin dashboard pages (/admin/*)
-                </p>
-              </div>
-
-              {/* Save button */}
-              <div>
-                <button
-                  onClick={handleSaveTrackingPixels}
-                  disabled={isSavingPixels}
-                  className="admin-button primary"
-                >
-                  {isSavingPixels ? 'Saving...' : 'Save Tracking Settings'}
-                </button>
               </div>
             </div>
+
+            <div className="admin-settings-field is-full">
+              <label htmlFor="tracking_custom_html" className="admin-form-label">
+                Custom HTML <span>(optional)</span>
+              </label>
+              <textarea
+                id="tracking_custom_html"
+                value={trackingCustomHtml}
+                onChange={(e) => setTrackingCustomHtml(e.target.value)}
+                className="admin-form-input admin-settings-code-input"
+                placeholder={'<!-- e.g. TikTok Pixel, LinkedIn Insight, extra script tags -->\n<script>...</script>'}
+                rows={9}
+                spellCheck={false}
+              />
+              <p className="admin-form-help">
+                Injected at the end of the public storefront body after GTM and Facebook load.{' '}
+                <strong>Super-admin only</strong> — treat as trusted code. Leave empty to disable.
+              </p>
+            </div>
+
+            <div className="admin-settings-callout">
+              <Info aria-hidden />
+              <div>
+                <strong>Where tracking runs</strong>
+                <p>All public storefront pages, product detail pages, and checkout. Admin dashboard pages (<code>/admin/*</code>) never load tracking.</p>
+              </div>
+            </div>
+
+            <div className="admin-settings-panel-actions">
+              <button
+                onClick={handleSaveTrackingPixels}
+                disabled={isSavingPixels}
+                className="admin-dash-button admin-dash-button--primary"
+                type="button"
+              >
+                <Save aria-hidden />
+                {isSavingPixels ? 'Saving…' : 'Save tracking settings'}
+              </button>
+            </div>
           </div>
-        </div>
+        </section>
       )}
 
       {/* Email Integration */}
       {activeTab === 'email' && (
-        <div className="admin-settings-section">
-          <div className="admin-settings-section-header">
-            <h2 className="admin-settings-section-title">Email Integration</h2>
-            <p className="admin-settings-section-description">
-              Sales routing, Resend delivery, and sample order confirmation emails
-            </p>
+        <section
+          id="settings-panel-email"
+          role="tabpanel"
+          aria-labelledby="settings-tab-email"
+          className="admin-settings-panel"
+        >
+          <div className="admin-settings-panel-head">
+            <span className="admin-settings-panel-icon"><Mail aria-hidden /></span>
+            <div>
+              <h2>Email Integration</h2>
+              <p>Sales routing, Resend delivery, and sample order confirmation emails.</p>
+            </div>
           </div>
 
-          <div style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '20px', margin: '0 1.5rem 1.5rem' }}>
-            <label className="admin-form-label" style={{ marginBottom: '8px', display: 'block' }}>
-              Default sales email (Kader copy)
-            </label>
-            <div style={{ background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '6px', padding: '12px', color: '#6b7280', fontSize: '14px' }}>
-              Configure via{' '}
-              <code style={{ background: '#ffffff', padding: '2px 6px', borderRadius: '4px', color: '#111827' }}>
-                DEFAULT_SALES_EMAIL
-              </code>{' '}
-              in your deployment environment
+          <div className="admin-settings-panel-body">
+            <div className="admin-settings-subcard">
+              <h3>Default sales email</h3>
+              <p className="admin-settings-subcard-text">
+                Receives the same sale notification as opted-in admins, in addition to the per-user
+                preferences on the Admin Users tab.
+              </p>
+              <div className="admin-settings-env">
+                <span>Environment variable</span>
+                <code>DEFAULT_SALES_EMAIL</code>
+              </div>
             </div>
-            <p className="admin-form-help" style={{ marginTop: '8px', fontSize: '12px', color: '#6b7280' }}>
-              Receives the same admin sale notification as opted-in admins, in addition to per-user notification settings below.
-            </p>
-          </div>
 
-          <div style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '20px', margin: '0 1.5rem 1.5rem' }}>
-            <h3 style={{ fontSize: '1rem', fontWeight: 600, color: '#111827', marginBottom: '8px' }}>
-              Resend (transactional email)
-            </h3>
-            <p className="admin-form-help" style={{ marginBottom: '16px', fontSize: '13px', color: '#6b7280' }}>
-              Production sends require{' '}
-              <code style={{ background: '#f3f4f6', padding: '2px 6px', borderRadius: '4px' }}>RESEND_API_KEY</code>,{' '}
-              <code style={{ background: '#f3f4f6', padding: '2px 6px', borderRadius: '4px' }}>RESEND_FROM_EMAIL</code>, and{' '}
-              <code style={{ background: '#f3f4f6', padding: '2px 6px', borderRadius: '4px' }}>RESEND_FROM_NAME</code>{' '}
-              on the server. Send a test to your login address to preview both templates.
-            </p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
-              <button
-                type="button"
-                onClick={() => handleTestOrderEmail('customer')}
-                disabled={testingOrderEmail !== null}
-                className="admin-button secondary"
-              >
-                {testingOrderEmail === 'customer' ? 'Sending…' : 'Send test customer confirmation'}
-              </button>
-              <button
-                type="button"
-                onClick={() => handleTestOrderEmail('sales')}
-                disabled={testingOrderEmail !== null}
-                className="admin-button primary"
-              >
-                {testingOrderEmail === 'sales' ? 'Sending…' : 'Send test Kader (sales) confirmation'}
-              </button>
+            <div className="admin-settings-subcard">
+              <h3>Resend (transactional email)</h3>
+              <p className="admin-settings-subcard-text">
+                Production sends require these server variables. Send a test to your login address to
+                preview both templates.
+              </p>
+              <div className="admin-settings-env-list">
+                <code>RESEND_API_KEY</code>
+                <code>RESEND_FROM_EMAIL</code>
+                <code>RESEND_FROM_NAME</code>
+              </div>
+              <div className="admin-settings-inline-actions">
+                <button
+                  type="button"
+                  onClick={() => handleTestOrderEmail('customer')}
+                  disabled={testingOrderEmail !== null}
+                  className="admin-dash-button admin-dash-button--secondary"
+                >
+                  <Send aria-hidden />
+                  {testingOrderEmail === 'customer' ? 'Sending…' : 'Test customer confirmation'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleTestOrderEmail('sales')}
+                  disabled={testingOrderEmail !== null}
+                  className="admin-dash-button admin-dash-button--primary"
+                >
+                  <Send aria-hidden />
+                  {testingOrderEmail === 'sales' ? 'Sending…' : 'Test sales confirmation'}
+                </button>
+              </div>
+              <p className="admin-form-help">
+                Delivered to <strong>{currentUserEmail || 'your account email'}</strong> with sample line
+                items and a test order ID. Subject lines include “TEST”.
+              </p>
             </div>
-            <p className="admin-form-help" style={{ marginTop: '12px', fontSize: '12px', color: '#6b7280' }}>
-              Delivered to <strong>{currentUserEmail || 'your account email'}</strong>. Uses sample line items and a test order id (subject lines include TEST).
-            </p>
           </div>
-        </div>
+        </section>
       )}
 
       {/* Admin Users */}
       {activeTab === 'users' && (
-        <div className="admin-settings-section">
-          <div
-            className="admin-settings-section-header"
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'flex-start',
-              gap: '16px',
-              flexWrap: 'wrap',
-            }}
-          >
+        <section
+          id="settings-panel-users"
+          role="tabpanel"
+          aria-labelledby="settings-tab-users"
+          className="admin-settings-panel"
+        >
+          <div className="admin-settings-panel-head">
+            <span className="admin-settings-panel-icon"><Users aria-hidden /></span>
             <div>
-              <h2 className="admin-settings-section-title">Admin Users</h2>
-              <p className="admin-settings-section-description">
-                Manage who has access to the admin dashboard. New users are added to Supabase Auth and
-                receive a magic link to sign in.
+              <h2>Admin Users</h2>
+              <p>
+                Manage who can access the dashboard. New users are added to Supabase Auth and receive a
+                magic link to sign in.
               </p>
             </div>
             {isSuperAdmin && (
               <button
                 type="button"
                 onClick={() => setIsAddModalOpen(true)}
-                className="admin-button primary"
+                className="admin-dash-button admin-dash-button--primary admin-settings-panel-cta"
               >
-                <Plus className="w-4 h-4" />
-                Add Admin User
+                <Plus aria-hidden />
+                Add admin user
               </button>
             )}
           </div>
 
           {isSuperAdmin && (
-            <AdminRolesManager initialRoles={adminRoles} onRolesChange={setAdminRoles} />
-          )}
-
-        <div className="admin-table-container" style={{ marginTop: isSuperAdmin ? 24 : 0 }}>
-          <table className="admin-users-table">
-            <thead>
-              <tr>
-                <th>User</th>
-                <th>Role</th>
-                <th>Auth</th>
-                <th>Email Notifications</th>
-                <th>Last Login</th>
-                <th>Created</th>
-                {isSuperAdmin && <th>Actions</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {adminUsers.map((user) => (
-                <motion.tr
-                  key={user.id}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  className={user.email === currentUserEmail ? 'current-user' : ''}
-                >
-                  <td data-label="User">
-                    <div className="admin-user-cell">
-                      <div className="admin-user-avatar">
-                        <User className="w-5 h-5" />
-                      </div>
-                      <div className="admin-user-info">
-                        <div className="admin-user-name">{user.display_name || user.email}</div>
-                        <div className="admin-user-email">
-                          <Mail className="w-3 h-3" />
-                          {user.email}
-                          {user.email === currentUserEmail && (
-                            <span className="admin-user-badge">You</span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </td>
-                  <td data-label="Role">
-                    <span className={`admin-role-badge ${roleSlug(user)}`}>
-                      <Shield className="w-3 h-3" />
-                      {roleLabel(user)}
-                    </span>
-                  </td>
-                  <td data-label="Auth">
-                    {user.auth_user_id ? (
-                      <span className="admin-auth-badge linked">Linked</span>
-                    ) : (
-                      <span className="admin-auth-badge pending" title="Links automatically on first magic-link sign-in">
-                        Pending
-                      </span>
-                    )}
-                  </td>
-                  <td data-label="Notifications">
-                    {isEditingEmail === user.id ? (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: '200px' }}>
-                        <input
-                          type="email"
-                          value={editingEmailData?.notification_email || ''}
-                          onChange={(e) => setEditingEmailData({
-                            ...editingEmailData!,
-                            notification_email: e.target.value
-                          })}
-                          placeholder="Notification email"
-                          className="admin-form-input"
-                          style={{ fontSize: '12px', padding: '6px' }}
-                        />
-                        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px' }}>
-                          <input
-                            type="checkbox"
-                            checked={editingEmailData?.receive_sales_emails || false}
-                            onChange={(e) => setEditingEmailData({
-                              ...editingEmailData!,
-                              receive_sales_emails: e.target.checked
-                            })}
-                          />
-                          Receive sales emails
-                        </label>
-                        <div style={{ display: 'flex', gap: '4px' }}>
-                          <button
-                            onClick={() => handleSaveEmailPreferences(user.id)}
-                            className="admin-button primary"
-                            style={{ fontSize: '11px', padding: '4px 8px' }}
-                          >
-                            Save
-                          </button>
-                          <button
-                            onClick={() => {
-                              setIsEditingEmail(null);
-                              setEditingEmailData(null);
-                            }}
-                            className="admin-button secondary"
-                            style={{ fontSize: '11px', padding: '4px 8px' }}
-                          >
-                            Cancel
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                        <div style={{ fontSize: '12px', color: '#6b7280' }}>
-                          {user.notification_email || user.email}
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11px' }}>
-                          {user.receive_sales_emails ? (
-                            <span style={{ color: '#16a34a', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                              ✓ Sales emails enabled
-                            </span>
-                          ) : (
-                            <span style={{ color: '#6b7280' }}>Sales emails disabled</span>
-                          )}
-                        </div>
-                        {(user.email === currentUserEmail || isSuperAdmin) && (
-                          <button
-                            onClick={() => handleEditEmailPreferences(user)}
-                            className="admin-button secondary"
-                            style={{ fontSize: '11px', padding: '4px 8px', marginTop: '4px' }}
-                          >
-                            Edit
-                          </button>
-                        )}
-                      </div>
-                    )}
-                  </td>
-                  <td data-label="Last login">
-                    <div className="admin-date-cell">
-                      <Calendar className="w-4 h-4" />
-                      {formatDate(user.last_login)}
-                    </div>
-                  </td>
-                  <td data-label="Created">
-                    <div className="admin-date-cell">
-                      <Calendar className="w-4 h-4" />
-                      {formatDate(user.created_at)}
-                    </div>
-                  </td>
-                  {isSuperAdmin && (
-                    <td data-label="Actions">
-                      {user.email !== currentUserEmail ? (
-                        <button
-                          onClick={() => handleDeleteUser(user.id, user.email)}
-                          disabled={isDeleting === user.id}
-                          className="admin-delete-button"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                          {isDeleting === user.id ? 'Deleting...' : 'Delete'}
-                        </button>
-                      ) : (
-                        <span className="admin-action-disabled">-</span>
-                      )}
-                    </td>
-                  )}
-                </motion.tr>
-              ))}
-            </tbody>
-          </table>
-
-          {adminUsers.length === 0 && !error && (
-            <div className="admin-empty-state">
-              <User className="w-12 h-12" />
-              <p>No admin users found</p>
-              <p className="text-sm text-gray-500 mt-2">
-                Make sure you&apos;ve run the migration and added at least one admin user.
-              </p>
+            <div className="admin-settings-panel-body admin-settings-roles">
+              <AdminRolesManager initialRoles={adminRoles} onRolesChange={setAdminRoles} />
             </div>
           )}
-        </div>
-      </div>
+
+          <div className="admin-settings-table-heading">
+            <h3>Team members</h3>
+            <p>{adminUsers.length} {adminUsers.length === 1 ? 'user' : 'users'} with dashboard access</p>
+          </div>
+
+          <div className="admin-table-container">
+            <table className="admin-users-table">
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Role</th>
+                  <th>Auth</th>
+                  <th>Notifications</th>
+                  <th>Last login</th>
+                  <th>Created</th>
+                  {isSuperAdmin && <th><span className="sr-only">Actions</span></th>}
+                </tr>
+              </thead>
+              <tbody>
+                {adminUsers.map((user) => (
+                  <motion.tr
+                    key={user.id}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className={user.email === currentUserEmail ? 'current-user' : ''}
+                  >
+                    <td data-label="User">
+                      <div className="admin-user-cell">
+                        <div className="admin-user-avatar" aria-hidden>
+                          {(user.display_name || user.email).trim().charAt(0).toUpperCase()}
+                        </div>
+                        <div className="admin-user-info">
+                          <div className="admin-user-name">
+                            {user.display_name || user.email}
+                            {user.email === currentUserEmail && (
+                              <span className="admin-user-badge">You</span>
+                            )}
+                          </div>
+                          <div className="admin-user-email">{user.email}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td data-label="Role">
+                      <span className={`admin-role-badge ${roleSlug(user)}`}>
+                        <Shield aria-hidden />
+                        {roleLabel(user)}
+                      </span>
+                    </td>
+                    <td data-label="Auth">
+                      {user.auth_user_id ? (
+                        <span className="admin-auth-badge linked">Linked</span>
+                      ) : (
+                        <span className="admin-auth-badge pending" title="Links automatically on first magic-link sign-in">
+                          Pending
+                        </span>
+                      )}
+                    </td>
+                    <td data-label="Notifications">
+                      {isEditingEmail === user.id ? (
+                        <div className="admin-settings-pref-editor">
+                          <label className="sr-only" htmlFor={`notify-${user.id}`}>Notification email</label>
+                          <input
+                            id={`notify-${user.id}`}
+                            type="email"
+                            value={editingEmailData?.notification_email || ''}
+                            onChange={(e) => setEditingEmailData({
+                              ...editingEmailData!,
+                              notification_email: e.target.value
+                            })}
+                            placeholder="Notification email"
+                            className="admin-form-input"
+                          />
+                          <label className="admin-settings-pref-check">
+                            <input
+                              type="checkbox"
+                              checked={editingEmailData?.receive_sales_emails || false}
+                              onChange={(e) => setEditingEmailData({
+                                ...editingEmailData!,
+                                receive_sales_emails: e.target.checked
+                              })}
+                            />
+                            Receive sales emails
+                          </label>
+                          <div className="admin-settings-pref-actions">
+                            <button
+                              type="button"
+                              onClick={() => handleSaveEmailPreferences(user.id)}
+                              className="admin-dash-button admin-dash-button--primary"
+                            >
+                              Save
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setIsEditingEmail(null);
+                                setEditingEmailData(null);
+                              }}
+                              className="admin-dash-button admin-dash-button--secondary"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="admin-settings-pref">
+                          <span className="admin-settings-pref-email">{user.notification_email || user.email}</span>
+                          <span className={`admin-settings-pref-state${user.receive_sales_emails ? ' is-on' : ''}`}>
+                            {user.receive_sales_emails ? <Check aria-hidden /> : null}
+                            {user.receive_sales_emails ? 'Sales emails on' : 'Sales emails off'}
+                          </span>
+                          {(user.email === currentUserEmail || isSuperAdmin) && (
+                            <button
+                              type="button"
+                              onClick={() => handleEditEmailPreferences(user)}
+                              className="admin-settings-pref-edit"
+                            >
+                              Edit preferences
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </td>
+                    <td data-label="Last login">
+                      <div className="admin-date-cell">
+                        <Calendar aria-hidden />
+                        {formatDate(user.last_login)}
+                      </div>
+                    </td>
+                    <td data-label="Created">
+                      <div className="admin-date-cell">
+                        <Calendar aria-hidden />
+                        {formatDate(user.created_at)}
+                      </div>
+                    </td>
+                    {isSuperAdmin && (
+                      <td data-label="Actions" className="admin-settings-row-actions">
+                        {user.email !== currentUserEmail ? (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteUser(user.id, user.email)}
+                            disabled={isDeleting === user.id}
+                            className="admin-delete-button"
+                          >
+                            <Trash2 aria-hidden />
+                            {isDeleting === user.id ? 'Removing…' : 'Remove'}
+                          </button>
+                        ) : (
+                          <span className="admin-action-disabled">—</span>
+                        )}
+                      </td>
+                    )}
+                  </motion.tr>
+                ))}
+              </tbody>
+            </table>
+
+            {adminUsers.length === 0 && !error && (
+              <div className="admin-empty-state">
+                <User aria-hidden />
+                <p>No admin users found</p>
+                <p className="admin-empty-state-help">
+                  Run the admin migration and add at least one admin user.
+                </p>
+              </div>
+            )}
+          </div>
+        </section>
       )}
 
       {/* Square Integration */}
       {activeTab === 'square' && (
-        <div className="admin-settings-section">
-          <div className="admin-settings-section-header">
-            <h2 className="admin-settings-section-title">Square Integration</h2>
-            <p className="admin-settings-section-description">
-              Embedded checkout, webhooks, and read-only access to your Square Item Library (Catalog API)
-            </p>
+        <section
+          id="settings-panel-square"
+          role="tabpanel"
+          aria-labelledby="settings-tab-square"
+          className="admin-settings-panel"
+        >
+          <div className="admin-settings-panel-head">
+            <span className="admin-settings-panel-icon"><Wallet aria-hidden /></span>
+            <div>
+              <h2>Square Integration</h2>
+              <p>Embedded checkout, webhooks, and read-only access to your Square Item Library.</p>
+            </div>
           </div>
-          <div style={{ padding: '0 1.5rem 1.5rem', fontSize: '14px', color: '#374151', lineHeight: 1.6 }}>
-            <ul style={{ margin: '0 0 16px 1.25rem', padding: 0 }}>
-              <li style={{ marginBottom: '8px' }}>
-                <strong>Web Payments (client):</strong>{' '}
-                <code style={{ background: '#f3f4f6', padding: '2px 6px', borderRadius: '4px' }}>NEXT_PUBLIC_SQUARE_APPLICATION_ID</code>,{' '}
-                <code style={{ background: '#f3f4f6', padding: '2px 6px', borderRadius: '4px' }}>NEXT_PUBLIC_SQUARE_LOCATION_ID</code>,{' '}
-                <code style={{ background: '#f3f4f6', padding: '2px 6px', borderRadius: '4px' }}>NEXT_PUBLIC_SQUARE_ENVIRONMENT</code>{' '}
-                (sandbox or production; must match the application ID).
-              </li>
-              <li style={{ marginBottom: '8px' }}>
-                <strong>Payments API (server):</strong>{' '}
-                <code style={{ background: '#f3f4f6', padding: '2px 6px', borderRadius: '4px' }}>SQUARE_ACCESS_TOKEN</code>{' '}
-                (never expose to the browser). Required for the Item Library below.
-              </li>
-              <li style={{ marginBottom: '8px' }}>
-                <strong>Webhooks:</strong>{' '}
-                <code style={{ background: '#f3f4f6', padding: '2px 6px', borderRadius: '4px' }}>SQUARE_WEBHOOK_SECRET</code>{' '}
-                for verifying signatures on your site&apos;s webhook URL (e.g.{' '}
-                <code style={{ background: '#f3f4f6', padding: '2px 6px', borderRadius: '4px' }}>/api/webhooks/square</code>
-                ).
-              </li>
-            </ul>
-            <p style={{ margin: '0 0 24px', color: '#6b7280', fontSize: '13px' }}>
-              Configure variables in Netlify (or your host) and redeploy so Next.js picks up public keys at build time where required.
-            </p>
 
-            <div
-              style={{
-                border: '1px solid #e5e7eb',
-                borderRadius: '8px',
-                padding: '16px',
-                background: '#fafafa',
-              }}
-            >
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
-                <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 600, color: '#111827', flex: '1 1 auto' }}>
-                  Item Library (Square Catalog)
-                </h3>
+          <div className="admin-settings-panel-body">
+            <div className="admin-settings-env-grid">
+              <div className="admin-settings-subcard">
+                <h3>Web Payments <span>client</span></h3>
+                <div className="admin-settings-env-list">
+                  <code>NEXT_PUBLIC_SQUARE_APPLICATION_ID</code>
+                  <code>NEXT_PUBLIC_SQUARE_LOCATION_ID</code>
+                  <code>NEXT_PUBLIC_SQUARE_ENVIRONMENT</code>
+                </div>
+                <p className="admin-settings-subcard-text">Sandbox or production; must match the application ID.</p>
+              </div>
+              <div className="admin-settings-subcard">
+                <h3>Payments API <span>server</span></h3>
+                <div className="admin-settings-env-list">
+                  <code>SQUARE_ACCESS_TOKEN</code>
+                </div>
+                <p className="admin-settings-subcard-text">Never exposed to the browser. Required for the Item Library below.</p>
+              </div>
+              <div className="admin-settings-subcard">
+                <h3>Webhooks <span>server</span></h3>
+                <div className="admin-settings-env-list">
+                  <code>SQUARE_WEBHOOK_SECRET</code>
+                  <code>/api/webhooks/square</code>
+                </div>
+                <p className="admin-settings-subcard-text">Verifies signatures on your site&apos;s webhook URL.</p>
+              </div>
+            </div>
+
+            <div className="admin-settings-callout">
+              <Info aria-hidden />
+              <div>
+                <strong>Deploying changes</strong>
+                <p>Set these variables in Netlify (or your host) and redeploy so Next.js picks up public keys at build time.</p>
+              </div>
+            </div>
+
+            <div className="admin-settings-subcard admin-settings-catalog">
+              <div className="admin-settings-subcard-head">
+                <div>
+                  <h3>Item Library</h3>
+                  <p className="admin-settings-subcard-text">
+                    Read-only list from Square&apos;s Catalog API. Use it to verify POS items and SKUs; your
+                    storefront builds orders from its own product catalog.
+                  </p>
+                </div>
                 <button
                   type="button"
                   onClick={() => loadSquareCatalog(false)}
                   disabled={squareCatalogLoading}
-                  className="admin-button primary"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                  className="admin-dash-button admin-dash-button--secondary"
                 >
-                  <RefreshCw className={`w-4 h-4 ${squareCatalogLoading ? 'animate-spin' : ''}`} aria-hidden />
+                  <RefreshCw className={squareCatalogLoading ? 'is-spinning' : undefined} aria-hidden />
                   {squareCatalogItems.length === 0 ? 'Load items' : 'Refresh'}
                 </button>
               </div>
-              <p style={{ margin: '0 0 12px', fontSize: '13px', color: '#6b7280' }}>
-                Read-only list from Square&apos;s Catalog API (same merchant as your access token). Your webshop builds orders from your own product catalog; this view helps verify Square POS/catalog items and SKUs.
-              </p>
+
               {squareCatalogError && (
-                <p style={{ margin: '0 0 12px', fontSize: '13px', color: '#b91c1c' }}>{squareCatalogError}</p>
+                <p className="admin-settings-inline-error" role="alert">{squareCatalogError}</p>
               )}
+
               {squareCatalogItems.length > 0 && (
-                <div className="admin-table-container" style={{ marginBottom: squareCatalogCursor ? '12px' : 0 }}>
+                <div className="admin-table-container admin-settings-catalog-table">
                   <table className="admin-users-table">
                     <thead>
                       <tr>
@@ -1036,23 +1046,16 @@ export default function SettingsClient({
                       {squareCatalogItems.map((row, idx) => (
                         <tr key={`${row.itemId}-${row.variationId || 'v'}-${idx}`}>
                           <td data-label="Item">
-                            <div style={{ fontWeight: 500, color: '#111827' }}>{row.itemName}</div>
+                            <div className="admin-settings-catalog-name">{row.itemName}</div>
                             {row.description ? (
-                              <div style={{ fontSize: '12px', color: '#6b7280', marginTop: '4px', maxWidth: '100%' }}>
+                              <div className="admin-settings-catalog-desc">
                                 {row.description.length > 120 ? `${row.description.slice(0, 120)}…` : row.description}
                               </div>
                             ) : null}
                           </td>
-                          <td data-label="Variation" style={{ fontSize: '13px' }}>
-                            {row.variationName}
-                          </td>
-                          <td
-                            data-label="SKU"
-                            style={{ fontSize: '13px', fontFamily: 'ui-monospace, monospace' }}
-                          >
-                            {row.sku || '—'}
-                          </td>
-                          <td data-label="Price" style={{ fontSize: '13px' }}>
+                          <td data-label="Variation">{row.variationName}</td>
+                          <td data-label="SKU" className="admin-settings-mono">{row.sku || '—'}</td>
+                          <td data-label="Price">
                             {typeof row.priceDollars === 'number'
                               ? new Intl.NumberFormat('en-US', {
                                   style: 'currency',
@@ -1060,18 +1063,9 @@ export default function SettingsClient({
                                 }).format(row.priceDollars)
                               : '—'}
                           </td>
-                          <td
-                            data-label="Catalog IDs"
-                            style={{
-                              fontSize: '11px',
-                              color: '#6b7280',
-                              fontFamily: 'ui-monospace, monospace',
-                              wordBreak: 'break-all',
-                            }}
-                          >
-                            item: {row.itemId}
-                            <br />
-                            var: {row.variationId || '—'}
+                          <td data-label="Catalog IDs" className="admin-settings-mono admin-settings-catalog-ids">
+                            <span>item: {row.itemId}</span>
+                            <span>var: {row.variationId || '—'}</span>
                           </td>
                         </tr>
                       ))}
@@ -1079,24 +1073,27 @@ export default function SettingsClient({
                   </table>
                 </div>
               )}
+
               {squareCatalogCursor && (
                 <button
                   type="button"
                   onClick={() => loadSquareCatalog(true)}
                   disabled={squareCatalogLoading}
-                  className="admin-button secondary"
+                  className="admin-dash-button admin-dash-button--secondary"
                 >
                   Load more
                 </button>
               )}
+
               {!squareCatalogLoading && squareCatalogItems.length === 0 && !squareCatalogError && (
-                <p style={{ margin: 0, fontSize: '13px', color: '#9ca3af' }}>
-                  Click &quot;Load items&quot; to fetch catalog rows from Square.
-                </p>
+                <div className="admin-settings-catalog-empty">
+                  <Wallet aria-hidden />
+                  <p>No items loaded yet. Choose <strong>Load items</strong> to fetch your Square catalog.</p>
+                </div>
               )}
             </div>
           </div>
-        </div>
+        </section>
       )}
 
       {/* Add User Modal — portaled so it centers on the viewport */}
@@ -1120,23 +1117,29 @@ export default function SettingsClient({
                     className="admin-modal"
                   >
                     <div className="admin-modal-header">
-                      <h3 id="add-admin-user-title" className="admin-modal-title">
-                        Add Admin User
-                      </h3>
+                      <div className="admin-settings-modal-title">
+                        <span><Users aria-hidden /></span>
+                        <div>
+                          <h3 id="add-admin-user-title" className="admin-modal-title">
+                            Add admin user
+                          </h3>
+                          <p>They&apos;ll receive a magic link to sign in.</p>
+                        </div>
+                      </div>
                       <button
                         onClick={() => setIsAddModalOpen(false)}
                         className="admin-modal-close"
                         type="button"
                         aria-label="Close"
                       >
-                        <X className="w-5 h-5" />
+                        <X aria-hidden />
                       </button>
                     </div>
 
                     <form onSubmit={handleAddUser} className="admin-modal-form">
                       <div className="admin-form-group">
                         <label htmlFor="display_name" className="admin-form-label">
-                          Display Name *
+                          Display name *
                         </label>
                         <input
                           type="text"
@@ -1151,7 +1154,7 @@ export default function SettingsClient({
 
                       <div className="admin-form-group">
                         <label htmlFor="email" className="admin-form-label">
-                          Email Address *
+                          Email address *
                         </label>
                         <input
                           type="email"
@@ -1186,28 +1189,28 @@ export default function SettingsClient({
                         </p>
                       </div>
 
-                      <label className="admin-new-product-checkbox" style={{ marginBottom: 8 }}>
+                      <label className="admin-new-product-checkbox admin-settings-modal-check">
                         <input
                           type="checkbox"
                           checked={newUser.send_magic_link}
                           onChange={(e) => setNewUser({ ...newUser, send_magic_link: e.target.checked })}
                           disabled={isAddingUser}
                         />
-                        <span>Send magic link / invite email via Supabase Auth</span>
+                        <span>Send magic link invite via Supabase Auth</span>
                       </label>
 
                       <div className="admin-modal-footer">
                         <button
                           type="button"
                           onClick={() => setIsAddModalOpen(false)}
-                          className="admin-button secondary"
+                          className="admin-dash-button admin-dash-button--secondary"
                           disabled={isAddingUser}
                         >
                           Cancel
                         </button>
-                        <button type="submit" className="admin-button primary" disabled={isAddingUser}>
-                          <Plus className="w-4 h-4" />
-                          {isAddingUser ? 'Adding...' : 'Add User'}
+                        <button type="submit" className="admin-dash-button admin-dash-button--primary" disabled={isAddingUser}>
+                          <Plus aria-hidden />
+                          {isAddingUser ? 'Adding…' : 'Add user'}
                         </button>
                       </div>
                     </form>
