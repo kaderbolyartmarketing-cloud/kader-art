@@ -256,6 +256,36 @@
   color: #dc2626;
 }
 
+.login-message.notice {
+  background-color: #f5f3ff;
+  border: 1px solid #ddd6fe;
+  color: #5b21b6;
+}
+
+.login-code-form {
+  margin-top: 24px;
+}
+
+.login-alt {
+  margin: 16px 0 0;
+  text-align: center;
+}
+
+.login-text-button {
+  background: none;
+  border: 0;
+  padding: 8px;
+  color: #7c3aed;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.login-text-button:hover {
+  color: #6d28d9;
+}
+
 .login-footer {
   margin-top: 32px;
   text-align: center;

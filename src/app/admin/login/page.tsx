@@ -3,22 +3,46 @@
 import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { createClient } from '../../../lib/supabase/client'
+import { safeAdminPath } from '@/lib/auth/safe-next'
 import './login.css'
+
+function loginErrorMessage(code: string | null): string | null {
+  if (!code) return null
+  switch (code) {
+    case 'not_admin':
+      return 'You are not authorized to access the admin area. Please contact an administrator.'
+    case 'config':
+      return 'Server configuration error: Missing Supabase environment variables. Please contact the administrator.'
+    case 'link_expired':
+      return 'This login link has expired or was already used. Request a new one, or enter the code from the email.'
+    case 'auth_failed':
+      return "We couldn't sign you in from that link. Request a new one, or enter the code from the email."
+    default:
+      return code.length <= 180 && !/[<>]/.test(code) ? code : 'Something went wrong signing you in. Request a new link.'
+  }
+}
 
 function AdminLoginForm() {
   const searchParams = useSearchParams()
   const [email, setEmail] = useState('')
+  const [code, setCode] = useState('')
   const [isLoading, setIsLoading] = useState(false)
+  const [showCode, setShowCode] = useState(false)
   const [message, setMessage] = useState('')
+  const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
 
+  const redirectTo = safeAdminPath(searchParams.get('redirectTo'))
+
   useEffect(() => {
-    // Check for error in URL params
     const errorParam = searchParams.get('error')
-    if (errorParam === 'not_admin') {
-      setError('You are not authorized to access the admin area. Please contact an administrator.')
-    } else if (errorParam === 'config') {
-      setError('Server configuration error: Missing Supabase environment variables. Please contact the administrator.')
+    const messageParam = searchParams.get('message')
+    const mapped = loginErrorMessage(errorParam)
+    if (mapped) {
+      setError(mapped)
+      if (errorParam === 'link_expired' || errorParam === 'auth_failed') setShowCode(true)
+    } else if (messageParam && messageParam.length <= 180 && !/[<>]/.test(messageParam)) {
+      setNotice(messageParam)
     }
   }, [searchParams])
 
@@ -29,7 +53,6 @@ function AdminLoginForm() {
     setMessage('')
 
     const supabase = createClient()
-    const redirectTo = searchParams.get('redirectTo') || '/admin'
 
     try {
       const checkRes = await fetch('/api/auth/check-admin-email', {
@@ -52,14 +75,15 @@ function AdminLoginForm() {
       const { error } = await supabase.auth.signInWithOtp({
         email,
         options: {
-          emailRedirectTo: `${window.location.origin}/api/auth/callback?next=${redirectTo}`,
+          emailRedirectTo: `${window.location.origin}/api/auth/callback?next=${encodeURIComponent(redirectTo)}`,
         },
       })
 
       if (error) {
         setError(error.message)
       } else {
-        setMessage('Check your email for the login link!')
+        setMessage('Check your email for a login link and a 6-digit code.')
+        setShowCode(true)
       }
     } catch {
       setError('An unexpected error occurred')
@@ -141,13 +165,56 @@ function AdminLoginForm() {
 
         {/* Messages */}
         {message && (
-          <div className="login-message success">
+          <div className="login-message success" role="status">
             <div>{message}</div>
           </div>
         )}
 
+        {showCode && (
+          <form method="POST" action="/api/auth/confirm" className="login-form login-code-form">
+            <input type="hidden" name="email" value={email.trim()} />
+            <input type="hidden" name="next" value={redirectTo} />
+            <div className="login-form-group">
+              <label htmlFor="login-code" className="login-label">
+                Email code
+              </label>
+              <input
+                id="login-code"
+                name="token"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]{6,10}"
+                maxLength={10}
+                required
+                className="login-input"
+                placeholder="6-digit code"
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 10))}
+              />
+            </div>
+            <button type="submit" className="login-button">
+              Sign in with code
+            </button>
+          </form>
+        )}
+
+        {!showCode && (
+          <p className="login-alt">
+            <button type="button" className="login-text-button" onClick={() => setShowCode(true)}>
+              I have a code
+            </button>
+          </p>
+        )}
+
+        {notice && (
+          <div className="login-message notice" role="status">
+            <div>{notice}</div>
+          </div>
+        )}
+
         {error && (
-          <div className="login-message error">
+          <div className="login-message error" role="alert">
             <div>{error}</div>
           </div>
         )}
