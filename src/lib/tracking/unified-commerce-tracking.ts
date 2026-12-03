@@ -5,6 +5,7 @@ import {
   trackInitiateCheckout,
 } from '@/components/tracking-scripts'
 import { buildFacebookEventId } from '@/lib/tracking/facebook-event-id'
+import { parseCommerceLines } from '@/lib/tracking/facebook-content'
 
 /**
  * Fires first-party analytics (Supabase via /api/analytics/track) and marketing
@@ -26,7 +27,13 @@ export function unifiedTrackAddToCart(payload: {
   })
   const qty = payload.product_quantity ?? 1
   const lineValue = Number(payload.product_price) * qty
-  pixelAddToCart(String(payload.product_id), String(payload.product_name), lineValue, eventId)
+  pixelAddToCart(
+    String(payload.product_id),
+    String(payload.product_name),
+    lineValue,
+    eventId,
+    typeof payload.content_id === 'string' ? payload.content_id : undefined
+  )
 }
 
 /** Same as unifiedTrackAddToCart — cart drawer / checkout flows. */
@@ -40,5 +47,10 @@ export function unifiedTrackCheckout(
     ...payload,
     event_id: eventId,
   })
-  trackInitiateCheckout(payload.cart_value, itemCount, eventId)
+  trackInitiateCheckout(
+    payload.cart_value,
+    itemCount,
+    eventId,
+    parseCommerceLines(payload.cart_items)
+  )
 }

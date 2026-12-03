@@ -29,6 +29,14 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async redirects() {
+    return [
+      // Legacy Squarespace catalog. Product pages (/shop/p/{slug}) are handled by the route
+      // handler at src/app/shop/p/[slug]/route.ts because they need a database lookup.
+      { source: '/shop', destination: '/artwork', permanent: true },
+      { source: '/shop/:category', destination: '/artwork', permanent: true },
+    ]
+  },
   // Remove experimental features that might cause issues
   // experimental: {
   //   optimizePackageImports: ['lucide-react', 'framer-motion'],

@@ -8,8 +8,10 @@ import {
   enrichLinkedCategories,
   hydrateLinkedCategories,
   parseLinkedCategories,
+  resolveStorefrontProductPath,
   type LinkedCategory,
 } from './product-path'
+import { absoluteUrl } from '@/lib/site-url'
 import { metadataToPrintPricePayload, resolveGalleryPriceLabel } from '@/lib/products/print-pricing'
 import { metadataToPrintBundle, printBundlePriceRangeCents } from '@/lib/products/print-bundle'
 import {
@@ -24,7 +26,7 @@ import type { PrintSizeDefinition } from '@/lib/products/print-sizes'
 export { ARTWORK_CATEGORY_LABELS } from './load-product-labels'
 
 /** Strip tags but keep paragraph / line breaks for storefront description display. */
-function stripHtmlPreserveParagraphs(html: string): string {
+export function stripHtmlPreserveParagraphs(html: string): string {
   return html
     .replace(/\r\n/g, '\n')
     .replace(/<\s*br\s*\/?>/gi, '\n')
@@ -47,7 +49,7 @@ function formatPriceDetail(amountCents: number): string {
 
 type PrintOptions = NonNullable<Product['printOptions']>
 
-function metadataToPrintOptions(metadata: unknown): PrintOptions | undefined {
+export function metadataToPrintOptions(metadata: unknown): PrintOptions | undefined {
   if (!metadata || typeof metadata !== 'object' || metadata === null) return undefined
   const po = (metadata as { printOptions?: unknown }).printOptions
   if (!po || typeof po !== 'object') return undefined
@@ -76,6 +78,8 @@ function metadataToPrintOptions(metadata: unknown): PrintOptions | undefined {
 export interface StorefrontProductPayload {
   product: Product
   printSizeCatalog: PrintSizeDefinition[]
+  /** Deterministic canonical path (same one the sitemap and Merchant feed use), no query string. */
+  canonicalPath: string
   breadcrumbPath: {
     artwork: string
     category: string
@@ -275,6 +279,9 @@ export async function loadProductForShow(
     originalBundle,
     soldOut,
     variantPriceCents: amountCents,
+    slug: row.slug as string,
+    // Same base id the Merchant feed uses (`sku || slug`) so events and catalog items match.
+    catalogId: (primary?.sku || '').trim() || (row.slug as string),
     dbProductId: row.id as string,
     dbVariantId: primary?.id,
     variantSku: primary?.sku,
@@ -283,6 +290,7 @@ export async function loadProductForShow(
   return {
     product: productForShow,
     printSizeCatalog,
+    canonicalPath: resolveStorefrontProductPath(row.slug as string, categories),
     breadcrumbPath: {
       artwork: 'Artwork',
       category: crumb.category,
@@ -304,8 +312,28 @@ export async function buildStorefrontProductMetadata(
     return { title: 'Product not found' }
   }
   const desc = data.product.description.replace(/\s+/g, ' ').trim()
+  const description = desc.length > 160 ? `${desc.slice(0, 157)}…` : desc
+  const title = `${data.product.name} | Kader Boly Art`
+  const canonical = absoluteUrl(data.canonicalPath)
+  const image = data.product.mainImage ? absoluteUrl(data.product.mainImage) : undefined
   return {
-    title: `${data.product.name} | Kader Boly Art`,
-    description: desc.length > 160 ? `${desc.slice(0, 157)}…` : desc,
+    title,
+    description,
+    // Variant deep links (?material=&size=…) all canonicalize to the base slug URL.
+    alternates: { canonical },
+    openGraph: {
+      title,
+      description,
+      url: canonical,
+      siteName: 'Kader Boly Art',
+      type: 'website',
+      ...(image ? { images: [{ url: image, alt: data.product.name }] } : {}),
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      ...(image ? { images: [image] } : {}),
+    },
   }
 }

@@ -123,6 +123,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             ...(item.variantId && { variantId: item.variantId }),
             ...(item.productId && { productId: item.productId }),
             ...(item.variantSku && { variantSku: item.variantSku }),
+            ...(item.contentId && { contentId: item.contentId }),
             ...(item.frameType && { frameType: item.frameType }),
             ...(item.printMaterial && { printMaterial: item.printMaterial }),
             ...(item.sizeLabel && { sizeLabel: item.sizeLabel }),
@@ -177,6 +178,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       ...(item.material && { material: item.material }),
       ...(item.isPrint != null && { is_print: item.isPrint }),
       ...(item.variantSku && { variant_sku: item.variantSku }),
+      ...(item.contentId && { content_id: item.contentId, content_type: 'product' }),
     });
   };
 

@@ -58,6 +58,7 @@ import {
   resolveSizeInches,
   type PrintSizeDefinition,
 } from '@/lib/products/print-sizes';
+import { buildVariantId, buildVariantQuery, VARIANT_PARAM_KEYS, type VariantSelection } from '@/lib/products/variant-url';
 
 export interface Product {
   id: string | number;
@@ -99,6 +100,10 @@ export interface Product {
   soldOut?: boolean;
   /** Primary variant cents from DB; avoids lossy rounding on `price` string. */
   variantPriceCents?: number;
+  /** URL slug; also the Merchant/Meta `item_group_id`. */
+  slug?: string;
+  /** Feed base id (`variantSku || slug`); variants append their selection via buildVariantId. */
+  catalogId?: string;
   /** When loaded from Supabase catalog */
   dbProductId?: string;
   dbVariantId?: string;
@@ -108,6 +113,11 @@ export interface Product {
 interface ProductShowProps {
   product: Product;
   printSizeCatalog?: PrintSizeDefinition[];
+  /**
+   * Server-validated selection from the variant deep link (?material=&frame=&size=&edition=&panel=).
+   * Only seeds initial state; after mount the user's choices are mirrored back into the URL.
+   */
+  initialSelection?: VariantSelection;
   breadcrumbPath: {
     artwork: string;
     category: string;
@@ -174,19 +184,35 @@ type MockupArtworkLayout = {
 export default function ProductShow({
   product,
   printSizeCatalog = [],
+  initialSelection,
   breadcrumbPath
 }: ProductShowProps) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   /** Print products: wall mockup vs complete artwork. */
   const [printGalleryView, setPrintGalleryView] = useState<'wall' | 'print'>('wall');
-  const [selectedPrintOption, setSelectedPrintOption] = useState<PrintMaterialKey | null>(null);
-  const [selectedEdition, setSelectedEdition] = useState<PrintEditionKey | null>(null);
-  const [selectedPanelId, setSelectedPanelId] = useState<string | null>(null);
-  const [selectedFrameType, setSelectedFrameType] = useState<PrintFrameKey | null>(null);
-  const [selectedSize, setSelectedSize] = useState<string | null>(null);
+  const initialIsPrint = Boolean(product.isPrint);
+  const [selectedPrintOption, setSelectedPrintOption] = useState<PrintMaterialKey | null>(
+    initialIsPrint ? initialSelection?.material ?? null : null
+  );
+  const [selectedEdition, setSelectedEdition] = useState<PrintEditionKey | null>(
+    initialIsPrint ? ((initialSelection?.edition as PrintEditionKey | undefined) ?? null) : null
+  );
+  const [selectedPanelId, setSelectedPanelId] = useState<string | null>(
+    initialIsPrint ? initialSelection?.panel ?? null : null
+  );
+  const [selectedFrameType, setSelectedFrameType] = useState<PrintFrameKey | null>(
+    initialIsPrint ? initialSelection?.frame ?? null : null
+  );
+  const [selectedSize, setSelectedSize] = useState<string | null>(
+    initialIsPrint ? initialSelection?.size ?? null : null
+  );
   const [selectedOriginalEdition, setSelectedOriginalEdition] =
-    useState<OriginalEditionKey | null>(null);
-  const [selectedOriginalPanelId, setSelectedOriginalPanelId] = useState<string | null>(null);
+    useState<OriginalEditionKey | null>(
+      initialIsPrint ? null : ((initialSelection?.edition as OriginalEditionKey | undefined) ?? null)
+    );
+  const [selectedOriginalPanelId, setSelectedOriginalPanelId] = useState<string | null>(
+    initialIsPrint ? null : initialSelection?.panel ?? null
+  );
   const [mockupPanelAspects, setMockupPanelAspects] = useState<Record<string, number>>({});
   const { addItem, setIsOpen } = useCart();
 
@@ -964,6 +990,52 @@ export default function ProductShow({
     return activePrintOptions?.[selectedPrintOption]?.[selectedFrameType] || [];
   };
 
+  /** Current choice as a variant selection (panel only applies to the Single edition). */
+  const currentVariantSelection = useMemo((): VariantSelection => {
+    if (product.isPrint) {
+      return {
+        material: selectedPrintOption ?? undefined,
+        frame: selectedFrameType ?? undefined,
+        size: selectedSize ?? undefined,
+        edition: selectedEdition ?? undefined,
+        panel: selectedEdition === 'individual' ? selectedPanelId ?? undefined : undefined,
+      };
+    }
+    return {
+      edition: selectedOriginalEdition ?? undefined,
+      panel:
+        selectedOriginalEdition === 'individual' ? selectedOriginalPanelId ?? undefined : undefined,
+    };
+  }, [
+    product.isPrint,
+    selectedPrintOption,
+    selectedFrameType,
+    selectedSize,
+    selectedEdition,
+    selectedPanelId,
+    selectedOriginalEdition,
+    selectedOriginalPanelId,
+  ]);
+
+  /** Merchant/Meta catalog id for the current choice (matches the feed item `id`). */
+  const currentContentId = product.catalogId
+    ? buildVariantId(product.catalogId, currentVariantSelection)
+    : undefined;
+
+  // Mirror the current selection into the URL so any state is a shareable, price-accurate deep link
+  // (the same URLs the Merchant Center feed advertises). Other query params (utm, fbclid) are kept.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    const before = url.search;
+    for (const key of VARIANT_PARAM_KEYS) url.searchParams.delete(key);
+    new URLSearchParams(buildVariantQuery(currentVariantSelection)).forEach((value, key) =>
+      url.searchParams.set(key, value)
+    );
+    if (url.search === before) return;
+    window.history.replaceState(window.history.state, '', url.toString());
+  }, [currentVariantSelection]);
+
   // Track product view
   useEffect(() => {
     if (typeof window !== 'undefined' && window.KaderBolyAnalytics) {
@@ -979,6 +1051,8 @@ export default function ProductShow({
         product_name: product.name,
         product_category: category,
         product_price: priceValue,
+        // Variant catalogs: view events reference the feed item_group_id (the slug).
+        ...(product.slug && { content_id: product.slug, content_type: 'product_group' }),
       });
     }
   }, [product, breadcrumbPath]);
@@ -1369,6 +1443,7 @@ export default function ProductShow({
                       productId: product.dbProductId,
                       variantId: product.dbVariantId,
                       variantSku: product.variantSku,
+                      contentId: currentContentId,
                     });
 
                     setIsOpen(true);

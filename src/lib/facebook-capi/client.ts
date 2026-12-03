@@ -6,6 +6,8 @@ export interface FacebookCapiConfig {
   pixelId: string
   accessToken: string
   testEventCode?: string
+  /** Abort the Graph call after this many ms so callers can safely await it (default 4000). */
+  timeoutMs?: number
 }
 
 export interface FacebookCapiEventPayload {
@@ -32,6 +34,15 @@ export interface FacebookCapiEventPayload {
     clientIpAddress?: string | null
     clientUserAgent?: string | null
     externalId?: string | null
+    /** Meta browser id cookie (_fbp). Sent as-is, never hashed. */
+    fbp?: string | null
+    /** Meta click id (_fbc / fbclid-derived). Sent as-is, never hashed. */
+    fbc?: string | null
+    /** Two-letter ISO country, hashed. */
+    country?: string | null
+    city?: string | null
+    state?: string | null
+    zip?: string | null
   }
 }
 
@@ -71,6 +82,25 @@ function toFacebookUserData(payload: FacebookCapiEventPayload['userData']) {
 
   const externalId = hashSha256(payload.externalId)
   if (externalId) userData.external_id = [externalId]
+
+  const country = hashSha256(payload.country)
+  if (country) userData.country = [country]
+
+  // Meta normalizes city to lowercase letters only, state to 2-letter lowercase, zip to the first 5 chars.
+  const city = hashSha256(payload.city?.replace(/[^a-zA-Z\u00C0-\u024F]/g, ''))
+  if (city) userData.ct = [city]
+
+  const st = hashSha256(payload.state?.replace(/[^a-zA-Z]/g, ''))
+  if (st) userData.st = [st]
+
+  const zp = hashSha256(payload.zip?.replace(/\s+/g, '').slice(0, 5))
+  if (zp) userData.zp = [zp]
+
+  // Browser identifiers are matched verbatim by Meta; hashing them would break matching.
+  const fbp = payload.fbp?.trim()
+  if (fbp) userData.fbp = fbp
+  const fbc = payload.fbc?.trim()
+  if (fbc) userData.fbc = fbc
 
   if (payload.clientIpAddress) userData.client_ip_address = payload.clientIpAddress
   if (payload.clientUserAgent) userData.client_user_agent = payload.clientUserAgent
@@ -113,6 +143,7 @@ export async function sendFacebookCapiEvent(
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(body),
+        signal: AbortSignal.timeout(config.timeoutMs ?? 4000),
       }
     )
 

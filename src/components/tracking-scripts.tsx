@@ -4,6 +4,8 @@ import { useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 import Script from 'next/script'
 import { buildFacebookEventId } from '@/lib/tracking/facebook-event-id'
+import { buildFacebookContents, type CommerceLine } from '@/lib/tracking/facebook-content'
+import { ga4ItemsFromLines, sendGa4Event } from '@/lib/tracking/ga4'
 
 declare global {
   interface Window {
@@ -162,7 +164,12 @@ export function trackEvent(
   }
 }
 
-export function trackPurchase(orderId: string, value: number, currency: string = 'USD') {
+export function trackPurchase(
+  orderId: string,
+  value: number,
+  currency: string = 'USD',
+  lines?: CommerceLine[]
+) {
   const eventId = buildFacebookEventId('Purchase', orderId)
   if (typeof window === 'undefined') return
 
@@ -177,13 +184,30 @@ export function trackPurchase(orderId: string, value: number, currency: string =
     })
   }
 
+  // Raw-gtag installs only (no-op when GTM handles the dataLayer push above).
+  sendGa4Event('purchase', {
+    transaction_id: orderId,
+    value,
+    currency,
+    items: lines ? ga4ItemsFromLines(lines) : [],
+  })
+
   if (typeof window.fbq === 'function') {
+    const built = lines ? buildFacebookContents(lines) : null
     window.fbq(
       'track',
       'Purchase',
       {
         value,
         currency,
+        ...(built
+          ? {
+              content_ids: built.content_ids,
+              contents: built.contents,
+              content_type: built.content_type,
+              num_items: built.num_items,
+            }
+          : {}),
       },
       { eventID: eventId }
     )
@@ -194,13 +218,16 @@ export function trackAddToCart(
   productId: string,
   productName: string,
   price: number,
-  eventId?: string
+  eventId?: string,
+  /** Feed-aligned catalog id; falls back to the cart item id for legacy carts. */
+  contentId?: string
 ) {
   const id = eventId ?? buildFacebookEventId('AddToCart')
   trackEvent(
     'AddToCart',
     {
-      content_ids: [productId],
+      content_ids: [contentId || productId],
+      content_type: 'product',
       content_name: productName,
       value: price,
       currency: 'USD',
@@ -209,14 +236,27 @@ export function trackAddToCart(
   )
 }
 
-export function trackInitiateCheckout(value: number, items: number, eventId?: string) {
+export function trackInitiateCheckout(
+  value: number,
+  items: number,
+  eventId?: string,
+  lines?: CommerceLine[]
+) {
   const id = eventId ?? buildFacebookEventId('InitiateCheckout')
+  const built = lines ? buildFacebookContents(lines) : null
   trackEvent(
     'InitiateCheckout',
     {
       value,
       num_items: items,
       currency: 'USD',
+      ...(built
+        ? {
+            content_ids: built.content_ids,
+            contents: built.contents,
+            content_type: built.content_type,
+          }
+        : {}),
     },
     id
   )

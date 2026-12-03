@@ -3,6 +3,7 @@ import { SQUARE_CONFIG } from '../../../../lib/square/checkout';
 import { createServiceClient } from '../../../../lib/supabase/service';
 import { submitProdigiFulfillment } from '../../../../lib/prodigi/fulfillment';
 import type { DeliverySnapshot } from '../../../../lib/prodigi/mapper';
+import { readMetaAttribution } from '../../../../lib/tracking/meta-attribution';
 import {
   sendCustomerOrderConfirmationEmail,
   sendSalesConfirmationEmail,
@@ -75,6 +76,11 @@ export async function POST(request: NextRequest) {
       Object.keys(baseDelivery).length > 0
         ? ({ ...baseDelivery, countryCode } as DeliverySnapshot)
         : { countryCode };
+
+    const attribution = readMetaAttribution(request.cookies, request.headers);
+    const deliveryForOrder = attribution
+      ? { ...enrichedDelivery, attribution }
+      : enrichedDelivery;
 
     if (typeof totalAmount !== 'number' || !Number.isFinite(totalAmount)) {
       return NextResponse.json({ error: 'Invalid order total' }, { status: 400 });
@@ -157,7 +163,8 @@ export async function POST(request: NextRequest) {
         customer_name:
           typeof customerName === 'string' && customerName.trim() ? customerName.trim() : null,
         customer_phone: normalizedPhone,
-        delivery_details: enrichedDelivery,
+        // `attribution` carries Meta match signals for the webhook's server-side Purchase event.
+        delivery_details: deliveryForOrder,
         cart_items: cartItems,
         subtotal_amount: subtotalCents / 100,
         tax_amount: 0,

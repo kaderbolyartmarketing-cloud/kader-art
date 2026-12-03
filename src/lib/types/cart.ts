@@ -16,6 +16,8 @@ export interface CartItem {
   productId?: string;
   /** Matches `variants.sku` for fulfillment mapping lookup. */
   variantSku?: string;
+  /** Merchant/Meta catalog id for this exact configuration (feed item `id`); used in pixel/CAPI events. */
+  contentId?: string;
   /** Print configuration snapshot at add-to-cart time. */
   frameType?: string;
   printMaterial?: string;

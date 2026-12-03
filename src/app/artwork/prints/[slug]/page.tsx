@@ -3,14 +3,17 @@ import { buildStorefrontProductMetadata } from '@/lib/storefront/load-product-fo
 
 export const dynamic = 'force-dynamic'
 
-type Props = { params: Promise<{ slug: string }> }
+type Props = {
+  params: Promise<{ slug: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}
 
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params
   return buildStorefrontProductMetadata('prints', slug)
 }
 
-export default async function PrintsProductPage({ params }: Props) {
+export default async function PrintsProductPage({ params, searchParams }: Props) {
   const { slug } = await params
-  return <StorefrontProductPage categorySlug="prints" productSlug={slug} />
+  return <StorefrontProductPage categorySlug="prints" productSlug={slug} searchParams={searchParams} />
 }

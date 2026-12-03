@@ -1,7 +1,30 @@
 import { MetadataRoute } from 'next'
+import { createPublicClient } from '@/lib/supabase/public'
+import { loadPublishedProductPaths } from '@/lib/storefront/load-published-product-paths'
+import { getSiteUrl } from '@/lib/site-url'
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = 'https://www.kaderboly.art'
+// Product URLs come from the database; regenerate hourly rather than only at build time.
+export const revalidate = 3600
+
+async function productEntries(baseUrl: string): Promise<MetadataRoute.Sitemap> {
+  try {
+    const products = await loadPublishedProductPaths(createPublicClient())
+    return products.map((p) => ({
+      url: `${baseUrl}${p.path}`,
+      lastModified: p.updatedAt ? new Date(p.updatedAt) : new Date(),
+      changeFrequency: 'monthly' as const,
+      priority: 0.6,
+    }))
+  } catch (error) {
+    // Never fail the whole sitemap because the product lookup failed.
+    console.error('sitemap: product lookup failed', error)
+    return []
+  }
+}
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const baseUrl = getSiteUrl()
+  const products = await productEntries(baseUrl)
 
   return [
     // Main Pages
@@ -127,5 +150,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'monthly',
       priority: 0.4,
     },
+
+    // Product pages (canonical slug URLs only; variant deep links are not listed)
+    ...products,
   ]
-} 
+}

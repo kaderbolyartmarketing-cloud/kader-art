@@ -6,6 +6,10 @@ import {
   mapAnalyticsEventTypeToFacebookEventName,
 } from '../../../../lib/facebook-capi/client'
 import { buildFacebookEventId } from '../../../../lib/tracking/facebook-event-id'
+import {
+  buildFacebookContents,
+  parseCommerceLines,
+} from '../../../../lib/tracking/facebook-content'
 
 /**
  * Analytics Tracking API
@@ -67,6 +71,9 @@ export async function POST(request: NextRequest) {
       order_value,
       order_currency,
       event_id: clientFacebookEventId,
+      // Meta browser identifiers: used for CAPI matching only, never persisted with the event.
+      fbp: clientFbp,
+      fbc: clientFbc,
       // Custom event properties
       ...event_properties
     } = body
@@ -248,7 +255,9 @@ export async function POST(request: NextRequest) {
           ? clientFacebookEventId.trim()
           : buildFacebookEventId(fbEventName)
 
-      void (async () => {
+      // Awaited (bounded by the CAPI client's timeout) so serverless runtimes do not freeze the
+      // function before the Graph request completes. The browser sends this fire-and-forget.
+      await (async () => {
         try {
           const service = createServiceClient()
           const { data: fbSettings } = await service
@@ -283,48 +292,81 @@ export async function POST(request: NextRequest) {
               ? ipAddress.split(',')[0].trim()
               : undefined
 
+          // Catalog-aligned ids: `content_id` is the feed variant id (or item_group_id on product pages).
+          const bodyContentId =
+            typeof body.content_id === 'string' && body.content_id.trim()
+              ? body.content_id.trim()
+              : null
+          const contentId = bodyContentId || (product_id ? String(product_id) : null)
+          const contentType =
+            body.content_type === 'product_group' ? 'product_group' : 'product'
+
           let customData: Record<string, unknown> | undefined
           if (event_type === 'product_view') {
             customData = {
               currency: 'USD',
-              ...(product_id ? { content_ids: [String(product_id)] } : {}),
+              ...(contentId ? { content_ids: [contentId], content_type: contentType } : {}),
               ...(product_name ? { content_name: String(product_name) } : {}),
               ...(product_price != null && product_price !== ''
                 ? { value: Number(product_price) }
                 : {}),
             }
           } else if (event_type === 'add_to_cart') {
+            const qty = Math.max(1, Math.round(Number(product_quantity ?? 1)) || 1)
             customData = {
               currency: 'USD',
               ...(cart_value != null && cart_value !== ''
                 ? { value: Number(cart_value) }
                 : {}),
-              ...(product_id ? { content_ids: [String(product_id)] } : {}),
+              ...(contentId
+                ? {
+                    content_ids: [contentId],
+                    content_type: 'product',
+                    contents: [
+                      {
+                        id: contentId,
+                        quantity: qty,
+                        item_price: Number(product_price ?? 0) || 0,
+                      },
+                    ],
+                  }
+                : {}),
+              ...(product_name ? { content_name: String(product_name) } : {}),
             }
           } else if (event_type === 'checkout') {
-            let itemsParsed: unknown = cart_items
-            if (typeof cart_items === 'string') {
-              try {
-                itemsParsed = JSON.parse(cart_items)
-              } catch {
-                itemsParsed = []
-              }
-            }
-            const arr = Array.isArray(itemsParsed) ? itemsParsed : []
+            const lines = parseCommerceLines(cart_items)
+            const built = buildFacebookContents(lines)
             customData = {
               currency: 'USD',
               ...(cart_value != null && cart_value !== ''
                 ? { value: Number(cart_value) }
                 : {}),
-              num_items: arr.length,
+              num_items: built?.num_items ?? lines.length,
+              ...(built
+                ? {
+                    content_ids: built.content_ids,
+                    contents: built.contents,
+                    content_type: built.content_type,
+                  }
+                : {}),
             }
           } else if (event_type === 'purchase') {
+            const built = buildFacebookContents(parseCommerceLines(cart_items))
             customData = {
               currency: order_currency || 'USD',
               ...(order_value != null && order_value !== ''
                 ? { value: Number(order_value) }
                 : {}),
-              ...(order_id ? { content_ids: [String(order_id)] } : {}),
+              ...(built
+                ? {
+                    content_ids: built.content_ids,
+                    contents: built.contents,
+                    content_type: built.content_type,
+                    num_items: built.num_items,
+                  }
+                : order_id
+                  ? { content_ids: [String(order_id)] }
+                  : {}),
             }
           }
 
@@ -348,6 +390,8 @@ export async function POST(request: NextRequest) {
                 email: emailForHash || null,
                 clientIpAddress: clientIp || null,
                 clientUserAgent: typeof user_agent === 'string' ? user_agent : null,
+                fbp: typeof clientFbp === 'string' ? clientFbp : null,
+                fbc: typeof clientFbc === 'string' ? clientFbc : null,
               },
               ...(customData ? { customData } : {}),
             }

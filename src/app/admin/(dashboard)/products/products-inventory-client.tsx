@@ -141,12 +141,17 @@ export default function ProductsInventoryClient({ products, categoryOptions }: P
     setSearchDraft(filters.search)
   }, [filters.search])
 
+  // Filtering is client-side (every product is already loaded), so sync the URL
+  // with native replaceState. Next.js feeds this straight into useSearchParams
+  // with no server round-trip. router.replace would refetch the dynamic page
+  // first, leaving controlled selects on the old value until it returned — on
+  // iOS, whose picker fires `change` per wheel tick, they visibly snapped back.
   const replaceFilters = useCallback(
     (next: ProductsListFilters) => {
       const query = serializeProductsListQuery(next)
-      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
+      window.history.replaceState(null, '', query ? `${pathname}?${query}` : pathname)
     },
-    [pathname, router]
+    [pathname]
   )
 
   const patchFilters = useCallback(

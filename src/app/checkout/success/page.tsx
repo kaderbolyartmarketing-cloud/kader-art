@@ -6,6 +6,7 @@ import { CheckCircle, ArrowLeft, ShoppingBag } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useCart } from '../../../lib/contexts/CartContext';
 import { trackPurchase } from '../../../components/tracking-scripts';
+import { parseCommerceLines, type CommerceLine } from '../../../lib/tracking/facebook-content';
 
 export default function CheckoutSuccess() {
   const [isLoading, setIsLoading] = useState(true);
@@ -30,7 +31,13 @@ export default function CheckoutSuccess() {
           marketingPurchaseFired.current = true;
           const value = parseFloat(orderValue);
           if (!Number.isNaN(value)) {
-            trackPurchase(orderId, value, 'USD');
+            let lines: CommerceLine[] = [];
+            try {
+              lines = parseCommerceLines(sessionStorage.getItem('pending_order_items'));
+            } catch {
+              lines = [];
+            }
+            trackPurchase(orderId, value, 'USD', lines);
           }
         }
         sessionStorage.removeItem('pending_order_id');

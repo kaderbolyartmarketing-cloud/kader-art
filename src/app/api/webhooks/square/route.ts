@@ -6,6 +6,11 @@ import crypto from 'crypto';
 import { createServiceClient } from '../../../../lib/supabase/service';
 import { sendFacebookCapiEvent } from '../../../../lib/facebook-capi/client';
 import { buildFacebookEventId } from '../../../../lib/tracking/facebook-event-id';
+import {
+  buildFacebookContents,
+  parseCommerceLines,
+} from '../../../../lib/tracking/facebook-content';
+import { parseMetaAttribution } from '../../../../lib/tracking/meta-attribution';
 
 /**
  * Square Webhook Handler
@@ -77,9 +82,26 @@ async function relayFacebookCapiPurchase(params: {
 
     const eventId = buildFacebookEventId('Purchase', params.orderId);
 
-    const content_ids = params.lineItems
+    // The local order row (written at payment time) holds the cart snapshot, delivery details and
+    // Meta match signals. Square's webhook line items carry none of these.
+    const { data: orderRow } = await supabase
+      .from('orders')
+      .select('cart_items, customer_name, customer_phone, delivery_details')
+      .eq('square_order_id', params.orderId)
+      .maybeSingle();
+
+    const built = buildFacebookContents(parseCommerceLines(orderRow?.cart_items));
+    const squareContentIds = params.lineItems
       .map((item) => item.catalog_object_id || item.uid)
       .filter(Boolean) as string[];
+    const content_ids = built?.content_ids ?? squareContentIds;
+
+    const delivery =
+      orderRow?.delivery_details && typeof orderRow.delivery_details === 'object'
+        ? (orderRow.delivery_details as Record<string, unknown>)
+        : {};
+    const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+    const attribution = parseMetaAttribution(orderRow?.delivery_details);
 
     const result = await sendFacebookCapiEvent(
       {
@@ -98,9 +120,23 @@ async function relayFacebookCapiPurchase(params: {
           value: params.orderValue,
           currency: params.orderCurrency,
           ...(content_ids.length ? { content_ids } : {}),
+          ...(built
+            ? { contents: built.contents, content_type: built.content_type, num_items: built.num_items }
+            : {}),
         },
         userData: {
           email: params.customerEmail || null,
+          phone: str(delivery.phone) || str(orderRow?.customer_phone),
+          firstName: str(delivery.firstName),
+          lastName: str(delivery.lastName),
+          country: str(delivery.countryCode),
+          city: str(delivery.city),
+          state: str(delivery.state),
+          zip: str(delivery.zip),
+          fbp: attribution?.fbp ?? null,
+          fbc: attribution?.fbc ?? null,
+          clientIpAddress: attribution?.ip ?? null,
+          clientUserAgent: attribution?.userAgent ?? null,
         },
       }
     );
@@ -264,7 +300,9 @@ export async function POST(request: NextRequest) {
             price: orderValue,
           }];
 
-          void relayFacebookCapiPurchase({
+          // Awaited (bounded by the CAPI client timeout; errors are swallowed inside) so the
+          // serverless function is not frozen before the Graph request completes.
+          await relayFacebookCapiPurchase({
             orderId,
             orderValue,
             orderCurrency,

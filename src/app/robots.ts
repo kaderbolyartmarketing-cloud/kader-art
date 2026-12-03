@@ -1,7 +1,8 @@
 import { MetadataRoute } from 'next'
+import { getSiteUrl } from '@/lib/site-url'
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = 'https://www.kaderboly.art/' // Update with your actual domain
+  const baseUrl = getSiteUrl() // no trailing slash
 
   return {
     rules: {
@@ -11,4 +12,4 @@ export default function robots(): MetadataRoute.Robots {
     },
     sitemap: `${baseUrl}/sitemap.xml`,
   }
-} 
+}

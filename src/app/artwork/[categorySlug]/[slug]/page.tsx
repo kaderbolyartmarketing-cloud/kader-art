@@ -8,7 +8,10 @@ import { buildStorefrontProductMetadata } from '@/lib/storefront/load-product-fo
 
 export const dynamic = 'force-dynamic'
 
-type Props = { params: Promise<{ categorySlug: string; slug: string }> }
+type Props = {
+  params: Promise<{ categorySlug: string; slug: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { categorySlug, slug } = await params
@@ -23,7 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return buildStorefrontProductMetadata(categorySlug, slug)
 }
 
-export default async function DynamicCategorySegmentPage({ params }: Props) {
+export default async function DynamicCategorySegmentPage({ params, searchParams }: Props) {
   const { categorySlug, slug } = await params
   const supabase = await createClient()
   const childMeta = await loadChildCategoryMeta(supabase, categorySlug, slug)
@@ -48,5 +51,5 @@ export default async function DynamicCategorySegmentPage({ params }: Props) {
     )
   }
 
-  return <StorefrontProductPage categorySlug={categorySlug} productSlug={slug} />
+  return <StorefrontProductPage categorySlug={categorySlug} productSlug={slug} searchParams={searchParams} />
 }

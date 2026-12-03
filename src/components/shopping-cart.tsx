@@ -48,6 +48,9 @@ export default function ShoppingCart({ isOpen, onClose }: ShoppingCartProps) {
           quantity: item.quantity,
           ...(item.size && { size: item.size }),
           ...(item.material && { material: item.material }),
+          ...(item.variantSku && { variantSku: item.variantSku }),
+          ...(item.productId && { productId: item.productId }),
+          ...(item.contentId && { contentId: item.contentId }),
         })),
       },
       cart.itemCount

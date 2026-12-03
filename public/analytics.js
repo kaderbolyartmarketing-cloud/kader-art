@@ -64,6 +64,43 @@
     return visitorId;
   }
 
+  /**
+   * Meta match signals for the Conversions API relay.
+   * _fbp is set by the Meta Pixel; _fbc is set by the pixel when the landing URL has ?fbclid=.
+   * If the pixel has not written _fbc yet we derive it from fbclid (fb.1.<ms>.<fbclid>) and persist
+   * it so later events in the visit carry the same click id. Only called once consent is given.
+   */
+  function getMetaIdentifiers() {
+    var fbp = getCookie('_fbp');
+    var fbc = getCookie('_fbc');
+    if (!fbc) {
+      try {
+        var fbclid = new URLSearchParams(window.location.search).get('fbclid');
+        if (fbclid) {
+          fbc = 'fb.1.' + Date.now() + '.' + fbclid;
+          setCookie('_fbc', fbc, 90);
+        }
+      } catch (e) {
+        /* ignore */
+      }
+    }
+    var ids = {};
+    if (fbp) ids.fbp = fbp;
+    if (fbc) ids.fbc = fbc;
+    return ids;
+  }
+
+  /** Feed-aligned catalog id for a cart line; mirrors resolveContentId in facebook-content.ts. */
+  function lineContentId(line) {
+    if (!line) return null;
+    var keys = ['contentId', 'variantSku', 'productId', 'id'];
+    for (var i = 0; i < keys.length; i++) {
+      var v = line[keys[i]];
+      if (typeof v === 'string' && v.trim()) return v.trim();
+    }
+    return null;
+  }
+
   // Get or create session ID
   function getSessionId() {
     let sessionId = getCookie(CONFIG.cookiePrefix + 'session_id');
@@ -214,23 +251,50 @@
     if (fbName === 'PageView') {
       custom = {};
     } else if (fbName === 'ViewContent') {
-      if (eventData.product_id) custom.content_ids = [String(eventData.product_id)];
+      var viewId = eventData.content_id || eventData.product_id;
+      if (viewId) {
+        custom.content_ids = [String(viewId)];
+        custom.content_type = eventData.content_type === 'product_group' ? 'product_group' : 'product';
+      }
       if (eventData.product_name) custom.content_name = String(eventData.product_name);
       if (eventData.product_price != null && eventData.product_price !== '')
         custom.value = Number(eventData.product_price);
       custom.currency = 'USD';
     } else if (fbName === 'AddToCart') {
-      if (eventData.product_id) custom.content_ids = [String(eventData.product_id)];
+      var cartId = eventData.content_id || eventData.product_id;
       if (eventData.product_name) custom.content_name = String(eventData.product_name);
       var qty =
         eventData.product_quantity != null ? Number(eventData.product_quantity) : 1;
       var unit = eventData.product_price != null ? Number(eventData.product_price) : 0;
       custom.value = unit * (isNaN(qty) ? 1 : qty);
+      if (cartId) {
+        custom.content_ids = [String(cartId)];
+        custom.content_type = 'product';
+        custom.contents = [{ id: String(cartId), quantity: isNaN(qty) ? 1 : qty, item_price: unit }];
+      }
       custom.currency = 'USD';
     } else if (fbName === 'InitiateCheckout') {
       if (eventData.cart_value != null) custom.value = Number(eventData.cart_value);
       var cartItems = eventData.cart_items;
-      if (Array.isArray(cartItems)) custom.num_items = cartItems.length;
+      if (Array.isArray(cartItems)) {
+        custom.num_items = cartItems.length;
+        var checkoutContents = [];
+        for (var ci = 0; ci < cartItems.length; ci++) {
+          var lineId = lineContentId(cartItems[ci]);
+          if (!lineId) continue;
+          var lineQty = Number(cartItems[ci].quantity);
+          checkoutContents.push({
+            id: lineId,
+            quantity: isNaN(lineQty) || lineQty < 1 ? 1 : lineQty,
+            item_price: Number(cartItems[ci].price) || 0,
+          });
+        }
+        if (checkoutContents.length) {
+          custom.contents = checkoutContents;
+          custom.content_ids = checkoutContents.map(function (c) { return c.id; });
+          custom.content_type = 'product';
+        }
+      }
       custom.currency = 'USD';
     } else if (fbName === 'Purchase') {
       if (eventData.order_value != null) custom.value = Number(eventData.order_value);
@@ -239,6 +303,71 @@
     }
 
     window.fbq('track', fbName, custom, { eventID: eventId });
+  }
+
+  /**
+   * GA4 via raw gtag.js (agency snippet installed through the admin custom-HTML setting).
+   * gtag.js ignores plain dataLayer objects, so send GA4 recommended events directly.
+   * Skipped when a GTM container is loaded (it consumes the dataLayer pushes; sending both would
+   * double count). Keep in sync with src/lib/tracking/ga4.ts.
+   */
+  function pushToGtag(eventType, eventData) {
+    if (typeof window.gtag !== 'function') return;
+    var gtm = window.google_tag_manager;
+    if (gtm) {
+      for (var k in gtm) {
+        if (Object.prototype.hasOwnProperty.call(gtm, k) && k.indexOf('GTM-') === 0) return;
+      }
+    }
+    function itemsFromCart(cartItems) {
+      var out = [];
+      if (!Array.isArray(cartItems)) return out;
+      for (var i = 0; i < cartItems.length; i++) {
+        var id = lineContentId(cartItems[i]);
+        if (!id) continue;
+        var q = Number(cartItems[i].quantity);
+        out.push({
+          item_id: id,
+          item_name: cartItems[i].name,
+          price: Number(cartItems[i].price) || 0,
+          quantity: isNaN(q) || q < 1 ? 1 : q,
+        });
+      }
+      return out;
+    }
+    if (eventType === 'product_view') {
+      var viewId = eventData.content_id || eventData.product_id;
+      if (!viewId) return;
+      window.gtag('event', 'view_item', {
+        currency: 'USD',
+        value: Number(eventData.product_price) || 0,
+        items: [{
+          item_id: String(viewId),
+          item_name: eventData.product_name,
+          item_category: eventData.product_category,
+          price: Number(eventData.product_price) || 0,
+          quantity: 1,
+        }],
+      });
+    } else if (eventType === 'add_to_cart') {
+      var addId = eventData.content_id || eventData.product_id;
+      if (!addId) return;
+      var aq = Number(eventData.product_quantity);
+      aq = isNaN(aq) || aq < 1 ? 1 : aq;
+      var ap = Number(eventData.product_price) || 0;
+      window.gtag('event', 'add_to_cart', {
+        currency: 'USD',
+        value: ap * aq,
+        items: [{ item_id: String(addId), item_name: eventData.product_name, price: ap, quantity: aq }],
+      });
+    } else if (eventType === 'checkout') {
+      window.gtag('event', 'begin_checkout', {
+        currency: 'USD',
+        value: Number(eventData.cart_value) || 0,
+        items: itemsFromCart(eventData.cart_items),
+      });
+    }
+    // Purchases are sent from the checkout success page (trackPurchase) with the final order id.
   }
 
   // Push event to Google Tag Manager data layer
@@ -417,6 +546,7 @@
       screen_width: deviceInfo.screenWidth,
       screen_height: deviceInfo.screenHeight,
       user_agent: navigator.userAgent,
+      ...getMetaIdentifiers(),
       ...eventData,
     };
 
@@ -426,6 +556,7 @@
 
     // Push to GTM data layer (if available)
     pushToGTM(eventType, eventData);
+    pushToGtag(eventType, eventData);
 
     // Send to API (fire and forget)
     fetch(CONFIG.apiEndpoint, {
