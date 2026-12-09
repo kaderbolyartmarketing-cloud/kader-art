@@ -5,7 +5,10 @@ const { createClient } = require('@supabase/supabase-js')
 
 // You'll need to replace these with your actual values
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'your_supabase_url'
-const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'your_supabase_key'
+const supabaseKey =
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || // legacy fallback
+  'your_supabase_key'
 
 const supabase = createClient(supabaseUrl, supabaseKey)
 

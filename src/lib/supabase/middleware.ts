@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { requireSupabasePublicConfig } from './env'
 
 export async function updateSession(request: NextRequest) {
   console.log('🔒 MIDDLEWARE CALLED for:', request.nextUrl.pathname)
@@ -8,9 +9,11 @@ export async function updateSession(request: NextRequest) {
     request,
   })
 
+  const { url, publishableKey } = requireSupabasePublicConfig()
+
   const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    url,
+    publishableKey,
     {
       cookies: {
         getAll() {

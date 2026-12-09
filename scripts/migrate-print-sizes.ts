@@ -5,12 +5,13 @@
  *
  * Loads `.env.local` when present. Requires:
  * - SUPABASE_URL or NEXT_PUBLIC_SUPABASE_URL
- * - SUPABASE_SERVICE_ROLE_KEY
+ * - SUPABASE_SECRET_KEY (legacy SUPABASE_SERVICE_ROLE_KEY still works for now)
  */
 
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { createClient } from '@supabase/supabase-js'
+import { getSupabaseSecretKey } from '../src/lib/supabase/service-env'
 import {
   backfillCatalogDimensions,
   findSizeInCatalog,
@@ -58,12 +59,12 @@ function loadEnvLocal() {
 function resolveSupabaseConfig(): { url: string; serviceKey: string } {
   loadEnvLocal()
   const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+  const serviceKey = getSupabaseSecretKey()
   if (!url) {
     throw new Error('Missing SUPABASE_URL or NEXT_PUBLIC_SUPABASE_URL')
   }
   if (!serviceKey) {
-    throw new Error('Missing SUPABASE_SERVICE_ROLE_KEY')
+    throw new Error('Missing SUPABASE_SECRET_KEY')
   }
   return { url, serviceKey }
 }

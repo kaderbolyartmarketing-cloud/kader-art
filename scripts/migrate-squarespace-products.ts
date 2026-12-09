@@ -2,6 +2,7 @@ import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import { parse } from 'csv-parse/sync'
 import { createClient } from '@supabase/supabase-js'
+import { getSupabaseServiceConfig } from '../src/lib/supabase/service-env'
 import {
   injectImageUrlsFromLookup,
   normalizedImportHeaders,
@@ -69,14 +70,13 @@ async function uploadImagesForMissingRows(
   rows: NormalizedImportRow[],
   imagesDir: string
 ): Promise<Record<string, string[]>> {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-  if (!supabaseUrl || !serviceKey) {
-    throw new Error('Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY')
+  const serviceConfig = getSupabaseServiceConfig()
+  if (!serviceConfig) {
+    throw new Error('Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SECRET_KEY')
   }
 
   const bucket = process.env.SUPABASE_PRODUCT_IMAGES_BUCKET || 'product-images'
-  const supabase = createClient(supabaseUrl, serviceKey, {
+  const supabase = createClient(serviceConfig.url, serviceConfig.secretKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   })
 

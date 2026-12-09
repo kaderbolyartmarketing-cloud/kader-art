@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
+import { getSupabasePublicConfig } from '@/lib/supabase/env'
 
 console.log('✅ MIDDLEWARE FILE LOADED (from src/)')
 
@@ -20,10 +21,9 @@ export async function middleware(request: NextRequest) {
     console.log('🔒 Admin route detected, checking auth...')
     
     // Check for required environment variables
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+    const supabaseConfig = getSupabasePublicConfig()
 
-    if (!supabaseUrl || !supabaseAnonKey) {
+    if (!supabaseConfig) {
       console.error('❌ Missing Supabase environment variables in middleware')
       // Redirect to login with error message
       const url = request.nextUrl.clone()
@@ -39,8 +39,8 @@ export async function middleware(request: NextRequest) {
     })
 
     const supabase = createServerClient(
-      supabaseUrl,
-      supabaseAnonKey,
+      supabaseConfig.url,
+      supabaseConfig.publishableKey,
       {
         cookies: {
           getAll() {

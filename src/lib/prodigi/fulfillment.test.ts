@@ -19,21 +19,21 @@ import { submitProdigiFulfillment } from './fulfillment'
 
 describe('submitProdigiFulfillment', () => {
   const prevKey = process.env.PRODIGI_API_KEY
-  const prevService = process.env.SUPABASE_SERVICE_ROLE_KEY
+  const prevSecret = process.env.SUPABASE_SECRET_KEY
   const prevUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
 
   beforeEach(() => {
     vi.clearAllMocks()
     process.env.PRODIGI_API_KEY = 'pk'
-    process.env.SUPABASE_SERVICE_ROLE_KEY = 'service'
+    process.env.SUPABASE_SECRET_KEY = 'service'
     process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://x.supabase.co'
   })
 
   afterEach(() => {
     if (prevKey === undefined) delete process.env.PRODIGI_API_KEY
     else process.env.PRODIGI_API_KEY = prevKey
-    if (prevService === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY
-    else process.env.SUPABASE_SERVICE_ROLE_KEY = prevService
+    if (prevSecret === undefined) delete process.env.SUPABASE_SECRET_KEY
+    else process.env.SUPABASE_SECRET_KEY = prevSecret
     if (prevUrl === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL
     else process.env.NEXT_PUBLIC_SUPABASE_URL = prevUrl
   })

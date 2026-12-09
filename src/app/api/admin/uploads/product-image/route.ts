@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
     }
 
     const message = error instanceof Error ? error.message : 'Upload failed'
-    const isMissingServiceKey = message.includes('SUPABASE_SERVICE_ROLE_KEY')
+    const isMissingServiceKey = message.includes('SUPABASE_SECRET_KEY')
     const isStorageBucketIssue =
       message.includes('bucket') ||
       message.includes('Bucket not found') ||
@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
       {
         error: message,
         hint: isMissingServiceKey
-          ? 'Set SUPABASE_SERVICE_ROLE_KEY in runtime environment variables (local + deploy).'
+          ? 'Set SUPABASE_SECRET_KEY in runtime environment variables (local + deploy).'
           : isStorageBucketIssue
             ? 'Verify storage bucket exists (default: product-images) or set SUPABASE_PRODUCT_IMAGES_BUCKET.'
             : undefined,
