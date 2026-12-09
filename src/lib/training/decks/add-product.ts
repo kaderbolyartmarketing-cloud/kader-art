@@ -1,0 +1,162 @@
+import type { Deck } from '../types'
+
+export const addProductDeck: Deck = {
+  id: 'add-product',
+  title: 'Adding a product',
+  summary: 'Create an original artwork or other single-price item, from the form to the live page.',
+  audience: 'team',
+  minutes: 6,
+  slides: [
+    {
+      id: 'intro',
+      layout: 'title',
+      title: 'Adding a product',
+      subtitle: 'Originals and other single-price items. Prints have their own deck.',
+    },
+    {
+      id: 'before-you-start',
+      layout: 'steps',
+      title: 'Before you start',
+      intro: 'Have these ready and the form takes a few minutes.',
+      steps: [
+        { title: 'The artwork image', body: 'A good photo of the piece, ready to upload from your computer.' },
+        { title: 'The basics', body: 'Title, description, size, medium, and year.' },
+        { title: 'Price and stock', body: 'The price in US dollars and how many are available.' },
+        { title: 'Where it belongs', body: 'The category it should appear under on the site.' },
+        {
+          title: 'Is it a print?',
+          body: 'If shoppers choose a material, frame, or size, use the "Adding a print product" deck instead.',
+        },
+      ],
+    },
+    {
+      id: 'open-form',
+      layout: 'shot',
+      title: 'Open the form',
+      caption: 'Go to Products and click Add product.',
+      image: {
+        src: '/training/add-product/products-list.png',
+        alt: 'The Products page with the Add product button highlighted',
+        pending: true,
+      },
+      highlights: [{ x: 76, y: 6, w: 20, h: 8, label: 'Add product' }],
+    },
+    {
+      id: 'details',
+      layout: 'shot',
+      title: 'Product details',
+      caption: 'Title and Slug are required. Everything else here is optional but helps shoppers.',
+      image: {
+        src: '/training/add-product/details.png',
+        alt: 'The Product Details section of the product form',
+        pending: true,
+      },
+      highlights: [
+        { x: 4, y: 14, w: 92, h: 8, label: 'Title' },
+        { x: 4, y: 24, w: 92, h: 8, label: 'Slug' },
+        { x: 4, y: 52, w: 44, h: 8, label: 'Status' },
+      ],
+    },
+    {
+      id: 'slug',
+      layout: 'callout',
+      title: 'About the slug',
+      tone: 'warning',
+      body: 'The slug becomes the web address of the product, for example golden-horizon.',
+      points: [
+        'Use lowercase letters, numbers, and dashes.',
+        'Avoid changing it after the product is live, because links people have already shared may stop working.',
+        'Status controls visibility: Draft is hidden from shoppers, Published is live.',
+      ],
+    },
+    {
+      id: 'image',
+      layout: 'shot',
+      title: 'Add the image',
+      caption: 'Upload a file or paste an image address. Add alt text that describes the artwork.',
+      image: {
+        src: '/training/add-product/image.png',
+        alt: 'The primary image section with the upload control and alt text field',
+        pending: true,
+      },
+      highlights: [
+        { x: 4, y: 20, w: 56, h: 10, label: 'Upload or paste URL' },
+        { x: 4, y: 62, w: 92, h: 8, label: 'Alt text' },
+      ],
+    },
+    {
+      id: 'price-stock',
+      layout: 'shot',
+      title: 'SKU, price, and inventory',
+      caption: 'SKU, Price, and Inventory Quantity are required for a normal product.',
+      image: {
+        src: '/training/add-product/variant.png',
+        alt: 'The Variant, Pricing and Inventory section of the product form',
+        pending: true,
+      },
+      highlights: [
+        { x: 4, y: 12, w: 44, h: 9, label: 'SKU (Generate SKU)' },
+        { x: 4, y: 46, w: 28, h: 9, label: 'Price (USD)' },
+        { x: 36, y: 46, w: 28, h: 9, label: 'Compare At Price' },
+        { x: 4, y: 72, w: 28, h: 9, label: 'Inventory' },
+      ],
+    },
+    {
+      id: 'pricing-notes',
+      layout: 'callout',
+      title: 'Pricing details worth knowing',
+      tone: 'info',
+      body: 'A few fields that save questions later.',
+      points: [
+        'Generate SKU creates a code for you. Every product needs a unique SKU.',
+        'Compare At Price is the higher "was" price shown crossed out next to the real price.',
+        'Low Stock Threshold sets when the product shows as low stock in your lists.',
+        'Artwork sold as a set or pair has its own section, Artwork Set & Pricing. When it is used, the main price becomes optional because the set carries its own price.',
+      ],
+    },
+    {
+      id: 'categories',
+      layout: 'shot',
+      title: 'Choose categories',
+      caption: 'Pick at least one. The category decides where the product shows and what its address looks like.',
+      image: {
+        src: '/training/add-product/categories.png',
+        alt: 'The Categories and Collections section of the product form',
+        pending: true,
+      },
+      highlights: [{ x: 4, y: 20, w: 92, h: 50, label: 'Categories (required)' }],
+    },
+    {
+      id: 'save-check',
+      layout: 'steps',
+      title: 'Save and check the live page',
+      steps: [
+        { title: 'Click Create Product', body: 'Cancel returns to the list without saving anything.' },
+        { title: 'Open the product from the list', body: 'Check the image, title, price, and description.' },
+        { title: 'View it on the public site', body: 'Confirm it appears in the right category and the address looks right.' },
+        { title: 'Set it to Published', body: 'If you saved it as Draft, edit it and change Status when you are ready.' },
+      ],
+    },
+    {
+      id: 'help-button',
+      layout: 'callout',
+      title: 'Stuck? Use the built-in tour',
+      tone: 'tip',
+      body: 'The form has a help button that walks you through each section with a spotlight, one step at a time.',
+      points: ['Use Next and Back to move around.', 'Skip tour closes it without changing anything.'],
+    },
+    {
+      id: 'recap',
+      layout: 'recap',
+      title: 'Recap',
+      points: [
+        'Products, then Add product.',
+        'Title and Slug first. Keep the slug stable once live.',
+        'Add the image, SKU, price, and inventory.',
+        'Choose at least one category.',
+        'Save, then check the live page.',
+      ],
+      nextDeckId: 'add-print-product',
+    },
+  ],
+}

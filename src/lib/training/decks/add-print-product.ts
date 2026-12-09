@@ -1,0 +1,168 @@
+import type { Deck } from '../types'
+
+export const addPrintProductDeck: Deck = {
+  id: 'add-print-product',
+  title: 'Adding a print product',
+  summary: 'Set up materials, frames, sizes, and prices for a print, including sets and single panels.',
+  audience: 'team',
+  minutes: 8,
+  slides: [
+    {
+      id: 'intro',
+      layout: 'title',
+      title: 'Adding a print product',
+      subtitle: 'Shoppers choose a material, a frame, and a size. Each combination has its own price.',
+    },
+    {
+      id: 'how-prints-differ',
+      layout: 'flow',
+      title: 'How a print is different',
+      intro: 'A print is one product page with options, not many separate products.',
+      nodes: [
+        { label: 'One product', detail: 'One title, one image, one page' },
+        { label: 'Material', detail: 'Canvas or Paper' },
+        { label: 'Frame', detail: 'Full Frame, Scroll Frame (canvas), or Unframed' },
+        { label: 'Size', detail: 'From the shared size catalog' },
+        { label: 'Price', detail: 'Set for each size you sell' },
+      ],
+    },
+    {
+      id: 'start-like-a-product',
+      layout: 'steps',
+      title: 'Start like any other product',
+      intro: 'Fill in the first sections exactly as in the "Adding a product" deck.',
+      steps: [
+        { title: 'Product details', body: 'Title, slug, description, and status.' },
+        { title: 'Primary image', body: 'The artwork shoppers will see, with alt text.' },
+        { title: 'SKU and inventory', body: 'A unique SKU is still required. The main price is optional for prints, because each size has its own.' },
+      ],
+    },
+    {
+      id: 'print-toggle',
+      layout: 'shot',
+      title: 'Turn on the print option',
+      caption: 'Tick "This item is a print product". New sections for print options appear below.',
+      image: {
+        src: '/training/add-print-product/print-toggle.png',
+        alt: 'The print product checkbox in the Product Details section',
+        pending: true,
+      },
+      highlights: [{ x: 4, y: 70, w: 52, h: 8, label: 'This item is a print product' }],
+    },
+    {
+      id: 'size-catalog',
+      layout: 'shot',
+      title: 'The print size catalog',
+      caption: 'One list of sizes shared by every print product. Add a size once and reuse it everywhere.',
+      image: {
+        src: '/training/add-print-product/size-catalog.png',
+        alt: 'The print size catalog table with Canvas and Paper columns',
+        pending: true,
+      },
+      highlights: [
+        { x: 70, y: 6, w: 26, h: 8, label: 'Add size' },
+        { x: 4, y: 24, w: 92, h: 60, label: 'Sizes and where they apply' },
+      ],
+    },
+    {
+      id: 'catalog-rules',
+      layout: 'callout',
+      title: 'Editing the catalog',
+      tone: 'warning',
+      body: 'The catalog is global, so a change affects every print product that uses it.',
+      points: [
+        'Enter width, height, and the unit (inches or feet), then save the catalog.',
+        'Each size says whether it applies to Canvas (Full Frame, Scroll Frame, Unframed) and Paper (Full Frame, Unframe).',
+        'Use the arrows to reorder sizes. This order is the order shoppers see.',
+        'Save the catalog after editing sizes before you price them on the product.',
+      ],
+    },
+    {
+      id: 'sizes-by-material',
+      layout: 'shot',
+      title: 'Choose sizes and set prices',
+      caption: 'Open a frame type, tick the sizes you sell, and enter a USD price for every ticked size.',
+      image: {
+        src: '/training/add-print-product/sizes-by-material.png',
+        alt: 'Print sizes by material and frame with price fields',
+        pending: true,
+      },
+      highlights: [
+        { x: 4, y: 14, w: 92, h: 10, label: 'Canvas' },
+        { x: 4, y: 40, w: 92, h: 40, label: 'Tick a size, then add its price' },
+      ],
+    },
+    {
+      id: 'frames-materials',
+      layout: 'steps',
+      title: 'Materials and frames available',
+      steps: [
+        { title: 'Canvas', body: 'Full Frame, Scroll Frame, or Unframed.' },
+        { title: 'Paper', body: 'Full Frame or Unframe.' },
+        { title: 'Frame display order', body: 'You can reorder canvas frames to control what shoppers see first.' },
+        { title: 'Only sell what you list', body: 'A material or frame with no sizes ticked is not offered to shoppers.' },
+      ],
+    },
+    {
+      id: 'sets-and-singles',
+      layout: 'callout',
+      title: 'Sets and single panels',
+      tone: 'info',
+      body: 'Multi-panel work such as a diptych or triptych can be sold as a whole set or as individual panels.',
+      points: [
+        'Turn on the set option and name the panels. The default labels are Set, Single, and Panel; you can change them.',
+        'Each edition (Set or Single) gets its own materials, sizes, and prices.',
+        'Reorder panels with the arrows. Upload a preview image for each panel.',
+      ],
+    },
+    {
+      id: 'wall-preview',
+      layout: 'shot',
+      title: 'Wall preview',
+      caption: 'Place the artwork in the room preview and pick the display background shoppers will see.',
+      image: {
+        src: '/training/add-print-product/wall-preview.png',
+        alt: 'The wall preview editor with the artwork positioned on a wall',
+        pending: true,
+      },
+      highlights: [{ x: 8, y: 14, w: 84, h: 70, label: 'Drag to position the artwork' }],
+    },
+    {
+      id: 'shopper-links',
+      layout: 'callout',
+      title: 'What shoppers get',
+      tone: 'tip',
+      body: 'Each choice a shopper makes is saved in the page address, so a specific size and frame can be shared.',
+      points: [
+        'Example: the web address ends with ?material=canvas&frame=fullFrame&size=24+x+36.',
+        'Opening that link shows that exact choice and its price.',
+        'Search engines and shopping feeds see the same prices you entered here.',
+      ],
+    },
+    {
+      id: 'fulfilment',
+      layout: 'callout',
+      title: 'After someone buys a print',
+      tone: 'info',
+      body: 'Print orders are sent to the print partner (Prodigi) automatically when payment completes.',
+      points: [
+        'You follow the order in Orders. The Orders and delivery deck covers the statuses.',
+        'If an order does not reach Prodigi, contact the person who manages your integrations.',
+      ],
+    },
+    {
+      id: 'recap',
+      layout: 'recap',
+      title: 'Recap',
+      points: [
+        'Fill in the normal product sections first.',
+        'Tick "This item is a print product".',
+        'Keep the shared size catalog accurate and saved.',
+        'Tick each size you sell and enter its price.',
+        'Use sets and panels for multi-panel work.',
+        'Position the wall preview, add categories, and save.',
+      ],
+      nextDeckId: 'orders-delivery',
+    },
+  ],
+}

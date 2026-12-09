@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   Mail,
   Package,
+  Presentation,
   Search,
   Settings,
   Tags,
@@ -34,6 +35,7 @@ const iconMap: Record<HelpCardIcon, LucideIcon> = {
   barChart: BarChart2,
   fileText: FileText,
   tags: Tags,
+  presentation: Presentation,
 }
 
 function normalize(q: string) {

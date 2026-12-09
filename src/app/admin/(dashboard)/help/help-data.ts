@@ -8,6 +8,7 @@ export type HelpCardIcon =
   | 'barChart'
   | 'fileText'
   | 'tags'
+  | 'presentation'
 
 export type HelpCard = {
   id: string
@@ -22,6 +23,16 @@ export type HelpCard = {
 }
 
 export const HELP_CARDS: HelpCard[] = [
+  {
+    id: 'training-slides',
+    title: 'Training slide shows',
+    description:
+      'Replayable walk-throughs for adding products and prints, tracking orders, emails, and managing content.',
+    href: '/admin/help/training',
+    learnLabel: 'Open slide shows',
+    icon: 'presentation',
+    tags: ['training', 'slides', 'tutorial', 'video', 'walkthrough', 'learn', 'deck', 'onboarding'],
+  },
   {
     id: 'getting-started',
     title: 'Getting started',

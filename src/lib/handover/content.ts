@@ -138,8 +138,9 @@ export const CHECKLIST_GROUPS: ChecklistGroup[] = [
         id: 'training-slideshow',
         owner: 'jimmy',
         title: 'Build the slide-show training into the admin',
-        detail: 'A walkthrough the team can replay without Jimmy. The Help Center is the natural home for it.',
-        link: { label: 'Help Center', href: '/admin/help' },
+        detail:
+          'Replayable decks the team can watch without Jimmy: adding products and prints, orders, emails, content, and the handover demo.',
+        link: { label: 'Training slide shows', href: '/admin/help/training' },
       },
     ],
   },

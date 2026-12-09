@@ -107,6 +107,7 @@ const searchItems: { name: string; href: string; pageKey?: AdminPageKey; superAd
   { name: 'Sales Analytics', href: '/admin/analytics/sales', pageKey: 'analytics', keywords: ['revenue', 'funnel', 'abandoned'] },
   { name: 'Settings', href: '/admin/settings', pageKey: 'settings', keywords: ['tracking', 'admins'] },
   { name: 'Help Center', href: '/admin/help', pageKey: 'help', keywords: ['docs', 'guide'] },
+  { name: 'Training slide shows', href: '/admin/help/training', pageKey: 'help', keywords: ['training', 'slides', 'tutorial', 'walkthrough', 'learn'] },
   { name: 'Handover', href: '/admin/handover', superAdminOnly: true, keywords: ['checklist', 'transfer', 'dns', 'pixel', 'capi', 'accounts'] },
 ]
 
