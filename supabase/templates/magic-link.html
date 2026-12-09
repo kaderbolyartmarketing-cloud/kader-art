@@ -1,0 +1,118 @@
+<!--
+  Supabase Auth → Email Templates → Magic Link
+  Subject suggestion: Your Kader Boly Art sign-in link
+
+  Uses Supabase Go-template variables: {{ .SiteURL }}, {{ .TokenHash }}, {{ .Token }}, {{ .Email }}.
+  Do not use {{ .ConfirmationURL }} — it only works in the browser that requested the link.
+  Table layout + inline styles for Gmail, Apple Mail, and Outlook.
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="x-apple-disable-message-reformatting">
+  <title>Sign in to Kader Boly Art</title>
+</head>
+<body style="margin:0; padding:0; background-color:#f6f8f7;">
+  <!-- Preheader (hidden preview text) -->
+  <div style="display:none; max-height:0; overflow:hidden; font-size:1px; line-height:1px; color:#f6f8f7; opacity:0;">
+    Your sign-in code is {{ .Token }}. Tap the button to open the admin dashboard.
+  </div>
+
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f6f8f7;">
+    <tr>
+      <td align="center" style="padding:32px 16px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;">
+
+          <!-- Wordmark -->
+          <tr>
+            <td align="center" style="padding:0 0 20px;">
+              <span style="font-family:Georgia, 'Times New Roman', serif; font-size:20px; font-weight:600; color:#16211c; letter-spacing:-0.01em;">Kader Boly Art</span>
+              <span style="display:block; margin-top:4px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:11px; font-weight:600; letter-spacing:0.08em; text-transform:uppercase; color:#5f6b66;">Admin access</span>
+            </td>
+          </tr>
+
+          <!-- Card -->
+          <tr>
+            <td style="background-color:#ffffff; border:1px solid #e5eae7; border-radius:16px; padding:36px 32px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+
+                <tr>
+                  <td style="font-family:Georgia, 'Times New Roman', serif; font-size:26px; line-height:1.2; font-weight:600; color:#16211c; padding:0 0 12px;">
+                    Sign in to your dashboard
+                  </td>
+                </tr>
+
+                <tr>
+                  <td style="font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:15px; line-height:1.6; color:#5f6b66; padding:0 0 28px;">
+                    Tap the button below to sign in as <span style="color:#16211c; font-weight:600;">{{ .Email }}</span>. Works on any device.
+                  </td>
+                </tr>
+
+                <!-- Button -->
+                <tr>
+                  <td align="center" style="padding:0 0 28px;">
+                    <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                      <tr>
+                        <td align="center" bgcolor="#1f4d36" style="background-color:#1f4d36; border-radius:12px;">
+                          <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/admin"
+                             style="display:inline-block; padding:16px 36px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:16px; font-weight:600; line-height:1; color:#ffffff; text-decoration:none; border-radius:12px;">
+                            Sign in
+                          </a>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+
+                <!-- Divider -->
+                <tr>
+                  <td style="padding:0 0 24px;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                      <tr>
+                        <td style="border-top:1px solid #eef1ef; font-size:0; line-height:0;">&nbsp;</td>
+                        <td width="120" align="center" style="font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:11px; font-weight:600; letter-spacing:0.08em; text-transform:uppercase; color:#9aa5a0; white-space:nowrap;">or use a code</td>
+                        <td style="border-top:1px solid #eef1ef; font-size:0; line-height:0;">&nbsp;</td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+
+                <!-- Code -->
+                <tr>
+                  <td align="center" style="padding:0 0 12px;">
+                    <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                      <tr>
+                        <td align="center" bgcolor="#f6f8f7" style="background-color:#f6f8f7; border:1px solid #e5eae7; border-radius:12px; padding:16px 28px; font-family:'SF Mono', Menlo, Consolas, 'Courier New', monospace; font-size:30px; line-height:1; font-weight:700; letter-spacing:0.28em; color:#1f4d36;">
+                          {{ .Token }}
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+
+                <tr>
+                  <td align="center" style="font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:13px; line-height:1.6; color:#5f6b66; padding:0 0 4px;">
+                    Enter this code on the login page if the button doesn&rsquo;t open in the browser you&rsquo;re using.
+                  </td>
+                </tr>
+
+              </table>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td align="center" style="font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:12px; line-height:1.6; color:#9aa5a0; padding:24px 16px 0;">
+              This link and code expire in one hour and can be used once.<br>
+              If you didn&rsquo;t request this, you can safely ignore this email.
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

@@ -24,6 +24,7 @@ import {
   DollarSign,
   ShoppingBag,
   Feather,
+  ClipboardCheck,
 } from 'lucide-react'
 import {
   hasAdminPageAccess,
@@ -81,12 +82,19 @@ const navigationItems: NavItem[] = [
   },
 ]
 
-const generalItems: { name: string; href: string; icon: React.ComponentType<{ className?: string }>; pageKey: AdminPageKey }[] = [
+/** Exactly one of `pageKey` (role-based access) or `superAdminOnly` applies to each item. */
+type GeneralNavItem = { name: string; href: string; icon: React.ComponentType<{ className?: string }> } & (
+  | { pageKey: AdminPageKey; superAdminOnly?: never }
+  | { superAdminOnly: true; pageKey?: never }
+)
+
+const generalItems: GeneralNavItem[] = [
   { name: 'Settings', href: '/admin/settings', icon: Settings, pageKey: 'settings' },
   { name: 'Help', href: '/admin/help', icon: HelpCircle, pageKey: 'help' },
+  { name: 'Handover', href: '/admin/handover', icon: ClipboardCheck, superAdminOnly: true },
 ]
 
-const searchItems: { name: string; href: string; pageKey: AdminPageKey; keywords: string[] }[] = [
+const searchItems: { name: string; href: string; pageKey?: AdminPageKey; superAdminOnly?: boolean; keywords: string[] }[] = [
   { name: 'Dashboard', href: '/admin', pageKey: 'dashboard', keywords: ['overview', 'home'] },
   { name: 'Products', href: '/admin/products', pageKey: 'products', keywords: ['artworks', 'inventory'] },
   { name: 'Orders', href: '/admin/orders', pageKey: 'orders', keywords: ['fulfillment', 'shipping', 'paid', 'customers'] },
@@ -99,6 +107,7 @@ const searchItems: { name: string; href: string; pageKey: AdminPageKey; keywords
   { name: 'Sales Analytics', href: '/admin/analytics/sales', pageKey: 'analytics', keywords: ['revenue', 'funnel', 'abandoned'] },
   { name: 'Settings', href: '/admin/settings', pageKey: 'settings', keywords: ['tracking', 'admins'] },
   { name: 'Help Center', href: '/admin/help', pageKey: 'help', keywords: ['docs', 'guide'] },
+  { name: 'Handover', href: '/admin/handover', superAdminOnly: true, keywords: ['checklist', 'transfer', 'dns', 'pixel', 'capi', 'accounts'] },
 ]
 
 export default function AdminDashboardLayout({
@@ -125,6 +134,9 @@ export default function AdminDashboardLayout({
   const canAccess = (pageKey: AdminPageKey) =>
     session ? hasAdminPageAccess(pageKeys, pageKey) : false
 
+  const canSee = (item: { pageKey?: AdminPageKey; superAdminOnly?: boolean }) =>
+    item.superAdminOnly ? Boolean(session?.isSuperAdmin) : item.pageKey ? canAccess(item.pageKey) : false
+
   const visibleNavItems = useMemo(
     () => navigationItems.filter((item) => canAccess(item.pageKey)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -132,7 +144,7 @@ export default function AdminDashboardLayout({
   )
 
   const visibleGeneralItems = useMemo(
-    () => generalItems.filter((item) => canAccess(item.pageKey)),
+    () => generalItems.filter(canSee),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [pageKeys, session]
   )
@@ -148,7 +160,7 @@ export default function AdminDashboardLayout({
   }, [session])
 
   const filteredSearchItems = useMemo(() => {
-    const allowed = searchItems.filter((item) => canAccess(item.pageKey))
+    const allowed = searchItems.filter(canSee)
     const q = searchQuery.trim().toLowerCase()
     if (!q) return allowed.slice(0, 8)
     return allowed
