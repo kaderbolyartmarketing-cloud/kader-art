@@ -42,3 +42,8 @@ next-env.d.ts
 
 # product CSV exports (contain product data; keep out of git)
 products_*.csv
+
+# cloudflare / opennext
+.open-next
+.wrangler
+.dev.vars
