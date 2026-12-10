@@ -8,7 +8,7 @@ This guide walks you through setting up a Supabase Edge Function to run `aggrega
 
 1. Supabase CLI installed
 2. Your Supabase project set up
-3. Service role key from Supabase dashboard
+3. A Supabase **secret key** (`sb_secret_...`) from Dashboard → Settings → API Keys (the legacy `service_role` key is being retired in 2027)
 
 ## Step 1: Install Supabase CLI
 
@@ -48,33 +48,41 @@ The edge function is already created in `supabase/functions/aggregate-analytics/
 Deploy it:
 
 ```bash
-# Deploy the function
-supabase functions deploy aggregate-analytics
+# Deploy the function (--no-verify-jwt is required: see below)
+supabase functions deploy aggregate-analytics --no-verify-jwt
 ```
 
-You'll be prompted to enter:
-- **Supabase Project URL**: Your project URL (e.g., `https://xxxxx.supabase.co`)
-- **Supabase Service Role Key**: Found in Settings → API → service_role key (keep this secret!)
+**Why `--no-verify-jwt`?** The platform's built-in JWT check only understands the legacy JWT keys.
+The function authorizes callers itself with `withSupabase({ auth: 'secret' })` from
+`@supabase/server`: it accepts only requests that send a valid Supabase secret key
+(`sb_secret_...`) in the `apikey` header and rejects everything else.
+
+The function reads its keys from the `SUPABASE_SECRET_KEYS` variable that Supabase injects
+automatically. You do not set any key as a secret yourself. Confirm the variable exists under
+Dashboard → Edge Functions → Secrets.
 
 ## Step 4: Test the Function Manually
 
-Before setting up the cron job, test the function:
+Before setting up the cron job, test the function. The secret key goes in the `apikey` header
+(the function is not callable with only a user token or the publishable key):
 
 ```bash
-# Test with current date
-supabase functions invoke aggregate-analytics
+# Keep the key in an environment variable so it does not end up in your shell history
+read -s SUPABASE_SECRET_KEY && export SUPABASE_SECRET_KEY
 
-# Test with specific date
-supabase functions invoke aggregate-analytics --body '{"date": "2025-01-15"}'
+# Current date, whole day
+curl -X POST "https://YOUR_PROJECT_REF.supabase.co/functions/v1/aggregate-analytics" \
+  -H "apikey: $SUPABASE_SECRET_KEY"
 
-# Test with specific date and hour
-supabase functions invoke aggregate-analytics --body '{"date": "2025-01-15", "hour": 14}'
+# Specific date and hour (query parameters)
+curl -X POST "https://YOUR_PROJECT_REF.supabase.co/functions/v1/aggregate-analytics?date=2025-01-15&hour=14" \
+  -H "apikey: $SUPABASE_SECRET_KEY"
 ```
 
-Or test via the Supabase Dashboard:
-1. Go to Edge Functions → `aggregate-analytics`
-2. Click "Invoke function"
-3. Use payload: `{}` (empty object for current date)
+A request without the key, or with the publishable key, should return a 401/403 error.
+
+Note: the function reads `date` and `hour` from the **query string**. A JSON body (as the cron
+examples below send) is ignored, so the function aggregates the whole current day each run.
 
 ## Step 5: Set Up Cron Job
 
@@ -84,9 +92,15 @@ Or test via the Supabase Dashboard:
 2. Navigate to **Database** → **Cron Jobs** (or **Database** → **Extensions** → enable `pg_cron`)
 3. Create a new cron job:
 
+Store the secret key in Vault once (so it is not written in plain text in the cron job), then
+schedule the job. The key is sent in the `apikey` header, **not** `Authorization: Bearer`:
+
 ```sql
 -- Enable pg_cron extension (if not already enabled)
 CREATE EXTENSION IF NOT EXISTS pg_cron;
+
+-- Run once, with your real secret key (sb_secret_...)
+SELECT vault.create_secret('sb_secret_...', 'secret_key');
 
 -- Create cron job to run hourly
 SELECT cron.schedule(
@@ -97,7 +111,7 @@ SELECT cron.schedule(
     url := 'https://YOUR_PROJECT_REF.supabase.co/functions/v1/aggregate-analytics',
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
-      'Authorization', 'Bearer YOUR_SERVICE_ROLE_KEY'
+      'apikey', (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'secret_key')
     ),
     body := jsonb_build_object(
       'date', CURRENT_DATE::text,
@@ -108,9 +122,11 @@ SELECT cron.schedule(
 );
 ```
 
-**Important**: Replace:
-- `YOUR_PROJECT_REF` with your Supabase project reference ID
-- `YOUR_SERVICE_ROLE_KEY` with your service role key
+**Important**: Replace `YOUR_PROJECT_REF` with your Supabase project reference ID.
+
+If a cron job from before this migration still sends `'Authorization', 'Bearer <service_role key>'`,
+unschedule it (`SELECT cron.unschedule('aggregate-analytics-hourly');`) and create it again as above.
+The new secret keys are rejected on the `Authorization` header.
 
 ### Option B: HTTP Request via pg_cron (Alternative)
 
@@ -257,8 +273,9 @@ Supabase now supports scheduled jobs natively. Check if this is available in you
 
 ## Security Notes
 
-- **Service Role Key**: Keep this secret! Never commit it to version control
-- **RLS Policies**: The Edge Function uses the service role key, which bypasses RLS
+- **Secret key**: Keep this secret! Never commit it to version control, and never put it in a browser. Use a separate secret key per backend component so one leak only forces one rotation.
+- **RLS Policies**: The Edge Function uses the secret key, which bypasses RLS
+- **Caller authorization**: The function itself rejects callers that do not present a valid secret key
 - **Rate Limiting**: Consider adding rate limiting if calling from external sources
 
 ## Cost Considerations

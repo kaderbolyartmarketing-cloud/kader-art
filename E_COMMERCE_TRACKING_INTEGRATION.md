@@ -1,159 +1,72 @@
-# E-Commerce Tracking Integration Summary
+# E-Commerce Tracking Integration
 
-## ✅ What Was Integrated
+## Two parallel systems
 
-### 1. **Product View Tracking** (`src/components/product-show.tsx`)
-- Automatically tracks when a user views a product page
-- Captures:
-  - Product ID
-  - Product name
-  - Product category (from breadcrumb)
-  - Product price
-- Fires on component mount using `useEffect`
+| Layer | Role | Admin dashboard |
+|--------|------|-----------------|
+| **First-party** (`public/analytics.js` → `/api/analytics/track`) | Writes `analytics_events` in Supabase (after consent). | **Yes** — Traffic, Sales, and Engagement use these rows. |
+| **GTM / Facebook** (`src/components/tracking-scripts.tsx`) | Browser-only: dataLayer / `fbq`. | **No** — not stored in your DB. |
 
-### 2. **Add to Cart Tracking** (`src/lib/contexts/CartContext.tsx`)
-- Tracks when items are added to the cart
-- Captures:
-  - Product ID
-  - Product name
-  - Product price
-  - Product quantity
-  - Current cart value (total)
-  - Size and material (if applicable)
-- Fires automatically in the `addItem` function
+Unified helpers in `src/lib/tracking/unified-commerce-tracking.ts` call **both** first-party APIs and pixel helpers for add-to-cart and checkout so ads/tags see the same user actions; **purchase** in the database is still **server-authoritative** (see below).
 
-### 3. **Checkout Tracking** (`src/components/shopping-cart.tsx`)
-- Tracks when user initiates checkout
-- Captures:
-  - Cart value (total)
-  - All cart items with details
-- Fires when "Proceed to Checkout" button is clicked
-- Stores order data in sessionStorage for purchase tracking
+---
 
-### 4. **Purchase Tracking** (`src/app/checkout/success/page.tsx`)
-- Tracks completed purchases
-- Captures:
-  - Order ID (from Square or generated)
-  - Order value
-  - Order currency
-  - All purchased items
-- Fires after successful payment on the success page
-- Retrieves order data from sessionStorage
+## What fires where
 
-## 📊 Event Types Tracked
+### Product view
 
-| Event Type | When It Fires | Data Captured |
-|------------|---------------|---------------|
-| `product_view` | Product page loads | Product ID, name, category, price |
-| `add_to_cart` | Item added to cart | Product ID, name, price, quantity, cart value |
-| `checkout` | Checkout initiated | Cart value, all cart items |
-| `purchase` | Payment successful | Order ID, order value, currency, items |
+- **Implementation:** `src/components/product-show.tsx` — `KaderBolyAnalytics.trackProductView` in `useEffect`.
+- **Note:** Other product templates should call the same helper if they are not wrapped by `product-show`, or product-level metrics will be incomplete on those routes.
 
-## 🔄 Data Flow
+### Add to cart
 
-```
-1. User views product
-   → product_view event tracked
+- **Implementation:** `src/lib/contexts/CartContext.tsx` — `unifiedTrackAddToCart` (first-party `add_to_cart` + GTM/FB `AddToCart`).
+- **DB:** `event_type = 'add_to_cart'`, with `product_*` and `cart_value` columns populated per `/api/analytics/track`.
 
-2. User clicks "Add to Cart"
-   → add_to_cart event tracked
-   → Item added to cart context
+### Checkout
 
-3. User clicks "Proceed to Checkout"
-   → checkout event tracked
-   → Order data stored in sessionStorage
-   → Redirected to Square checkout
+- **Implementation:** `src/components/shopping-cart.tsx` (Proceed to checkout) and `src/app/checkout/page.tsx` (email step continue) — `unifiedTrackCheckout` (first-party `checkout` + `InitiateCheckout` for pixels).
+- **Double events:** Cart → `/checkout` can fire checkout from the cart drawer; the checkout page may fire again after email. Treat as two stages or dedupe in analysis if needed.
 
-4. Payment completes, user returns to success page
-   → purchase event tracked
-   → Order data retrieved from sessionStorage
-   → Data cleared from sessionStorage
-```
+### Purchase (database)
 
-## 🧪 Testing
+- **Source of truth:** Square **webhook** (`src/app/api/webhooks/square/route.ts`) inserts `analytics_events` with `event_type = 'purchase'` and top-level **`order_id`**, **`order_value`**, **`order_currency`**, plus `event_properties` metadata — matching `/api/analytics/track` and admin sales queries.
+- **Client success page** (`src/app/checkout/success/page.tsx`) **does not** insert a Supabase purchase row. It clears `sessionStorage` keys (`pending_order_id`, etc.) and calls **`trackPurchase`** from `tracking-scripts.tsx` **only for GTM/Facebook**, so marketing platforms get a conversion without duplicating DB revenue.
 
-To test the tracking:
+### Session storage
 
-1. **Product View**:
-   - Visit any product page
-   - Check browser console for tracking calls
-   - Verify event in `analytics_events` table with `event_type = 'product_view'`
+- Checkout flow stores `checkout_*` and, after embedded payment, `pending_order_id` / `pending_order_value` / `pending_order_items` on `src/app/checkout/page.tsx` for the success page and cart clearing — **not** for writing `purchase` to Supabase.
 
-2. **Add to Cart**:
-   - Click "Add to Cart" on a product
-   - Verify event in `analytics_events` table with `event_type = 'add_to_cart'`
-   - Check that `product_id`, `product_price`, and `cart_value` are populated
+---
 
-3. **Checkout**:
-   - Add items to cart
-   - Click "Proceed to Checkout"
-   - Verify event in `analytics_events` table with `event_type = 'checkout'`
-   - Check that `cart_value` and `cart_items` are populated
+## Event types (first-party)
 
-4. **Purchase**:
-   - Complete a test purchase (or simulate)
-   - Verify event in `analytics_events` table with `event_type = 'purchase'`
-   - Check that `order_id`, `order_value`, and `order_currency` are populated
+| `event_type` | Typical source |
+|----------------|----------------|
+| `pageview` | `analytics.js` automatic / SPA |
+| `product_view` | Product pages |
+| `add_to_cart` | Cart context |
+| `checkout` | Cart + checkout flow |
+| `purchase` | **Webhook** (primary); could also be client `trackPurchase` if used elsewhere with consent |
 
-## 📝 Notes
+Admin APIs read **`order_id`** and **`order_value`** columns on `purchase` rows — not a legacy `event_data` JSON column.
 
-- **Order ID**: If Square doesn't provide an order ID, a tracking ID is generated automatically
-- **Session Storage**: Order data is stored temporarily in sessionStorage to bridge the checkout flow
-- **Price Parsing**: Prices are parsed from string format (e.g., "$1,299.99") to numbers
-- **Cart Value**: Cart value is calculated as the total of all items in the cart
+---
 
-## 🔍 Verification Queries
-
-Check your analytics data with these SQL queries:
+## Verification queries
 
 ```sql
--- View all product views
-SELECT * FROM analytics_events 
-WHERE event_type = 'product_view' 
-ORDER BY created_at DESC 
-LIMIT 10;
-
--- View all add to cart events
-SELECT * FROM analytics_events 
-WHERE event_type = 'add_to_cart' 
-ORDER BY created_at DESC 
-LIMIT 10;
-
--- View all checkout events
-SELECT * FROM analytics_events 
-WHERE event_type = 'checkout' 
-ORDER BY created_at DESC 
-LIMIT 10;
-
--- View all purchases
-SELECT * FROM analytics_events 
-WHERE event_type = 'purchase' 
-ORDER BY created_at DESC 
-LIMIT 10;
-
--- Check purchase funnel
-SELECT 
-  event_type,
-  COUNT(*) as count,
-  SUM(order_value) FILTER (WHERE event_type = 'purchase') as total_revenue
-FROM analytics_events
-WHERE event_type IN ('product_view', 'add_to_cart', 'checkout', 'purchase')
-GROUP BY event_type
-ORDER BY 
-  CASE event_type
-    WHEN 'product_view' THEN 1
-    WHEN 'add_to_cart' THEN 2
-    WHEN 'checkout' THEN 3
-    WHEN 'purchase' THEN 4
-  END;
+SELECT * FROM analytics_events
+WHERE event_type = 'purchase'
+ORDER BY created_at DESC
+LIMIT 20;
 ```
 
-## 🚀 Next Steps
+Confirm `order_id` and `order_value` are non-null for webhook-created rows.
 
-1. **Test the tracking** - Make sure all events are being recorded
-2. **Set up aggregation** - Run the aggregation function to populate `analytics_aggregates`
-3. **Connect dashboard** - Update analytics dashboard to show real e-commerce data
-4. **Monitor performance** - Watch for any tracking errors in production
+---
 
-All e-commerce tracking is now fully integrated! 🎉
+## Related docs
 
+- `TRACKING_PIXELS_GUIDE.md` — GTM/FB setup, admin vs pixels, aggregates cron & backfill.
+- `supabase-analytics-schema.sql` — `analytics_events` columns and `aggregate_analytics_events`.

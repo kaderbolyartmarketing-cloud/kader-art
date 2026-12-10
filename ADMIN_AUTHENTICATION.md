@@ -142,8 +142,10 @@ Make sure these migrations are run in order:
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=your-supabase-url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-key   # sb_publishable_...
 ```
+
+Keys come from Supabase Dashboard, Settings, API Keys. The legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY` is still read as a fallback until Supabase retires it in 2027.
 
 ## 📱 Login Flow
 

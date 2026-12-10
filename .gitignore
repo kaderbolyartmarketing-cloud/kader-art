@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# product CSV exports (contain product data; keep out of git)
+products_*.csv
