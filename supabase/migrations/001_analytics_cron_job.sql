@@ -19,7 +19,9 @@ SELECT cron.schedule(
 
 -- Option 2: HTTP call to Edge Function (More complex, better logging)
 -- Uncomment and use this if you prefer to use the Edge Function
--- Replace YOUR_PROJECT_REF and YOUR_SERVICE_ROLE_KEY
+-- Replace YOUR_PROJECT_REF. The secret key (sb_secret_...) goes on the `apikey` header, not
+-- `Authorization: Bearer`. Store it in Vault under the name `secret_key` instead of pasting it here:
+--   select vault.create_secret('sb_secret_...', 'secret_key');
 /*
 SELECT cron.schedule(
   'aggregate-analytics-hourly-http',
@@ -29,7 +31,7 @@ SELECT cron.schedule(
     url := 'https://YOUR_PROJECT_REF.supabase.co/functions/v1/aggregate-analytics',
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
-      'Authorization', 'Bearer YOUR_SERVICE_ROLE_KEY'
+      'apikey', (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'secret_key')
     ),
     body := jsonb_build_object(
       'date', CURRENT_DATE::text,
