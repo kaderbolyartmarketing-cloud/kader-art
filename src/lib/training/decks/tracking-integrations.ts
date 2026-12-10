@@ -3,9 +3,9 @@ import type { Deck } from '../types'
 export const trackingIntegrationsDeck: Deck = {
   id: 'tracking-integrations',
   title: 'Tracking and integrations',
-  summary: 'How the Meta Pixel, Conversions API, Google Analytics, Square, Mailchimp, Resend, Supabase, and Netlify connect.',
+  summary: 'How the Meta Pixel, Conversions API, product feed, Google Analytics, Square, Mailchimp, Resend, Supabase, and Netlify connect.',
   audience: 'super_admin',
-  minutes: 8,
+  minutes: 10,
   slides: [
     {
       id: 'intro',
@@ -80,6 +80,50 @@ export const trackingIntegrationsDeck: Deck = {
       ],
     },
     {
+      id: 'product-feed',
+      layout: 'flow',
+      title: 'The product feed',
+      intro: 'One feed built from your products serves Google and Meta shopping.',
+      nodes: [
+        { label: 'Your products', detail: 'Every published product in the admin' },
+        { label: 'The feed', detail: 'Built live at /feeds/google-merchant.xml and refreshed about every 10 minutes' },
+        { label: 'Google and Meta', detail: 'Merchant Center and the Meta catalog each fetch it on a schedule' },
+        { label: 'Shopping listings and ads', detail: 'Shoppers see the artwork, price, and availability' },
+        { label: 'Your product page', detail: 'The link opens the exact size and frame, with the same price' },
+      ],
+    },
+    {
+      id: 'social-shopping',
+      layout: 'steps',
+      title: 'How it is set up for social shopping',
+      steps: [
+        {
+          title: 'One item for each option',
+          body: 'A print becomes one feed item for every priced material, frame, and size, each with its own link and price. Items for one artwork share a group id. A single-price original is one item.',
+        },
+        {
+          title: 'Same ids as the Pixel and CAPI',
+          body: 'Feed ids match the content ids the Pixel and Conversions API send for cart, checkout, and purchase events, so Meta can tie sales to catalog items.',
+        },
+        {
+          title: 'Pages confirm the price',
+          body: 'Each product page carries structured data with its price and availability, so Google and Meta can check the feed against the page.',
+        },
+        {
+          title: 'Connect the same address twice',
+          body: 'Merchant Center and the Meta catalog both fetch https://www.kaderboly.art/feeds/google-merchant.xml on a schedule. It only works once the domain points at Netlify.',
+        },
+        {
+          title: 'Check what was left out',
+          body: 'Add ?format=report to the feed address. It lists products skipped for a missing image or price, prints with no explicit prices, and short descriptions.',
+        },
+        {
+          title: 'Not carried by the feed',
+          body: 'Shipping and tax are not in the feed. Set them in Merchant Center, or items can be disapproved.',
+        },
+      ],
+    },
+    {
       id: 'google',
       layout: 'callout',
       title: 'Google Analytics and the Google tag',
@@ -118,7 +162,7 @@ export const trackingIntegrationsDeck: Deck = {
       layout: 'steps',
       title: 'Supabase and Netlify',
       steps: [
-        { title: 'Supabase', body: 'Holds products, orders, content, admin users, and uploaded images. The service role key has full access, so treat it as the most sensitive secret.' },
+        { title: 'Supabase', body: 'Holds products, orders, content, admin users, and uploaded images. The secret key has full access, so treat it as the most sensitive secret.' },
         { title: 'Netlify', body: 'Builds and hosts the site from the GitHub repository, serves the domain with HTTPS, and stores environment variables.' },
         { title: 'GitHub', body: 'Holds the source code. Netlify redeploys when the main branch changes.' },
       ],
@@ -130,6 +174,7 @@ export const trackingIntegrationsDeck: Deck = {
       points: [
         'Admin Settings holds tracking IDs. Netlify holds secret keys.',
         'Pixel and CAPI share an event id so sales count once.',
+        'One product feed serves Google and Meta shopping. Connect the same address in both, and set shipping and tax in Merchant Center.',
         'Pick one GA4 delivery method.',
         'Square\'s webhook must point at the live domain.',
         'Mailchimp builds the reminder emails. Resend sends order emails.',
