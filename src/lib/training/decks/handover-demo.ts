@@ -56,12 +56,12 @@ export const handoverDemoDeck: Deck = {
       layout: 'callout',
       title: 'The domain cutover',
       tone: 'warning',
-      body: 'Pointing kaderboly.art at Netlify is a DNS change at wherever the domain\'s DNS is hosted.',
+      body: 'Pointing kaderboly.art at Netlify is a DNS change, and the DNS is hosted at NS1, not Squarespace.',
       points: [
-        'Add the domain in Netlify, then change the website records to Netlify\'s.',
-        'Do not delete email (MX) or verification (TXT) records.',
-        'Search Console keeps working because its verification record stays in DNS.',
-        'Keep Squarespace for a month, and check where the domain is registered before cancelling.',
+        'Add the domain in Netlify, then change the apex A records and the www record at NS1, or move DNS to Netlify.',
+        'Keep the Resend and DMARC records. Only the website records change.',
+        'Search Console is not verified through DNS today, so re-verify it after the move.',
+        'Keep the domain renewed in Squarespace (it expires July 2027), or transfer it out, before cancelling the plan.',
       ],
     },
     {

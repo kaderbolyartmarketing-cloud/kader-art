@@ -75,7 +75,7 @@ export const CHECKLIST_GROUPS: ChecklistGroup[] = [
         id: 'dns-cutover',
         owner: 'jimmy',
         title: 'Point kaderboly.art at Netlify',
-        detail: 'Follow the Domain and DNS guide, then confirm HTTPS is issued.',
+        detail: 'DNS is hosted at NS1, not Squarespace. Follow the Domain and DNS guide, then confirm HTTPS is issued.',
       },
       {
         id: 'site-url-env',
@@ -153,7 +153,7 @@ export const CHECKLIST_GROUPS: ChecklistGroup[] = [
         owner: 'jw',
         title: 'Cancel the Squarespace subscription, one month after launch',
         detail:
-          'Check where the domain is registered first. Cancelling the website plan does not always cancel the domain, and a domain registered through Squarespace must be kept or transferred out before you cancel.',
+          'The domain is managed in the Squarespace account and expires 2027-07-30. Keep it renewed there, or transfer it out, before you cancel the website plan. Its DNS is hosted at NS1, not Squarespace.',
       },
     ],
   },
@@ -164,17 +164,21 @@ export const GUIDES: Guide[] = [
     id: 'dns',
     title: 'Domain and DNS: point kaderboly.art to Netlify',
     summary:
-      'The same DNS change also covers Google Search Console. Its property is tied to the domain, so nothing needs to be re-verified as long as the verification record stays in DNS.',
+      'The domain is managed in Squarespace, but its DNS is hosted at NS1. The records that matter are edited at NS1 (or moved to Netlify DNS), not on the Squarespace DNS Settings page. Only two kinds of website record change.',
     warnings: [
-      'Do not delete MX records (email) or TXT records (Google Search Console, Meta domain verification, Resend). Only the website records change.',
-      'If the domain is registered with Squarespace, keep it active until it is transferred out or you decide to keep paying for the domain.',
+      'The Squarespace DNS Settings page says "You\'re using custom nameservers". The records listed there are inactive, so editing them changes nothing.',
+      'Only the website records change: the four apex `A` records and the `www` CNAME. Keep the `_dmarc`, `resend._domainkey.updates`, and `send.updates` records, which Resend email delivery uses.',
+      'kaderboly.art is managed in the Squarespace account (registrar of record: Tucows) and expires 2027-07-30. Keep it renewed there, or transfer it out, before cancelling the Squarespace plan.',
     ],
     sections: [
       {
-        heading: 'Before you start',
+        heading: 'Before you start: the current setup',
         steps: [
-          'Find out where the domain is registered and where its DNS is hosted. They can be different companies. Records only count where the nameservers point.',
-          'Write down every existing MX and TXT record so nothing is lost.',
+          'Checked December 2026: the nameservers are `dns1` to `dns4` at `nsone.net` (NS1). Confirm with `dig NS kaderboly.art` before you change anything.',
+          'Website records to replace: four apex `A` records pointing to Squarespace, and a `www` CNAME to `ext-sq.squarespace.com`.',
+          'Records to keep: `_dmarc` TXT (`v=DMARC1; p=none;`), `resend._domainkey.updates` TXT (the Resend DKIM key), and the `send.updates` MX and TXT records. The `_domainconnect` CNAME is Squarespace\'s and can stay.',
+          'There are no MX, apex TXT, or CAA records today. Public lookups cannot list everything, so export or screenshot the full NS1 zone before editing it.',
+          'Find out who holds the NS1 login. Without it the records cannot be edited. If nobody at Kader has one, use Option B.',
           'Optional: lower the TTL on the records you will change to 300 seconds a day ahead, so the switch propagates faster.',
         ],
       },
@@ -186,20 +190,22 @@ export const GUIDES: Guide[] = [
         ],
       },
       {
-        heading: 'Option A: keep DNS where it is (simplest)',
+        heading: 'Option A: keep DNS at NS1',
         steps: [
-          'At the DNS host, delete the Squarespace website records: the apex `A` records and the `www` CNAME that points to Squarespace.',
+          'Sign in to NS1 and open the `kaderboly.art` zone. Do not use the Squarespace DNS Settings page.',
+          'Delete the four apex `A` records that point to Squarespace and the `www` CNAME that points to `ext-sq.squarespace.com`.',
           'Add a `CNAME` for `www` that points to your Netlify site name, `<site-name>.netlify.app`.',
-          'For the apex (`@`), use an `ALIAS`/`ANAME`/flattened CNAME to `apex-loadbalancer.netlify.com` if the host supports it. Otherwise add an `A` record to the Netlify load balancer IP, `75.2.60.5`.',
+          'For the apex (`@`), use an `ALIAS` record to `apex-loadbalancer.netlify.com` if NS1 offers it on your plan. Otherwise add an `A` record to the Netlify load balancer IP, `75.2.60.5`.',
           'Confirm those values against the Domain management panel in Netlify, which shows the current ones.',
         ],
       },
       {
-        heading: 'Option B: move DNS to Netlify',
+        heading: 'Option B: move DNS to Netlify (removes the NS1 dependency)',
         steps: [
           'In Netlify Domain management, choose Netlify DNS and note the four nameservers it gives you.',
-          'Recreate every existing MX and TXT record in Netlify DNS before changing anything at the registrar.',
-          'At the registrar, replace the nameservers with the Netlify ones. This is the step that changes where DNS is hosted.',
+          'In Netlify DNS, recreate the records to keep: `_dmarc` TXT `v=DMARC1; p=none;`, `send.updates` MX `10 feedback-smtp.us-east-1.amazonses.com`, `send.updates` TXT `v=spf1 include:amazonses.com ~all`, and `resend._domainkey.updates` TXT (copy the exact value from the domain page in Resend). Add anything else from your NS1 export.',
+          'In the Squarespace account, open the domain\'s DNS settings and replace the custom nameservers with the four Netlify ones. Menu names change, so look for the nameserver setting. This is the step that changes where DNS is hosted.',
+          'After the change has propagated and email still verifies in Resend, the NS1 zone is no longer needed.',
         ],
       },
       {
@@ -214,7 +220,8 @@ export const GUIDES: Guide[] = [
       {
         heading: 'Google Search Console',
         steps: [
-          'Nothing to set up. The Domain property verifies through a DNS TXT record (`google-site-verification=...`), so it keeps working after the switch as long as that record is not deleted.',
+          'There is no `google-site-verification` TXT record on the domain today, so Search Console is not verified through DNS. In Search Console, Settings, Ownership verification, check which method is used.',
+          'If it is an HTML tag, an HTML file, or the Squarespace connection, it will stop working once the site moves. Add a Domain property and verify it with the TXT record Google gives you, added at the DNS host (NS1 or Netlify DNS). Keep that record permanently.',
           `Optional: in Search Console, Sitemaps, submit \`${PRODUCTION_URL}/sitemap.xml\`.`,
         ],
       },
@@ -271,7 +278,7 @@ export const GUIDES: Guide[] = [
       {
         heading: 'Verify the domain',
         steps: [
-          'Meta Business Settings, Brand Safety, Domains, add `kaderboly.art`, and verify it with the DNS TXT record Meta provides. Keep that record at the DNS host.',
+          'Meta Business Settings, Brand Safety, Domains, add `kaderboly.art`, and verify it with the DNS TXT record Meta provides, added at the DNS host (NS1 or Netlify DNS). None exists today. Keep that record permanently.',
           'This is needed for reliable conversion measurement on iOS.',
         ],
       },
@@ -453,10 +460,10 @@ export const ACCOUNT_TRANSFERS: AccountTransfer[] = [
     usedFor: 'Search performance and sitemap',
     steps: [
       'Search Console, Settings, Users and permissions, Add user.',
-      'Add the Kader Gmail with Owner permission. Owners must be verified, and the DNS record verifies them automatically.',
+      'Add the Kader Gmail with Owner permission. Owners must be verified. On a Domain property, the DNS TXT record verifies them automatically. Other methods (HTML tag or file) need the new owner to verify too.',
       'Remove the old owners last.',
     ],
-    afterTransfer: ['Keep the Google verification TXT record in DNS permanently.'],
+    afterTransfer: ['Once the Domain property exists, keep its Google verification TXT record in DNS permanently. None exists today.'],
   },
   {
     id: 'ga4',
@@ -529,13 +536,14 @@ export const ACCOUNT_TRANSFERS: AccountTransfer[] = [
   {
     id: 'others',
     service: 'Other accounts to confirm',
-    usedFor: 'Meta, Merchant Center, Square, Prodigi, domain registrar',
+    usedFor: 'Meta, Merchant Center, Square, Prodigi, domain registrar, NS1 (DNS)',
     steps: [
       'Meta: add the Kader Gmail as an Admin of the Business portfolio, and confirm it owns the Pixel, the domain, and the ad accounts.',
       'Google Merchant Center: add the Kader Gmail as an Admin under People and access.',
       'Square: confirm the account is registered to Kader. Square developer credentials are generated by whoever owns the application.',
       'Prodigi: confirm the account email and billing method are Kader\'s.',
-      'Domain registrar: confirm the registrant and the login are Kader\'s. Without this, the domain itself can be lost.',
+      'Domain registrar: the domain is managed in a Squarespace account. Confirm the registrant and that login are Kader\'s. Without this, the domain itself can be lost.',
+      'NS1 (DNS host): find out whose account hosts the `kaderboly.art` zone. Either move it to a Kader-owned NS1 login, or move DNS to Netlify (Option B in the Domain and DNS guide) and retire the NS1 zone.',
     ],
   },
 ]
