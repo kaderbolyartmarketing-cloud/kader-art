@@ -9,7 +9,11 @@ import {
   resolveVariantSelection,
   type VariantSource,
 } from '@/lib/products/variant-url'
-import { buildProductJsonLd, productPriceRangeCents } from '@/lib/seo/product-jsonld'
+import {
+  buildJsonLdVariants,
+  buildProductJsonLd,
+  productPriceRangeCents,
+} from '@/lib/seo/product-jsonld'
 import { absoluteUrl } from '@/lib/site-url'
 
 export type StorefrontSearchParams = Promise<Record<string, string | string[] | undefined>>
@@ -49,6 +53,9 @@ export async function StorefrontProductPage({
     ? absoluteUrl(buildVariantUrl(canonicalPath, variant.selection))
     : canonicalUrl
 
+  // Same base id the Merchant feed uses (`sku || slug`), so page variants and feed rows share ids.
+  const catalogId = product.catalogId || productSlug
+
   const productJsonLd = buildProductJsonLd({
     name: product.name,
     description: product.description.replace(/\s+/g, ' ').trim(),
@@ -63,6 +70,14 @@ export async function StorefrontProductPage({
       printBundle: product.printBundle,
       originalBundle: product.originalBundle,
       variantPriceCents: product.variantPriceCents,
+    }),
+    productGroupId: catalogId,
+    variants: buildJsonLdVariants({
+      source,
+      catalog: printSizeCatalog,
+      baseId: catalogId,
+      canonicalPath,
+      toAbsolute: absoluteUrl,
     }),
     variantPriceCents: variant.complete ? variant.priceCents : null,
     variantLabel: variant.complete

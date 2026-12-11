@@ -342,6 +342,19 @@ export function buildVariantId(baseId: string, selection: VariantSelection): str
   return parts.filter(Boolean).join('-')
 }
 
+/**
+ * Image of the individual panel a selection points at, when the admin uploaded one. Shared by the
+ * Merchant feed and the page's structured data so both advertise the same image for a variant.
+ */
+export function variantPanelImageUrl(
+  src: VariantSource,
+  selection: VariantSelection
+): string | undefined {
+  if (selection.edition !== 'individual' || !selection.panel) return undefined
+  const bundle = src.isPrint ? src.printBundle : src.originalBundle
+  return bundle?.panels.find((p) => p.id === selection.panel)?.imageUrl || undefined
+}
+
 export type VariantDescription = {
   material?: string
   frame?: string

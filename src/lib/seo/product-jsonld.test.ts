@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { buildProductJsonLd, productPriceRangeCents } from './product-jsonld'
+import {
+  buildJsonLdVariants,
+  buildProductJsonLd,
+  productPriceRangeCents,
+  type ProductJsonLdVariant,
+} from './product-jsonld'
 import { emptyPrintPricePayload } from '@/lib/products/print-pricing'
+import { emptyPrintOptionsShape, type PrintBundleConfig } from '@/lib/products/print-bundle'
+import type { VariantSource } from '@/lib/products/variant-url'
+import { buildFeedItems } from '@/lib/feeds/google-merchant'
 
 const base = {
   name: 'Dreamer',
@@ -71,5 +79,154 @@ describe('buildProductJsonLd', () => {
     expect(sold.offers).toMatchObject({ availability: 'https://schema.org/OutOfStock' })
     const none = buildProductJsonLd({ ...base, priceRange: null })
     expect(none.offers).toBeUndefined()
+  })
+})
+
+function plainPrintSource(): VariantSource {
+  const printOptions = emptyPrintOptionsShape()
+  printOptions.canvas.fullFrame = ['24x36', '30x40']
+  printOptions.canvas.noFrame = ['24x36']
+  printOptions.paper.noFrame = ['12x18']
+  const printPrices = emptyPrintPricePayload()
+  printPrices.canvas.fullFrame = { '24x36': 45000, '30x40': 60000 }
+  printPrices.canvas.noFrame = { '24x36': 30000 }
+  printPrices.paper.noFrame = { '12x18': 19500 }
+  return { isPrint: true, printOptions, printPrices }
+}
+
+const SITE = 'https://www.kaderboly.art'
+const toAbsolute = (path: string) => (/^https?:/.test(path) ? path : `${SITE}${path}`)
+
+function variantsFor(source: VariantSource): ProductJsonLdVariant[] {
+  return buildJsonLdVariants({
+    source,
+    catalog: [],
+    baseId: 'DREAM-1',
+    canonicalPath: '/artwork/prints/dreamer',
+    toAbsolute,
+  })
+}
+
+describe('buildProductJsonLd as a ProductGroup', () => {
+  const source = plainPrintSource()
+  const variants = variantsFor(source)
+  const input = {
+    ...base,
+    productGroupId: 'DREAM-1',
+    priceRange: { min: 19500, max: 60000 },
+    variants,
+  }
+
+  it('marks the page up as a ProductGroup with one Offer per variant', () => {
+    const ld = buildProductJsonLd(input) as Record<string, unknown> & {
+      hasVariant: Array<{ sku: string; name: string; offers: Record<string, unknown> }>
+    }
+    expect(ld['@type']).toBe('ProductGroup')
+    expect(ld.productGroupID).toBe('DREAM-1')
+    expect(ld.url).toBe(base.canonicalUrl)
+    expect(ld.hasVariant).toHaveLength(4)
+    expect(new Set(ld.hasVariant.map((v) => v.sku)).size).toBe(4)
+    for (const variant of ld.hasVariant) {
+      expect(variant.offers['@type']).toBe('Offer')
+      expect(variant.name).toMatch(/^Dreamer - /)
+    }
+  })
+
+  it('never emits an AggregateOffer for a product with variants', () => {
+    expect(JSON.stringify(buildProductJsonLd(input))).not.toContain('AggregateOffer')
+  })
+
+  it('gives each variant its own price and variant URL', () => {
+    const ld = buildProductJsonLd(input) as {
+      hasVariant: Array<{ offers: { price: string; url: string } }>
+    }
+    const byUrl = Object.fromEntries(ld.hasVariant.map((v) => [v.offers.url, v.offers.price]))
+    expect(byUrl[`${base.canonicalUrl}?material=canvas&frame=fullFrame&size=24x36`]).toBe('450.00')
+    expect(byUrl[`${base.canonicalUrl}?material=paper&frame=noFrame&size=12x18`]).toBe('195.00')
+  })
+
+  it('declares only supported variesBy terms, and only for aspects that actually vary', () => {
+    const ld = buildProductJsonLd(input) as { variesBy?: string[] }
+    expect(ld.variesBy).toEqual(['https://schema.org/size', 'https://schema.org/material'])
+
+    const frameOnly = buildProductJsonLd({
+      ...input,
+      variants: [
+        { sku: 'a', url: `${base.canonicalUrl}?frame=noFrame`, priceCents: 100, label: 'No Frame', size: '24 x 36 in', material: 'Canvas' },
+        { sku: 'b', url: `${base.canonicalUrl}?frame=fullFrame`, priceCents: 200, label: 'Full Frame', size: '24 x 36 in', material: 'Canvas' },
+      ],
+    }) as { variesBy?: string[] }
+    expect(frameOnly.variesBy).toBeUndefined()
+  })
+
+  it('is identical on the canonical URL and on a variant URL', () => {
+    const variantPage = buildProductJsonLd({
+      ...input,
+      pageUrl: `${base.canonicalUrl}?material=paper&frame=noFrame&size=12x18`,
+      variantPriceCents: 19500,
+      variantLabel: 'Paper, No Frame, 12 x 18 in',
+    })
+    expect(variantPage).toEqual(buildProductJsonLd(input))
+  })
+
+  it('marks every variant OutOfStock when the product is sold out', () => {
+    const ld = buildProductJsonLd({ ...input, soldOut: true }) as {
+      hasVariant: Array<{ offers: { availability: string } }>
+    }
+    expect(ld.hasVariant.every((v) => v.offers.availability === 'https://schema.org/OutOfStock')).toBe(true)
+  })
+
+  it('falls back to a plain Product when there is only one variant', () => {
+    const ld = buildProductJsonLd({ ...input, variants: variants.slice(0, 1) })
+    expect(ld['@type']).toBe('Product')
+  })
+})
+
+describe('buildJsonLdVariants', () => {
+  it('agrees with the Merchant feed on id, link and price for every variant', () => {
+    const source = plainPrintSource()
+    const feed = buildFeedItems(
+      [
+        {
+          slug: 'dreamer',
+          sku: 'DREAM-1',
+          title: 'Dreamer',
+          description: 'x'.repeat(200),
+          canonicalPath: '/artwork/prints/dreamer',
+          images: ['/img/a.jpg'],
+          source,
+          baseCents: 0,
+          categoryTrail: ['Prints'],
+          topCategorySlug: 'prints',
+        },
+      ],
+      { siteUrl: SITE }
+    ).items
+    const fromFeed = feed.map((i) => [i.id, i.link, i.priceCents]).sort()
+    const fromJsonLd = variantsFor(source)
+      .map((v) => [v.sku, v.url, v.priceCents])
+      .sort()
+    expect(fromJsonLd).toEqual(fromFeed)
+  })
+
+  it('describes frame, edition and panel, and uses the panel image when there is one', () => {
+    const options = emptyPrintOptionsShape()
+    options.canvas.noFrame = ['24x36']
+    const prices = emptyPrintPricePayload()
+    prices.canvas.noFrame = { '24x36': 28000 }
+    const printBundle: PrintBundleConfig = {
+      enabled: true,
+      panels: [{ id: 'left', label: 'Left', sortOrder: 0, imageUrl: 'https://cdn.test/left.jpg' }],
+      pair: { allowedFrames: ['noFrame'], printOptions: options, printPrices: prices },
+      individual: { allowedFrames: ['noFrame'], printOptions: options, printPrices: prices },
+    }
+    const variants = variantsFor({ isPrint: true, printBundle })
+    const individual = variants.find((v) => v.url.includes('edition=individual'))
+    expect(individual?.image).toBe('https://cdn.test/left.jpg')
+    expect(individual?.attributes?.map((a) => a.name)).toEqual(
+      expect.arrayContaining(['Frame', 'Edition', 'Panel'])
+    )
+    const pair = variants.find((v) => v.url.includes('edition=pair'))
+    expect(pair?.image).toBeUndefined()
   })
 })

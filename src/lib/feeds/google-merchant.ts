@@ -15,6 +15,7 @@ import {
   buildVariantUrl,
   describeVariant,
   enumerateVariants,
+  variantPanelImageUrl,
   type VariantSelection,
   type VariantSource,
 } from '@/lib/products/variant-url'
@@ -104,12 +105,6 @@ function toAbsolute(url: string, siteUrl: string): string {
   return `${siteUrl}${url.startsWith('/') ? url : `/${url}`}`
 }
 
-function panelImage(source: VariantSource, selection: VariantSelection): string | undefined {
-  if (selection.edition !== 'individual' || !selection.panel) return undefined
-  const bundle = source.isPrint ? source.printBundle : source.originalBundle
-  return bundle?.panels.find((p) => p.id === selection.panel)?.imageUrl || undefined
-}
-
 export function buildFeedItems(
   products: FeedProductInput[],
   options: { siteUrl: string; catalog?: PrintSizeDefinition[]; currency?: string }
@@ -173,9 +168,8 @@ export function buildFeedItems(
         described.label ? `${product.title} - ${described.label}` : product.title,
         MAX_TITLE
       )
-      const image = panelImage(product.source, draft.selection)
-        ? toAbsolute(panelImage(product.source, draft.selection) as string, options.siteUrl)
-        : images[0]
+      const panelImage = variantPanelImageUrl(product.source, draft.selection)
+      const image = panelImage ? toAbsolute(panelImage, options.siteUrl) : images[0]
       const additional = images
         .filter((u) => u !== image)
         .slice(0, MAX_ADDITIONAL_IMAGES)
