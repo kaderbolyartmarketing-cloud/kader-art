@@ -1002,7 +1002,7 @@ export default function SettingsClient({
               <Info aria-hidden />
               <div>
                 <strong>Deploying changes</strong>
-                <p>Set these variables in Netlify (or your host) and redeploy so Next.js picks up public keys at build time.</p>
+                <p>Set these variables in Cloudflare (Worker, Settings, Build, Variables and secrets, and the runtime Variables and secrets) and start a new build so Next.js picks up public keys at build time.</p>
               </div>
             </div>
 

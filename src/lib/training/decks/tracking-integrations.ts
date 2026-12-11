@@ -3,7 +3,7 @@ import type { Deck } from '../types'
 export const trackingIntegrationsDeck: Deck = {
   id: 'tracking-integrations',
   title: 'Tracking and integrations',
-  summary: 'How the Meta Pixel, Conversions API, product feed, Google Analytics, Square, Mailchimp, Resend, Supabase, and Netlify connect.',
+  summary: 'How the Meta Pixel, Conversions API, product feed, Google Analytics, Square, Mailchimp, Resend, Supabase, and Cloudflare connect.',
   audience: 'super_admin',
   minutes: 10,
   slides: [
@@ -19,7 +19,7 @@ export const trackingIntegrationsDeck: Deck = {
       title: 'The big picture',
       intro: 'Each service has one job.',
       nodes: [
-        { label: 'Netlify', detail: 'Hosts the site and holds secret settings' },
+        { label: 'Cloudflare', detail: 'Hosts the site, serves the domain, and holds secret settings' },
         { label: 'Supabase', detail: 'Database, sign-in, and product images' },
         { label: 'Square', detail: 'Takes payment and sends a webhook when it succeeds' },
         { label: 'Resend', detail: 'Sends order emails' },
@@ -37,8 +37,8 @@ export const trackingIntegrationsDeck: Deck = {
           body: 'Facebook Pixel ID, CAPI token and test code, Google Tag Manager ID, and custom tracking HTML. Changes need no redeploy. Super admins only.',
         },
         {
-          title: 'In Netlify environment variables',
-          body: 'Square, Supabase, Mailchimp, Resend, and Prodigi keys, plus the site address. A change needs a redeploy.',
+          title: 'In Cloudflare variables',
+          body: 'Square, Supabase, Mailchimp, Resend, and Prodigi keys, plus the site address. Set them on the Worker for both the build and the running site. A change needs a new build.',
         },
         { title: 'The full list', body: 'The Handover page, Reference tab, lists every variable by name. No values are shown anywhere.' },
       ],
@@ -111,7 +111,7 @@ export const trackingIntegrationsDeck: Deck = {
         },
         {
           title: 'Connect the same address twice',
-          body: 'Merchant Center and the Meta catalog both fetch https://www.kaderboly.art/feeds/google-merchant.xml on a schedule. It only works once the domain points at Netlify.',
+          body: 'Merchant Center and the Meta catalog both fetch https://www.kaderboly.art/feeds/google-merchant.xml on a schedule. It only works while the domain points at the live site.',
         },
         {
           title: 'Check what was left out',
@@ -154,17 +154,18 @@ export const trackingIntegrationsDeck: Deck = {
       steps: [
         { title: 'Resend', body: 'Order confirmations, sale alerts, and status updates. The sending domain is updates.kaderboly.art.' },
         { title: 'Mailchimp', body: 'Newsletter sign-ups, Buyer and VIP tags, and abandoned-cart data. The reminder emails are built in Mailchimp.' },
-        { title: 'API keys belong to a person', body: 'When ownership moves, create a new key from the new owner and update Netlify.' },
+        { title: 'API keys belong to a person', body: 'When ownership moves, create a new key from the new owner and update Cloudflare.' },
       ],
     },
     {
-      id: 'supabase-netlify',
+      id: 'supabase-cloudflare',
       layout: 'steps',
-      title: 'Supabase and Netlify',
+      title: 'Supabase and Cloudflare',
       steps: [
         { title: 'Supabase', body: 'Holds products, orders, content, admin users, and uploaded images. The secret key has full access, so treat it as the most sensitive secret.' },
-        { title: 'Netlify', body: 'Builds and hosts the site from the GitHub repository, serves the domain with HTTPS, and stores environment variables.' },
-        { title: 'GitHub', body: 'Holds the source code. Netlify redeploys when the main branch changes.' },
+        { title: 'Cloudflare', body: 'Builds and hosts the site from the GitHub repository as a Worker, serves the domain with HTTPS, runs DNS, resizes images, and stores environment variables.' },
+        { title: 'GitHub', body: 'Holds the source code. Cloudflare rebuilds when the main branch changes.' },
+        { title: 'Free-plan limits', body: 'Watch the Worker metrics for CPU-time errors, and the image count. Workers Paid is the fallback if either is hit.' },
       ],
     },
     {
@@ -172,7 +173,7 @@ export const trackingIntegrationsDeck: Deck = {
       layout: 'recap',
       title: 'Recap',
       points: [
-        'Admin Settings holds tracking IDs. Netlify holds secret keys.',
+        'Admin Settings holds tracking IDs. Cloudflare holds secret keys.',
         'Pixel and CAPI share an event id so sales count once.',
         'One product feed serves Google and Meta shopping. Connect the same address in both, and set shipping and tax in Merchant Center.',
         'Pick one GA4 delivery method.',

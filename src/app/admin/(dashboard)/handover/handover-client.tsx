@@ -408,10 +408,12 @@ export function HandoverClient({
           <div className="admin-settings-panel">
             <div className="admin-settings-panel-head">
               <div>
-                <h2>Netlify environment variables</h2>
+                <h2>Cloudflare environment variables</h2>
                 <p>
-                  Set under Site configuration, Environment variables. Names only. Values are never
-                  shown here, so keep them in the owner&apos;s password manager.
+                  Set on the Worker under Settings, Build, Variables and secrets (for the build) and
+                  Settings, Variables and secrets (for the running site). Use the same names in both.
+                  Names only. Values are never shown here, so keep them in the owner&apos;s password
+                  manager.
                 </p>
               </div>
             </div>

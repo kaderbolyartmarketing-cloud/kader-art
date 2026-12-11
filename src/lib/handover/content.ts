@@ -5,7 +5,7 @@ import type {
   Guide,
 } from './types'
 
-export const HANDOVER_AS_OF = 'Dec 3, 2026'
+export const HANDOVER_AS_OF = 'Dec 11, 2026'
 
 export const PRODUCTION_URL = 'https://www.kaderboly.art'
 
@@ -53,7 +53,7 @@ export const CHECKLIST_GROUPS: ChecklistGroup[] = [
       { id: 'transfer-mailchimp', owner: 'jw', title: 'Transfer Mailchimp' },
       { id: 'transfer-gsc', owner: 'jw', title: 'Transfer Google Search Console' },
       { id: 'transfer-ga4', owner: 'jw', title: 'Transfer Google Analytics (GA4)' },
-      { id: 'transfer-netlify', owner: 'jw', title: 'Transfer Netlify' },
+      { id: 'transfer-cloudflare', owner: 'jw', title: 'Transfer Cloudflare (hosting and DNS)' },
       { id: 'transfer-supabase', owner: 'jw', title: 'Transfer Supabase' },
       { id: 'transfer-github', owner: 'jw', title: 'Transfer GitHub' },
       { id: 'transfer-resend', owner: 'jw', title: 'Transfer Resend (order emails)' },
@@ -74,14 +74,29 @@ export const CHECKLIST_GROUPS: ChecklistGroup[] = [
       {
         id: 'dns-cutover',
         owner: 'jimmy',
-        title: 'Point kaderboly.art at Netlify',
-        detail: 'DNS is hosted at NS1, not Squarespace. Follow the Domain and DNS guide, then confirm HTTPS is issued.',
+        title: 'Point kaderboly.art at Cloudflare (DNS and hosting)',
+        detail:
+          'Done Dec 11, 2026: the nameservers are Cloudflare\'s and the Worker serves kaderboly.art and www.kaderboly.art. See the Domain and DNS guide.',
       },
       {
         id: 'site-url-env',
         owner: 'jimmy',
-        title: 'Set NEXT_PUBLIC_SITE_URL in Netlify and redeploy',
-        detail: `Value: ${PRODUCTION_URL}`,
+        title: 'Set NEXT_PUBLIC_SITE_URL in Cloudflare and redeploy',
+        detail: `Value: ${PRODUCTION_URL}. Set it as both a build variable and a runtime variable.`,
+      },
+      {
+        id: 'cloudflare-git-deploys',
+        owner: 'jimmy',
+        title: 'Confirm deploys from GitHub work on Cloudflare',
+        detail:
+          'A push to main should build and deploy the Worker on its own. Until a build from GitHub succeeds, the live version is a manual upload.',
+      },
+      {
+        id: 'cloudflare-limits',
+        owner: 'jimmy',
+        title: 'Watch the Cloudflare free-plan limits for the first week',
+        detail:
+          'Check Worker metrics for error 1102 (CPU time) and the image transformation count. See the Hosting on Cloudflare guide for the Workers Paid fallback.',
       },
       {
         id: 'capi-token',
@@ -153,7 +168,14 @@ export const CHECKLIST_GROUPS: ChecklistGroup[] = [
         owner: 'jw',
         title: 'Cancel the Squarespace subscription, one month after launch',
         detail:
-          'The domain is managed in the Squarespace account and expires 2027-07-30. Keep it renewed there, or transfer it out, before you cancel the website plan. Its DNS is hosted at NS1, not Squarespace.',
+          'The domain is managed in the Squarespace account and expires 2027-07-30. Keep it renewed there, or transfer it out, before you cancel the website plan. DNS is hosted at Cloudflare, not Squarespace, so cancelling the plan does not affect the site.',
+      },
+      {
+        id: 'retire-netlify',
+        owner: 'jimmy',
+        title: 'Turn off the old Netlify site after a week on Cloudflare',
+        detail:
+          'It no longer serves kaderboly.art. Keep it until Cloudflare has run cleanly, then delete the site or remove the GitHub link so it stops building.',
       },
     ],
   },
@@ -162,84 +184,145 @@ export const CHECKLIST_GROUPS: ChecklistGroup[] = [
 export const GUIDES: Guide[] = [
   {
     id: 'dns',
-    title: 'Domain and DNS: point kaderboly.art to Netlify',
+    title: 'Domain and DNS: kaderboly.art on Cloudflare',
     summary:
-      'The domain is managed in Squarespace, but its DNS is hosted at NS1. The records that matter are edited at NS1 (or moved to Netlify DNS), not on the Squarespace DNS Settings page. Only two kinds of website record change.',
+      'The domain is registered through Squarespace, but its nameservers point to Cloudflare, so DNS is edited in Cloudflare. The Cloudflare Worker that runs the site is attached to kaderboly.art and www.kaderboly.art as custom domains.',
     warnings: [
-      'The Squarespace DNS Settings page says "You\'re using custom nameservers". The records listed there are inactive, so editing them changes nothing.',
-      'Only the website records change: the four apex `A` records and the `www` CNAME. Keep the `_dmarc`, `resend._domainkey.updates`, and `send.updates` records, which Resend email delivery uses.',
-      'kaderboly.art is managed in the Squarespace account (registrar of record: Tucows) and expires 2027-07-30. Keep it renewed there, or transfer it out, before cancelling the Squarespace plan.',
+      'Do not edit DNS in Squarespace. Its DNS Settings page is inactive while the nameservers point to Cloudflare.',
+      'Do not delete the email records in Cloudflare: `_dmarc`, `resend._domainkey.updates`, and the `send.updates` MX and TXT records. Resend email delivery depends on them. Keep them DNS only (grey cloud).',
+      'The domain registration stays in the Squarespace account (registrar of record: Tucows) and expires 2027-07-30. Keep it renewed, or transfer it out, before cancelling the Squarespace plan.',
     ],
     sections: [
       {
-        heading: 'Before you start: the current setup',
+        heading: 'How it is set up (December 2026)',
         steps: [
-          'Checked December 2026: the nameservers are `dns1` to `dns4` at `nsone.net` (NS1). Confirm with `dig NS kaderboly.art` before you change anything.',
-          'Website records to replace: four apex `A` records pointing to Squarespace, and a `www` CNAME to `ext-sq.squarespace.com`.',
-          'Records to keep: `_dmarc` TXT (`v=DMARC1; p=none;`), `resend._domainkey.updates` TXT (the Resend DKIM key), and the `send.updates` MX and TXT records. The `_domainconnect` CNAME is Squarespace\'s and can stay.',
-          'There are no MX, apex TXT, or CAA records today. Public lookups cannot list everything, so export or screenshot the full NS1 zone before editing it.',
-          'Find out who holds the NS1 login. Without it the records cannot be edited. If nobody at Kader has one, use Option B.',
-          'Optional: lower the TTL on the records you will change to 300 seconds a day ahead, so the switch propagates faster.',
+          'Squarespace, Domains, kaderboly.art, DNS, Domain Nameservers: set to the two Cloudflare nameservers, `arushi.ns.cloudflare.com` and `remy.ns.cloudflare.com`.',
+          'Cloudflare, the `kaderboly.art` zone, DNS, Records: holds every DNS record. This is the only place to edit them.',
+          'Cloudflare, Workers & Pages, the `kader-art-staging` Worker, Settings, Domains & Routes: attaches `kaderboly.art` and `www.kaderboly.art` to the site. Cloudflare manages the website records for those names, so do not add `A` or `CNAME` records for them by hand.',
+          'The Worker is still named `kader-art-staging` because it began as a test. Workers cannot be renamed in place, and visitors never see the name.',
+          '`test.kaderboly.art` also points at the same Worker. Remove it from Domains & Routes when it is no longer needed.',
         ],
       },
       {
-        heading: 'Add the domain in Netlify',
+        heading: 'Records that must stay',
         steps: [
-          'Netlify, open the site, then Domain management, then Add a domain. Enter `kaderboly.art`.',
-          `Set \`www.kaderboly.art\` as the primary domain. The site's canonical URL is ${PRODUCTION_URL}, and Netlify redirects the other domain to the primary.`,
+          '`_dmarc` TXT: `v=DMARC1; p=none;`',
+          '`send.updates` MX: `10 feedback-smtp.us-east-1.amazonses.com`',
+          '`send.updates` TXT: `v=spf1 include:amazonses.com ~all`',
+          '`resend._domainkey.updates` TXT: the Resend DKIM key. Copy the exact value from the domain page in Resend if it ever needs recreating.',
+          'All four must show DNS only. Cloudflare cannot proxy email records.',
         ],
       },
       {
-        heading: 'Option A: keep DNS at NS1',
+        heading: 'Checks',
         steps: [
-          'Sign in to NS1 and open the `kaderboly.art` zone. Do not use the Squarespace DNS Settings page.',
-          'Delete the four apex `A` records that point to Squarespace and the `www` CNAME that points to `ext-sq.squarespace.com`.',
-          'Add a `CNAME` for `www` that points to your Netlify site name, `<site-name>.netlify.app`.',
-          'For the apex (`@`), use an `ALIAS` record to `apex-loadbalancer.netlify.com` if NS1 offers it on your plan. Otherwise add an `A` record to the Netlify load balancer IP, `75.2.60.5`.',
-          'Confirm those values against the Domain management panel in Netlify, which shows the current ones.',
-        ],
-      },
-      {
-        heading: 'Option B: move DNS to Netlify (removes the NS1 dependency)',
-        steps: [
-          'In Netlify Domain management, choose Netlify DNS and note the four nameservers it gives you.',
-          'In Netlify DNS, recreate the records to keep: `_dmarc` TXT `v=DMARC1; p=none;`, `send.updates` MX `10 feedback-smtp.us-east-1.amazonses.com`, `send.updates` TXT `v=spf1 include:amazonses.com ~all`, and `resend._domainkey.updates` TXT (copy the exact value from the domain page in Resend). Add anything else from your NS1 export.',
-          'In the Squarespace account, open the domain\'s DNS settings and replace the custom nameservers with the four Netlify ones. Menu names change, so look for the nameserver setting. This is the step that changes where DNS is hosted.',
-          'After the change has propagated and email still verifies in Resend, the NS1 zone is no longer needed.',
-        ],
-      },
-      {
-        heading: 'HTTPS and checks',
-        steps: [
-          'Domain management, HTTPS, Verify DNS configuration, then Provision certificate. The Let\'s Encrypt certificate renews automatically.',
-          'Check propagation with `dig kaderboly.art` and `dig www.kaderboly.art CNAME`, or an online DNS checker.',
-          'Open both `https://kaderboly.art` and `https://www.kaderboly.art`. Both should load with a padlock and end on the www address.',
+          'Check propagation with `dig NS kaderboly.art`. It should list the two Cloudflare nameservers.',
+          'Open both `https://kaderboly.art` and `https://www.kaderboly.art`. Both load with a padlock. Cloudflare issues and renews the certificates for custom domains automatically.',
+          `The site's canonical URL is ${PRODUCTION_URL}. Search engines and the product feed use that address.`,
           'Test an old Squarespace URL, for example `curl -I https://www.kaderboly.art/shop/p/<slug>`. It should return a `301` to the new `/artwork/...` page.',
+        ],
+      },
+      {
+        heading: 'Changing DNS in future',
+        steps: [
+          'Add, edit, or delete records in Cloudflare, DNS, Records. Changes take effect within minutes.',
+          'To move DNS to another provider, create every record there first, then change the nameservers in Squarespace (Domains, DNS, Domain Nameservers). If the page shows only a "Use Squarespace nameservers" button, click it first, then choose "Use custom nameservers" and enter the new ones.',
+          'Between the two changes the domain briefly answers from Squarespace\'s defaults, so do both in one sitting and only after the new provider has all the records.',
         ],
       },
       {
         heading: 'Google Search Console',
         steps: [
           'There is no `google-site-verification` TXT record on the domain today, so Search Console is not verified through DNS. In Search Console, Settings, Ownership verification, check which method is used.',
-          'If it is an HTML tag, an HTML file, or the Squarespace connection, it will stop working once the site moves. Add a Domain property and verify it with the TXT record Google gives you, added at the DNS host (NS1 or Netlify DNS). Keep that record permanently.',
+          'If it is an HTML tag, an HTML file, or the Squarespace connection, it will stop working once the site moves. Add a Domain property and verify it with the TXT record Google gives you, added in Cloudflare DNS. Keep that record permanently.',
           `Optional: in Search Console, Sitemaps, submit \`${PRODUCTION_URL}/sitemap.xml\`.`,
         ],
       },
       {
         heading: 'After DNS is live',
         steps: [
-          `In Netlify, Site configuration, Environment variables, set \`NEXT_PUBLIC_SITE_URL\` to \`${PRODUCTION_URL}\`, then trigger a deploy.`,
+          `In Cloudflare, set \`NEXT_PUBLIC_SITE_URL\` to \`${PRODUCTION_URL}\` as both a build variable and a runtime variable, then deploy. See the Hosting on Cloudflare guide.`,
           `Update the Square webhook URL to \`${PRODUCTION_URL}/api/webhooks/square\`.`,
         ],
       },
     ],
     links: [
-      { label: 'Netlify: custom domains', href: 'https://docs.netlify.com/domains-https/custom-domains/', external: true },
+      {
+        label: 'Cloudflare: Workers custom domains',
+        href: 'https://developers.cloudflare.com/workers/configuration/routing/custom-domains/',
+        external: true,
+      },
+      {
+        label: 'Squarespace: change a domain\'s nameservers',
+        href: 'https://support.squarespace.com/hc/en-us/sections/30802720512269-DNS-records-nameservers',
+        external: true,
+      },
       {
         label: 'Search Console: verify a domain',
         href: 'https://support.google.com/webmasters/answer/9008080',
         external: true,
       },
+    ],
+  },
+  {
+    id: 'cloudflare',
+    title: 'Hosting on Cloudflare Workers',
+    summary:
+      'The site runs as a Cloudflare Worker built from the GitHub repository with the OpenNext adapter. Cloudflare also serves DNS, certificates, and image optimization. There is no separate hosting bill while the free-plan limits hold.',
+    warnings: [
+      'Variables are set in two places: Build and Runtime. `NEXT_PUBLIC_*` values are baked into the site when it is built, so changing one needs a new build, not only a saved variable.',
+      'Free-plan limits apply. If visitors see Cloudflare error 1102 (CPU time exceeded) or images stop resizing, the Workers Paid plan is the fix. Check Cloudflare\'s pricing page for the current limits.',
+    ],
+    sections: [
+      {
+        heading: 'How a change reaches the site',
+        steps: [
+          'Code lives in GitHub, repository `kaderbolyartmarketing-cloud/kader-art`.',
+          'Cloudflare, Workers & Pages, the `kader-art-staging` Worker, Settings, Build, is connected to that repository and its `main` branch. A push to `main` starts a build.',
+          'Build command: `npx opennextjs-cloudflare build`. Deploy command: `npx opennextjs-cloudflare deploy`. The Node version comes from `.nvmrc` in the repository.',
+          'Watch progress under the Worker\'s Deployments or Builds tab. A failed build leaves the previous version live.',
+          'To go back to an earlier version, open Deployments and roll back to it.',
+        ],
+      },
+      {
+        heading: 'Environment variables',
+        steps: [
+          'Names are on the Reference tab. Values are never shown there, so keep them in the owner\'s password manager.',
+          'Worker, Settings, Build, Variables and secrets: set every variable here, because the build reads them. This includes all `NEXT_PUBLIC_*` values.',
+          'Worker, Settings, Variables and secrets: set the same names here for the running site. Use the Secret type for keys and tokens, such as `SUPABASE_SECRET_KEY`, `SQUARE_ACCESS_TOKEN`, `SQUARE_WEBHOOK_SECRET`, `MAILCHIMP_API_KEY`, and `RESEND_API_KEY`.',
+          'After changing a variable, start a new build so the site picks it up. Pushing any commit to `main` does this.',
+          'Do not deploy from a laptop with `wrangler deploy` without checking this first. It can replace dashboard variables with the ones in `wrangler.jsonc`. The file sets `keep_vars` to protect them, but a fresh build from GitHub is safer.',
+        ],
+      },
+      {
+        heading: 'Logs and monitoring',
+        steps: [
+          'Worker, Observability or Logs: shows requests and errors from the running site. Use it for server messages such as `facebook_capi_http_400`.',
+          'Worker, Metrics: shows requests and errors over time. Look for error spikes, in particular error 1102.',
+          'Cloudflare, Analytics: shows visits to the domain.',
+        ],
+      },
+      {
+        heading: 'Free-plan limits to watch',
+        steps: [
+          'Workers Free: 100,000 requests a day and 10 ms of CPU time per request. Nearly every page is rendered on request, so a busy day or a heavy page can hit this.',
+          'Image optimization: 5,000 unique image transformations a month on the free Images plan. Each image in each size counts once a month. Past the limit, new sizes fail.',
+          'If either limit is hit, switch the account to Workers Paid (billing under the account, not the Worker).',
+        ],
+      },
+      {
+        heading: 'Running it locally',
+        steps: [
+          'Use Node 22.15 or newer (24 recommended). `npm install`, then `npm run dev` for day-to-day work.',
+          '`npm run preview` builds the Cloudflare version and runs it locally. It is the closest check before pushing.',
+          '`npm run deploy` builds and uploads from your machine after `npx wrangler login`. Treat it as a last resort.',
+        ],
+      },
+    ],
+    links: [
+      { label: 'Cloudflare dashboard', href: 'https://dash.cloudflare.com/', external: true },
+      { label: 'OpenNext for Cloudflare', href: 'https://opennext.js.org/cloudflare', external: true },
+      { label: 'Workers limits', href: 'https://developers.cloudflare.com/workers/platform/limits/', external: true },
     ],
   },
   {
@@ -278,7 +361,7 @@ export const GUIDES: Guide[] = [
       {
         heading: 'Verify the domain',
         steps: [
-          'Meta Business Settings, Brand Safety, Domains, add `kaderboly.art`, and verify it with the DNS TXT record Meta provides, added at the DNS host (NS1 or Netlify DNS). None exists today. Keep that record permanently.',
+          'Meta Business Settings, Brand Safety, Domains, add `kaderboly.art`, and verify it with the DNS TXT record Meta provides, added in Cloudflare DNS. None exists today. Keep that record permanently.',
           'This is needed for reliable conversion measurement on iOS.',
         ],
       },
@@ -340,7 +423,7 @@ export const GUIDES: Guide[] = [
         steps: [
           'Check for an empty, expired, or revoked token. Generate a new one and save it in Settings.',
           'Check that the Pixel ID in Settings matches the dataset the token belongs to.',
-          'Check the Netlify function logs for messages containing `facebook_capi` (for example `facebook_capi_http_400` or `facebook_capi_not_configured`).',
+          'Check the Cloudflare Worker logs (Worker, Observability) for messages containing `facebook_capi`, for example `facebook_capi_http_400` or `facebook_capi_not_configured`.',
         ],
       },
     ],
@@ -413,7 +496,7 @@ export const GUIDES: Guide[] = [
         heading: 'For each credential',
         steps: [
           'Create the new key or token in the service, signed in as the Kader account.',
-          'Netlify, Site configuration, Environment variables, replace the value (names are on the Reference tab), then trigger a deploy.',
+          'Cloudflare, the Worker, Settings: replace the value in both Build, Variables and secrets, and Variables and secrets (names are on the Reference tab). Then start a new build.',
           'Test the feature that depends on it, then delete the old key in the service.',
         ],
       },
@@ -424,14 +507,14 @@ export const GUIDES: Guide[] = [
           'Mailchimp API key (`MAILCHIMP_API_KEY`). Keys belong to a user, so create it from the new owner.',
           'Resend API key (`RESEND_API_KEY`).',
           'Prodigi API key (`PRODIGI_API_KEY`).',
-          'Supabase secret key (`SUPABASE_SECRET_KEY`). In Supabase, Settings, API Keys, create a new secret key, swap it into Netlify, then delete the old one. Unlike the retired service role key, this does not sign anyone out.',
-          'Meta CAPI token, saved in Settings rather than Netlify.',
+          'Supabase secret key (`SUPABASE_SECRET_KEY`). In Supabase, Settings, API Keys, create a new secret key, swap it into Cloudflare, then delete the old one. Unlike the retired service role key, this does not sign anyone out.',
+          'Meta CAPI token, saved in Settings rather than Cloudflare.',
         ],
       },
       {
         heading: 'Remove old access',
         steps: [
-          'After the training period, remove the agency and developer logins from GitHub, Netlify, Supabase, Mailchimp, GA4, and Meta.',
+          'After the training period, remove the agency and developer logins from GitHub, Cloudflare, Supabase, Mailchimp, GA4, and Meta.',
           'Open Settings, Admin Users, and remove anyone who should no longer have access.',
         ],
       },
@@ -450,7 +533,7 @@ export const ACCOUNT_TRANSFERS: AccountTransfer[] = [
       'Billing and the sender domain stay with the account.',
     ],
     afterTransfer: [
-      'API keys belong to a person. Create a new key as the new owner and update `MAILCHIMP_API_KEY` in Netlify.',
+      'API keys belong to a person. Create a new key as the new owner and update `MAILCHIMP_API_KEY` in Cloudflare.',
       'Confirm `MAILCHIMP_SERVER_PREFIX`, `MAILCHIMP_AUDIENCE_ID`, and `MAILCHIMP_STORE_ID` still match.',
     ],
   },
@@ -476,18 +559,19 @@ export const ACCOUNT_TRANSFERS: AccountTransfer[] = [
     afterTransfer: ['The Measurement ID does not change, so nothing else needs updating.'],
   },
   {
-    id: 'netlify',
-    service: 'Netlify',
-    usedFor: 'Hosting, deploys, environment variables, DNS and certificates',
+    id: 'cloudflare',
+    service: 'Cloudflare',
+    usedFor: 'Hosting (the Worker), deploys, environment variables, DNS, certificates, and image optimization',
     steps: [
-      'Team settings, Members, invite the Kader Gmail as an Owner.',
-      'Move billing to the new owner under Team settings, Billing.',
-      'If the site sits in a personal team, transfer it to a Kader-owned team under Site configuration, General, Transfer site.',
-      'Once the new owner is confirmed, remove the old members.',
+      'The account was created with `kaderbolyartmarketing@gmail.com`. Confirm that mailbox belongs to the Kader team, and that 2-step verification is on.',
+      'If the Kader Gmail is a different address, go to Manage Account, Members, and invite it as Super Administrator. Accept the invitation, then remove the old members.',
+      'Add the billing details under Billing if the account ever moves to Workers Paid. Nothing is billed on the free plan.',
+      'Store the recovery codes with the business owner.',
     ],
     afterTransfer: [
-      'Re-check Site configuration, Build & deploy, Continuous deployment, since the GitHub link must still work after the repository moves.',
-      'Environment variables stay with the site.',
+      'Check the Worker, Settings, Build, Git repository connection still works. It uses the Cloudflare GitHub app, which must be authorized on the GitHub account that owns the repository.',
+      'Environment variables, domains, and the DNS zone stay with the account. The nameservers in Squarespace do not change.',
+      'Revoke any API tokens and Wrangler logins the developer created. Look under My Profile, API Tokens, and the authorized applications list.',
     ],
   },
   {
@@ -500,21 +584,21 @@ export const ACCOUNT_TRANSFERS: AccountTransfer[] = [
       'Organization settings, Team, invite the Kader Gmail as Owner, then demote or remove the old members.',
     ],
     afterTransfer: [
-      'Project URL and anon key do not change, so the Netlify variables keep working.',
+      'Project URL and keys do not change, so the Cloudflare variables keep working.',
       'Check that the paid plan and billing sit on the Kader organization.',
     ],
   },
   {
     id: 'github',
     service: 'GitHub',
-    usedFor: 'Source code (`jcjurado3/kader-art`)',
+    usedFor: 'Source code (`kaderbolyartmarketing-cloud/kader-art`)',
     steps: [
       'Create a GitHub account for the Kader Gmail, and ideally a Kader organization.',
       'Repository, Settings, Danger Zone, Transfer ownership, and enter the new account or organization.',
       'Accept the transfer as the new owner. GitHub redirects the old URL to the new one.',
     ],
     afterTransfer: [
-      'In Netlify, relink the repository (Continuous deployment, Link repository) and authorize the Netlify GitHub app on the new owner.',
+      'In Cloudflare, reconnect the repository (the Worker, Settings, Build, Git repository) and authorize the Cloudflare GitHub app on the new owner.',
       'Update the `origin` remote on any local clone: `git remote set-url origin <new-url>`.',
     ],
   },
@@ -528,7 +612,7 @@ export const ACCOUNT_TRANSFERS: AccountTransfer[] = [
       'Create an API key in the new account.',
     ],
     afterTransfer: [
-      'Replace `RESEND_API_KEY` in Netlify and deploy.',
+      'Replace `RESEND_API_KEY` in Cloudflare (build and runtime) and deploy.',
       'Send a test order email, then delete the old key and the old account\'s domain.',
       '`RESEND_FROM_EMAIL` and `RESEND_FROM_NAME` stay as they are.',
     ],
@@ -536,14 +620,14 @@ export const ACCOUNT_TRANSFERS: AccountTransfer[] = [
   {
     id: 'others',
     service: 'Other accounts to confirm',
-    usedFor: 'Meta, Merchant Center, Square, Prodigi, domain registrar, NS1 (DNS)',
+    usedFor: 'Meta, Merchant Center, Square, Prodigi, domain registrar',
     steps: [
       'Meta: add the Kader Gmail as an Admin of the Business portfolio, and confirm it owns the Pixel, the domain, and the ad accounts.',
       'Google Merchant Center: add the Kader Gmail as an Admin under People and access.',
       'Square: confirm the account is registered to Kader. Square developer credentials are generated by whoever owns the application.',
       'Prodigi: confirm the account email and billing method are Kader\'s.',
       'Domain registrar: the domain is managed in a Squarespace account. Confirm the registrant and that login are Kader\'s. Without this, the domain itself can be lost.',
-      'NS1 (DNS host): find out whose account hosts the `kaderboly.art` zone. Either move it to a Kader-owned NS1 login, or move DNS to Netlify (Option B in the Domain and DNS guide) and retire the NS1 zone.',
+      'The old NS1 account that used to host the DNS is no longer needed. Once email and the site have run cleanly on Cloudflare, ask whoever owns it to delete the `kaderboly.art` zone.',
     ],
   },
 ]
@@ -577,7 +661,7 @@ export const ENV_VARS: EnvVarReference[] = [
   { name: 'NEXT_PUBLIC_INTERNATIONAL_SHIPPING_CENTS', service: 'Checkout', required: false, note: 'Defaults to 4500.' },
 ]
 
-/** Settings managed in the admin (stored in the database, not in Netlify). */
+/** Settings managed in the admin (stored in the database, not in Cloudflare variables). */
 export const ADMIN_MANAGED_SETTINGS: { label: string; where: string }[] = [
   { label: 'Facebook Pixel ID', where: 'Settings, Tracking & Analytics' },
   { label: 'Facebook CAPI access token', where: 'Settings, Tracking & Analytics' },
