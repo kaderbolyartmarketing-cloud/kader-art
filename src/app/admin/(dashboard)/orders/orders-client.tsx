@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import {
+  AlertTriangle,
   ArrowDownToLine,
   ArrowUpDown,
   CalendarDays,
@@ -250,6 +251,9 @@ export default function OrdersClient({ initialOrders }: { initialOrders: AdminOr
           <p className="admin-dash-subtitle">Manage purchases, track fulfillment, and keep customers up to date.</p>
         </div>
         <div className="admin-dash-actions">
+          <Link href="/admin/orders/payment-issues" className="admin-dash-button admin-dash-button--secondary">
+            <AlertTriangle aria-hidden /> Payment issues
+          </Link>
           <button type="button" className="admin-dash-button admin-dash-button--secondary" onClick={exportCsv}>
             <ArrowDownToLine aria-hidden /> Export CSV
           </button>

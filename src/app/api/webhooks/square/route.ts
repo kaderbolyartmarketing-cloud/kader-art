@@ -11,6 +11,11 @@ import {
   parseCommerceLines,
 } from '../../../../lib/tracking/facebook-content';
 import { parseMetaAttribution } from '../../../../lib/tracking/meta-attribution';
+import { recordPaymentAttempt } from '../../../../lib/checkout/payment-attempts';
+import {
+  primarySquareError,
+  squareErrorsFromPayment,
+} from '../../../../lib/square/payment-errors';
 
 /**
  * Square Webhook Handler
@@ -23,7 +28,7 @@ import { parseMetaAttribution } from '../../../../lib/tracking/meta-attribution'
  * 
  * Webhook Events:
  * - payment.created: Payment was created
- * - payment.updated: Payment status changed
+ * - payment.updated: Payment status changed (COMPLETED -> fulfil; FAILED/CANCELED -> record reason)
  * - order.created: Order was created
  * - order.updated: Order status changed
  */
@@ -149,6 +154,74 @@ async function relayFacebookCapiPurchase(params: {
   }
 }
 
+/**
+ * A payment ended as FAILED or CANCELED (declined card, abandoned 3-D Secure, voided by us in
+ * the Square dashboard, ...). Keep the Square reason and make sure the order is not left looking
+ * like it is still waiting on payment.
+ */
+async function handleUnsuccessfulPayment(payment: {
+  id?: string;
+  order_id?: string;
+  status: 'FAILED' | 'CANCELED';
+  amount_money?: { amount?: number; currency?: string };
+  buyer_email_address?: string;
+  card_details?: unknown;
+}) {
+  const supabase = createServiceClient();
+  const errors = squareErrorsFromPayment(payment);
+  const primary =
+    errors.length > 0
+      ? primarySquareError(errors)
+      : {
+          code: `PAYMENT_${payment.status}`,
+          category: 'PAYMENT_METHOD_ERROR',
+          detail: '',
+        };
+
+  console.error('[Square webhook] Payment did not succeed:', {
+    paymentId: payment.id,
+    orderId: payment.order_id,
+    status: payment.status,
+    code: primary.code,
+    category: primary.category,
+    detail: primary.detail,
+  });
+
+  if (payment.order_id) {
+    // Never downgrade an order that has since been paid (e.g. the shopper retried successfully
+    // against the same order, or events arrive out of order).
+    const { error: orderError } = await supabase
+      .from('orders')
+      .update({ status: 'payment_failed' })
+      .eq('square_order_id', payment.order_id)
+      .in('status', ['initiated', 'payment_pending']);
+    if (orderError) {
+      console.error('[Square webhook] Failed to mark order as payment_failed:', orderError);
+    }
+
+    // The checkout API already stored the reason when it saw the decline directly; don't double up.
+    const { data: existing } = await supabase
+      .from('payment_attempts')
+      .select('id')
+      .eq('square_order_id', payment.order_id)
+      .eq('source', 'checkout')
+      .limit(1);
+    if (existing && existing.length > 0) return;
+  }
+
+  await recordPaymentAttempt(supabase, {
+    outcome: payment.status === 'CANCELED' ? 'canceled' : 'failed',
+    source: 'webhook',
+    squareOrderId: payment.order_id ?? null,
+    squarePaymentId: payment.id ?? null,
+    error: primary,
+    allErrors: errors,
+    amount: payment.amount_money?.amount ? payment.amount_money.amount / 100 : null,
+    currency: payment.amount_money?.currency ?? 'USD',
+    customerEmail: payment.buyer_email_address ?? null,
+  });
+}
+
 export async function POST(request: NextRequest) {
   try {
     const signature = request.headers.get('x-square-signature');
@@ -193,7 +266,9 @@ export async function POST(request: NextRequest) {
     if (event.type === 'payment.updated' || event.type === 'payment.created') {
       const payment = event.data?.object?.payment;
       
-      if (payment && payment.status === 'COMPLETED') {
+      if (payment && (payment.status === 'FAILED' || payment.status === 'CANCELED')) {
+        await handleUnsuccessfulPayment(payment);
+      } else if (payment && payment.status === 'COMPLETED') {
         // Payment completed - update analytics and send emails
         const supabase = await createClient();
         

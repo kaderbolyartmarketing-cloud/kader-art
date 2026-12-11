@@ -13,13 +13,38 @@ import {
   normalizeCountryCode,
   subtotalCentsFromCartItems,
 } from '../../../../lib/checkout/shipping';
+import { recordPaymentAttempt } from '../../../../lib/checkout/payment-attempts';
+import {
+  isIntegrationError,
+  outcomeForSquareError,
+  parseSquareErrorResponse,
+  primarySquareError,
+  shopperMessageForSquareError,
+  squareErrorsFromPayment,
+  GENERIC_PAYMENT_MESSAGE,
+  TEMPORARY_PROBLEM_MESSAGE,
+} from '../../../../lib/square/payment-errors';
+
+const INTERNAL_ERROR_MESSAGE =
+  'We could not process your payment. Please try again, or contact us if the problem continues.';
+const PAID_BUT_INCOMPLETE_MESSAGE =
+  'Your payment was received, but we hit a problem finishing your order. Please do not pay again — contact us and we will sort it out.';
 
 /**
  * Embedded Checkout API
  * Processes payments using Square's Payments API with tokenized card data
+ *
+ * Failure handling: every failed attempt is logged with its Square error code and order id,
+ * stored in `payment_attempts` (with the reason), and answered with a shopper-safe message.
  */
 
 export async function POST(request: NextRequest) {
+  // Tracked outside the try block so the catch handler can record what was in flight.
+  let squareOrderId: string | null = null;
+  let squarePaymentId: string | null = null;
+  let attemptEmail: string | null = null;
+  let attemptAmount: number | null = null;
+
   try {
     const supabase = createServiceClient();
     const {
@@ -30,6 +55,8 @@ export async function POST(request: NextRequest) {
       customerName,
       deliveryDetails,
     } = await request.json();
+    attemptEmail =
+      typeof customerEmail === 'string' && customerEmail.trim() ? customerEmail.trim() : null;
 
     if (!sourceId) {
       return NextResponse.json(
@@ -71,6 +98,7 @@ export async function POST(request: NextRequest) {
     );
     const shippingCents = getShippingCentsForCountry(countryCode);
     const expectedTotalCents = subtotalCents + shippingCents;
+    attemptAmount = expectedTotalCents / 100;
 
     const enrichedDelivery: DeliverySnapshot =
       Object.keys(baseDelivery).length > 0
@@ -136,8 +164,23 @@ export async function POST(request: NextRequest) {
     });
 
     if (!orderResponse.ok) {
-      const errorText = await orderResponse.text();
-      throw new Error(`Failed to create order: ${errorText}`);
+      const errors = parseSquareErrorResponse(await orderResponse.text(), orderResponse.status);
+      const primary = primarySquareError(errors);
+      console.error('[Checkout] Square order creation failed:', {
+        status: orderResponse.status,
+        errors,
+        integrationError: isIntegrationError(primary),
+      });
+      await recordPaymentAttempt(supabase, {
+        outcome: 'error',
+        source: 'checkout',
+        httpStatus: orderResponse.status,
+        error: primary,
+        allErrors: errors,
+        amount: attemptAmount,
+        customerEmail: attemptEmail,
+      });
+      return NextResponse.json({ error: TEMPORARY_PROBLEM_MESSAGE }, { status: 502 });
     }
 
     const orderData = await orderResponse.json();
@@ -146,6 +189,7 @@ export async function POST(request: NextRequest) {
     if (!orderId) {
       throw new Error('Order ID not returned from Square');
     }
+    squareOrderId = orderId;
 
     const normalizedPhone =
       typeof enrichedDelivery.phone === 'string' && enrichedDelivery.phone.trim()
@@ -209,64 +253,84 @@ export async function POST(request: NextRequest) {
     });
 
     if (!paymentResponse.ok) {
-      const errorText = await paymentResponse.text();
-      let errorMessage = `Payment failed: ${paymentResponse.status}`;
-      let squareCode = '';
-      let squareCategory = '';
+      const errors = parseSquareErrorResponse(await paymentResponse.text(), paymentResponse.status);
+      const primary = primarySquareError(errors);
 
-      try {
-        const errorJson = JSON.parse(errorText) as {
-          errors?: Array<{ detail?: string; code?: string; category?: string }>
-        };
-        const firstError = errorJson.errors?.[0];
-        errorMessage = firstError?.detail || errorMessage;
-        squareCode = firstError?.code || '';
-        squareCategory = firstError?.category || '';
-      } catch {
-        errorMessage = errorText || errorMessage;
-      }
-
-      console.error('Square payment API failure:', {
+      console.error('[Checkout] Square payment failed:', {
+        orderId,
         status: paymentResponse.status,
-        squareCode,
-        squareCategory,
-        errorMessage,
+        code: primary.code,
+        category: primary.category,
+        detail: primary.detail,
+        integrationError: isIntegrationError(primary),
       });
 
-      if (squareCode === 'PAN_FAILURE') {
-        return NextResponse.json(
-          {
-            error:
-              'Your card was declined by the issuer (PAN_FAILURE). Please try another card or contact your bank.',
-          },
-          { status: 402 }
-        );
-      }
+      await supabase
+        .from('orders')
+        .update({ status: 'payment_failed' })
+        .eq('square_order_id', orderId);
+
+      await recordPaymentAttempt(supabase, {
+        outcome: outcomeForSquareError(primary),
+        source: 'checkout',
+        squareOrderId: orderId,
+        httpStatus: paymentResponse.status,
+        error: primary,
+        allErrors: errors,
+        amount: attemptAmount,
+        customerEmail: attemptEmail,
+      });
 
       return NextResponse.json(
-        {
-          error:
-            'Payment could not be authorized. Please verify your card details and try again.',
-          details: process.env.NODE_ENV === 'development' ? errorMessage : undefined,
-        },
+        { error: shopperMessageForSquareError(primary), code: primary.code },
         { status: 402 }
       );
     }
 
     const paymentData = await paymentResponse.json();
     const payment = paymentData.payment;
-
     if (payment.status !== 'COMPLETED') {
+      const errors = squareErrorsFromPayment(payment);
+      const primary =
+        errors.length > 0
+          ? primarySquareError(errors)
+          : { code: `PAYMENT_${payment.status}`, category: 'PAYMENT_METHOD_ERROR', detail: '' };
+
+      console.error('[Checkout] Square payment not completed:', {
+        orderId,
+        paymentId: payment.id,
+        paymentStatus: payment.status,
+        code: primary.code,
+        detail: primary.detail,
+      });
+
       await supabase
         .from('orders')
         .update({ status: 'payment_failed' })
         .eq('square_order_id', orderId);
 
+      await recordPaymentAttempt(supabase, {
+        outcome: payment.status === 'CANCELED' ? 'canceled' : 'failed',
+        source: 'checkout',
+        squareOrderId: orderId,
+        squarePaymentId: payment.id,
+        error: primary,
+        allErrors: errors,
+        amount: attemptAmount,
+        customerEmail: attemptEmail,
+      });
+
       return NextResponse.json(
-        { error: `Payment not completed. Status: ${payment.status}` },
-        { status: 400 }
+        {
+          error: errors.length > 0 ? shopperMessageForSquareError(primary) : GENERIC_PAYMENT_MESSAGE,
+          code: primary.code,
+        },
+        { status: 402 }
       );
     }
+
+    // From here on the card has been charged; any failure below must not tell the shopper to pay again.
+    squarePaymentId = payment.id;
 
     const { error: updatePaidError } = await supabase
       .from('orders')
@@ -383,19 +447,42 @@ export async function POST(request: NextRequest) {
     });
 
   } catch (error) {
-    console.error('Embedded checkout error:', error);
-    
-    const errorMessage = error instanceof Error 
-      ? error.message 
-      : 'Failed to process payment';
-    
+    console.error('Embedded checkout error:', {
+      orderId: squareOrderId,
+      paymentId: squarePaymentId,
+      error,
+    });
+
+    // Record what was in flight. If a payment id exists, the card WAS charged and only our own
+    // follow-up work failed, so the shopper must not be told to pay again.
+    // Skipped for failures before checkout started (malformed request bodies, bots), which are noise.
+    try {
+      if (attemptAmount !== null) {
+        await recordPaymentAttempt(createServiceClient(), {
+          outcome: 'error',
+          source: 'checkout',
+          squareOrderId,
+          squarePaymentId,
+          error: {
+            code: squarePaymentId ? 'POST_PAYMENT_ERROR' : 'INTERNAL_ERROR',
+            category: 'INTERNAL',
+            detail: error instanceof Error ? error.message.slice(0, 500) : 'Unknown error',
+          },
+          amount: attemptAmount,
+          customerEmail: attemptEmail,
+        });
+      }
+    } catch (recordError) {
+      console.error('Could not record checkout error:', recordError);
+    }
+
+    // Never return raw error text to the shopper; it can contain provider or database details.
     return NextResponse.json(
-      { 
-        error: errorMessage,
-        details: process.env.NODE_ENV === 'development' ? String(error) : undefined
+      {
+        error: squarePaymentId ? PAID_BUT_INCOMPLETE_MESSAGE : INTERNAL_ERROR_MESSAGE,
+        details: process.env.NODE_ENV === 'development' ? String(error) : undefined,
       },
       { status: 500 }
     );
   }
 }
-

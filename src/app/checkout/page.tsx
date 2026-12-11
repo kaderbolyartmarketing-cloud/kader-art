@@ -476,6 +476,14 @@ export default function CheckoutPage() {
 
       const data = await response.json();
       if (!response.ok) {
+        if (typeof window !== 'undefined' && window.KaderBolyAnalytics) {
+          // Reason code only (e.g. CVV_FAILURE) — never card data. Powers the checkout funnel.
+          window.KaderBolyAnalytics.track('payment_failed', {
+            checkout_type: 'embedded',
+            cart_value: orderTotal,
+            error_code: typeof data.code === 'string' ? data.code : `HTTP_${response.status}`,
+          });
+        }
         throw new Error(data.error || 'Payment failed');
       }
 
