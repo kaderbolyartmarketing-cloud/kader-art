@@ -12,6 +12,7 @@ import {
 } from '../../../../lib/tracking/facebook-content';
 import { parseMetaAttribution } from '../../../../lib/tracking/meta-attribution';
 import { recordPaymentAttempt } from '../../../../lib/checkout/payment-attempts';
+import { isCompletedSquareOrder } from '../../../../lib/square/order-events';
 import {
   primarySquareError,
   squareErrorsFromPayment,
@@ -574,8 +575,9 @@ export async function POST(request: NextRequest) {
     } else if (event.type === 'order.updated' || event.type === 'order.created') {
       const order = event.data?.object?.order;
       
-      if (order && order.state === 'OPEN') {
-        // Order completed - similar handling
+      // Orders are created as OPEN before the card is charged, so only a COMPLETED order means
+      // the sale is done. Acting on OPEN would mark checkouts as completed before payment.
+      if (isCompletedSquareOrder(order)) {
         const supabase = await createClient();
         const orderId = order.id;
 
