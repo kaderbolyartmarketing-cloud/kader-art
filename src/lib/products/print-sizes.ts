@@ -172,6 +172,27 @@ export function parsePrintSizeLabel(
   return null
 }
 
+/**
+ * Parse a generated size id (`size-4x6-ft`, `size-24-5x70-5-in`) back into dimensions. Ids carry
+ * their own unit, so this never guesses. `parsePrintSizeLabel` must NOT be used on ids: it finds
+ * "4x6" inside "size-4x6-ft" and calls it inches.
+ */
+export function parsePrintSizeId(
+  key: string
+): { width: number; height: number; unit: PrintSizeUnit } | null {
+  const match = key.trim().match(/^size-(\d+(?:-\d+)?)x(\d+(?:-\d+)?)-(in|ft)$/)
+  if (!match) return null
+  const width = Number(match[1].replace('-', '.'))
+  const height = Number(match[2].replace('-', '.'))
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return null
+  return { width, height, unit: match[3] as PrintSizeUnit }
+}
+
+/** Dimensions from a catalog key: a generated id first (unit is explicit), then a label. */
+function parseSizeKey(key: string): { width: number; height: number; unit: PrintSizeUnit } | null {
+  return parsePrintSizeId(key) ?? parsePrintSizeLabel(key)
+}
+
 export function printSizeToInches(size: {
   width: number
   height: number
@@ -231,7 +252,7 @@ export function findSizeInCatalog(
     if (formatPrintSizeLabel(size).toLowerCase() === lower) return size
   }
 
-  const parsed = parsePrintSizeLabel(t)
+  const parsed = parseSizeKey(t)
   if (parsed) {
     const key = sizeDimensionKey(parsed)
     return catalog.find((s) => sizeDimensionKey(s) === key)
@@ -247,7 +268,7 @@ export function resolveSizeId(key: string, catalog: PrintSizeDefinition[]): stri
 export function resolveSizeDisplay(key: string, catalog: PrintSizeDefinition[]): string {
   const size = findSizeInCatalog(key, catalog)
   if (size) return formatPrintSizeLabel(size)
-  const parsed = parsePrintSizeLabel(key)
+  const parsed = parseSizeKey(key)
   if (parsed) return formatPrintSizeLabel(parsed)
   return key.trim()
 }
@@ -258,7 +279,7 @@ export function resolveSizeInches(
 ): { widthInches: number; heightInches: number } | null {
   const size = findSizeInCatalog(key, catalog)
   if (size) return printSizeToInches(size)
-  const parsed = parsePrintSizeLabel(key)
+  const parsed = parseSizeKey(key)
   if (parsed) return printSizeToInches(parsed)
   return null
 }
@@ -747,7 +768,7 @@ export function mergeDiscoveredSizesIntoCatalog(
     if (!key) continue
     if (findSizeInCatalog(key, out)) continue
 
-    const parsed = parsePrintSizeLabel(key)
+    const parsed = parseSizeKey(key)
     if (!parsed) continue
 
     const dimKey = sizeDimensionKey(parsed)

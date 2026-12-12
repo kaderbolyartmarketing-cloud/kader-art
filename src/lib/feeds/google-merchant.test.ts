@@ -51,6 +51,54 @@ function original(overrides: Partial<FeedProductInput> = {}): FeedProductInput {
   }
 }
 
+describe('feed size units', () => {
+  function sizedProduct(sizeKey: string, priceCents: number): FeedProductInput {
+    const printOptions = emptyPrintOptionsShape()
+    printOptions.canvas.fullFrame = [sizeKey]
+    const printPrices = emptyPrintPricePayload()
+    printPrices.canvas.fullFrame = { [sizeKey]: priceCents }
+    return printProduct({ source: { isPrint: true, printOptions, printPrices } })
+  }
+
+  it('keeps feet as feet, even when the size catalog is unavailable', () => {
+    const { items } = buildFeedItems([sizedProduct('size-4x6-ft', 264000)], { siteUrl: SITE })
+    expect(items[0].id).toBe('SQ1-canvas-fullframe-size-4x6-ft')
+    expect(items[0].size).toBe("4' x 6'")
+    expect(items[0].title).toBe("Dreamer - Canvas, Full Frame, 4' x 6'")
+  })
+
+  it('keeps inches and decimal sizes correct without a catalog', () => {
+    expect(buildFeedItems([sizedProduct('size-36x48-in', 100000)], { siteUrl: SITE }).items[0].size).toBe(
+      '36" x 48"'
+    )
+    expect(
+      buildFeedItems([sizedProduct('size-24-5x70-5-in', 100000)], { siteUrl: SITE }).items[0].size
+    ).toBe('24.5" x 70.5"')
+  })
+
+  it('uses the catalog entry when present', () => {
+    const catalog = [
+      {
+        id: 'size-4x6-ft',
+        width: 4,
+        height: 6,
+        unit: 'ft' as const,
+        sortOrder: 0,
+        applyTo: { canvas: { fullFrame: true, scrollFrame: true, unframe: true }, paper: { fullFrame: true, unframe: true } },
+      },
+    ]
+    const { items } = buildFeedItems([sizedProduct('size-4x6-ft', 264000)], { siteUrl: SITE, catalog })
+    expect(items[0].size).toBe("4' x 6'")
+  })
+
+  it('writes the foot mark into the XML (apostrophes are entity-escaped, which parsers decode)', () => {
+    const { items } = buildFeedItems([sizedProduct('size-4x6-ft', 264000)], { siteUrl: SITE })
+    const xml = renderFeedXml(items, { title: 't', link: SITE, description: 'd' })
+    expect(xml).toContain('<g:size>4&apos; x 6&apos;</g:size>')
+    expect(xml).not.toContain('<g:size>4&quot; x 6&quot;</g:size>')
+  })
+})
+
 describe('buildFeedItems', () => {
   it('creates one grouped item per priced print combination with variant links', () => {
     const { items } = buildFeedItems([printProduct()], { siteUrl: SITE })

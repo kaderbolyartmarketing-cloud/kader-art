@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { fetchCategoryLookupRows } from '@/lib/supabase/category-lookup'
-import { fetchPrintSizeCatalog } from '@/lib/supabase/print-size-catalog'
+import { fetchPublicPrintSizeCatalog } from '@/lib/supabase/print-size-catalog'
 import { getVariantInventory } from '@/lib/supabase/inventory-embed'
 import {
   buildCategoryById,
@@ -55,7 +55,7 @@ export async function loadFeedProducts(
 ): Promise<{ products: FeedProductInput[]; catalog: PrintSizeDefinition[] }> {
   const [lookupRows, catalog] = await Promise.all([
     fetchCategoryLookupRows(supabase),
-    fetchPrintSizeCatalog(supabase),
+    fetchPublicPrintSizeCatalog(),
   ])
   const byId = buildCategoryById(lookupRows)
   const products: FeedProductInput[] = []

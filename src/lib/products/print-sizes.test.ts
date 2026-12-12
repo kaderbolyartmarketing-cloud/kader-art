@@ -6,6 +6,7 @@ import {
   mergeDiscoveredSizesIntoCatalog,
   migratePrintOptionsToSizeIds,
   parsePrintSizeCatalog,
+  parsePrintSizeId,
   parsePrintSizeLabel,
   printSizeToInches,
   resolveMapKey,
@@ -95,6 +96,45 @@ describe('resolveSizeId', () => {
 describe('resolveSizeDisplay', () => {
   it('formats catalog entry', () => {
     expect(resolveSizeDisplay('size-3x7ft', sampleCatalog)).toBe("3' x 7'")
+  })
+})
+
+describe('parsePrintSizeId', () => {
+  it('reads the unit from the id instead of guessing', () => {
+    expect(parsePrintSizeId('size-4x6-ft')).toEqual({ width: 4, height: 6, unit: 'ft' })
+    expect(parsePrintSizeId('size-36x48-in')).toEqual({ width: 36, height: 48, unit: 'in' })
+  })
+
+  it('reads decimal dimensions', () => {
+    expect(parsePrintSizeId('size-24-5x70-5-in')).toEqual({ width: 24.5, height: 70.5, unit: 'in' })
+  })
+
+  it('returns null for opaque ids and labels', () => {
+    expect(parsePrintSizeId('size-6f5e9c6d')).toBeNull()
+    expect(parsePrintSizeId('4\' x 6\'')).toBeNull()
+  })
+})
+
+describe('resolveSizeDisplay without a catalog entry', () => {
+  // The catalog can be unavailable (e.g. an anonymous client cannot read site_settings), so
+  // generated ids must still resolve with their own unit instead of defaulting to inches.
+  it('keeps feet as feet', () => {
+    expect(resolveSizeDisplay('size-4x6-ft', [])).toBe("4' x 6'")
+    expect(resolveSizeDisplay('size-3x7-ft', [])).toBe("3' x 7'")
+  })
+
+  it('keeps inches and decimals intact', () => {
+    expect(resolveSizeDisplay('size-36x48-in', [])).toBe('36" x 48"')
+    expect(resolveSizeDisplay('size-24-5x70-5-in', [])).toBe('24.5" x 70.5"')
+  })
+
+  it('resolves legacy labels as before', () => {
+    expect(resolveSizeDisplay('3\' x 7\'', [])).toBe("3' x 7'")
+    expect(resolveSizeDisplay('24" x 48"', [])).toBe('24" x 48"')
+  })
+
+  it('converts feet ids to inches correctly', () => {
+    expect(resolveSizeInches('size-4x6-ft', [])).toEqual({ widthInches: 48, heightInches: 72 })
   })
 })
 
