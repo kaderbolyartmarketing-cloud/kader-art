@@ -8,6 +8,7 @@ export const MAILCHIMP_TAGS = {
   PROSPECT: 'Prospect',
   BUYER: 'Buyer',
   VIP_COLLECTORS: 'VIP Collectors',
+  CONTACT_INQUIRY: 'Contact Inquiry',
 } as const;
 
 export const VIP_SPEND_THRESHOLD = 1000;

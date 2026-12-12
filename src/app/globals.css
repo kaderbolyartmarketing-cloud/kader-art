@@ -4866,6 +4866,28 @@ main:not(.admin-page-content) {
   margin-top: 0.25rem;
 }
 
+.contact-form-checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.9375rem;
+  color: #374151;
+  font-family: var(--font-primary), 'Proza Libre', sans-serif;
+  cursor: pointer;
+}
+
+.contact-form-checkbox input {
+  margin-top: 0.25rem;
+}
+
+.contact-form-hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
 .contact-form-textarea {
   resize: vertical;
   min-height: 8rem;

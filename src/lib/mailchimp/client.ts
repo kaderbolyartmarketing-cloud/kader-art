@@ -123,6 +123,61 @@ export async function addOrUpdateMember(
   return { success: true };
 }
 
+export interface UpsertContactMemberOptions {
+  email: string;
+  mergeFields?: { FNAME?: string; LNAME?: string };
+  /** Subscribe (or re-subscribe) the member. Only pass true with explicit marketing consent. */
+  subscribe: boolean;
+}
+
+/**
+ * Add a contact without changing the status of anyone already on the list.
+ *
+ * - New contact, no consent: stored as `transactional` (kept in the audience for reference,
+ *   never sent campaigns).
+ * - New contact, consent: `subscribed`.
+ * - Existing contact: status is left alone unless `subscribe` is true, so an unsubscribed
+ *   or already-subscribed contact is never silently changed by a contact-form submission.
+ */
+export async function upsertContactMember(
+  listId: string,
+  options: UpsertContactMemberOptions
+): Promise<{ success: boolean; error?: string }> {
+  const { email, mergeFields, subscribe } = options;
+  const hash = subscriberHash(email);
+  const body = {
+    email_address: email.toLowerCase().trim(),
+    status_if_new: subscribe ? 'subscribed' : 'transactional',
+    merge_fields: mergeFields ?? {},
+  };
+
+  const result = await request<unknown>('PUT', `/lists/${listId}/members/${hash}`, {
+    ...body,
+    ...(subscribe ? { status: 'subscribed' } : {}),
+  });
+  if (!result.error) return { success: true };
+
+  // Re-subscribing a previously unsubscribed contact is refused by Mailchimp. Keep the contact
+  // (and the note/tags that follow) rather than losing the inquiry.
+  if (subscribe) {
+    const retry = await request<unknown>('PUT', `/lists/${listId}/members/${hash}`, body);
+    if (!retry.error) return { success: true };
+  }
+  return { success: false, error: result.error };
+}
+
+/** Attach a note to a list member (visible on the contact's profile in Mailchimp). */
+export async function addMemberNote(
+  listId: string,
+  email: string,
+  note: string
+): Promise<{ success: boolean; error?: string }> {
+  const hash = subscriberHash(email);
+  const result = await request<unknown>('POST', `/lists/${listId}/members/${hash}/notes`, { note });
+  if (result.error) return { success: false, error: result.error };
+  return { success: true };
+}
+
 /**
  * Check if Mailchimp is configured (env only; does not validate key).
  */

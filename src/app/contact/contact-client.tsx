@@ -23,8 +23,11 @@ export default function ContactClient({ content }: ContactClientProps) {
     emailConfirm: '',
     inquiryType: '',
     subject: '',
-    message: ''
+    message: '',
+    website: '' // honeypot: hidden from visitors, bots fill it
   });
+  const [marketingOptIn, setMarketingOptIn] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [errors, setErrors] = useState<{[key: string]: string}>({});
@@ -101,16 +104,35 @@ export default function ContactClient({ content }: ContactClientProps) {
       return;
     }
 
-    trackFormConversion('contact', { page_path: '/contact' });
-
     setIsSubmitting(true);
-    
-    // Simulate form submission
-    await new Promise(resolve => setTimeout(resolve, 2000));
-    
-    setIsSubmitting(false);
-    setIsSubmitted(true);
-    
+    setSubmitError(null);
+
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...formData, marketingOptIn }),
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        if (data.errors && typeof data.errors === 'object') setErrors(data.errors);
+        setSubmitError(
+          data.error || 'Something went wrong. Please try again.'
+        );
+        return;
+      }
+
+      // Count the lead only once the message was actually accepted.
+      trackFormConversion('contact', { page_path: '/contact' });
+      setIsSubmitted(true);
+    } catch {
+      setSubmitError('Something went wrong. Please check your connection and try again.');
+      return;
+    } finally {
+      setIsSubmitting(false);
+    }
+
     // Reset form after successful submission
     setTimeout(() => {
       setIsSubmitted(false);
@@ -120,8 +142,10 @@ export default function ContactClient({ content }: ContactClientProps) {
         emailConfirm: '',
         inquiryType: '',
         subject: '',
-        message: ''
+        message: '',
+        website: ''
       });
+      setMarketingOptIn(false);
       setErrors({});
     }, 5000);
   };
@@ -291,6 +315,36 @@ export default function ContactClient({ content }: ContactClientProps) {
                   />
                   {errors.message && <span className="contact-form-error">{errors.message}</span>}
                 </div>
+
+                {/* Honeypot: off-screen, not focusable, ignored by assistive tech */}
+                <div aria-hidden="true" className="contact-form-hp">
+                  <label htmlFor="website">Website</label>
+                  <input
+                    id="website"
+                    name="website"
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={formData.website}
+                    onChange={handleInputChange}
+                  />
+                </div>
+
+                {/* Marketing opt-in (unchecked by default) */}
+                <div className="contact-form-group">
+                  <label className="contact-form-checkbox">
+                    <input
+                      type="checkbox"
+                      checked={marketingOptIn}
+                      onChange={(e) => setMarketingOptIn(e.target.checked)}
+                    />
+                    <span>Send me news and updates from Kader Boly (optional)</span>
+                  </label>
+                </div>
+
+                {submitError && (
+                  <p className="contact-form-error" role="alert">{submitError}</p>
+                )}
 
                 {/* Submit Button */}
                 <div className="contact-form-submit">
