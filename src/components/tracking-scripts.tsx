@@ -59,6 +59,19 @@ function mountCustomTrackingHtml(html: string): () => void {
   }
 }
 
+/**
+ * A `G-` id is a GA4 measurement id (Google tag), not a GTM container. It loads through the same
+ * snippet, but it only acts on gtag() commands: plain `dataLayer.push({event: ...})` objects are
+ * ignored. The standard gtag.js snippet defines `window.gtag`; this loader does not, so without
+ * the shim every ecommerce event is dropped and GA4 only ever sees the automatic page_view.
+ */
+function isGoogleTagId(id: string): boolean {
+  return /^G-/i.test(id.trim())
+}
+
+// Must push `arguments` (not an array): gtag.js only recognises Arguments objects as commands.
+const GTAG_SHIM = `window.dataLayer=window.dataLayer||[];window.gtag=window.gtag||function(){window.dataLayer.push(arguments)};`
+
 export default function TrackingScripts({
   gtmContainerId,
   facebookPixelId,
@@ -98,6 +111,7 @@ export default function TrackingScripts({
             strategy="afterInteractive"
             dangerouslySetInnerHTML={{
               __html: `
+                ${isGoogleTagId(gtmContainerId) ? GTAG_SHIM : ''}
                 (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
                 new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
                 j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
@@ -148,13 +162,9 @@ export function trackEvent(
 ) {
   if (typeof window === 'undefined') return
 
-  if (window.dataLayer) {
-    window.dataLayer.push({
-      event: eventName,
-      ...data,
-    })
-  }
-
+  // Pixel only. The GA4 / dataLayer events (add_to_cart, begin_checkout) are pushed once, with
+  // standard names and ecommerce payloads, by public/analytics.js. Pushing the Meta-cased name
+  // here too would reach GTM as a second, non-standard event.
   if (typeof window.fbq === 'function') {
     if (eventId) {
       window.fbq('track', eventName, data || {}, { eventID: eventId })

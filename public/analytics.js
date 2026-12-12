@@ -226,7 +226,40 @@
     return 'fb_' + normalizedEvent + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
   }
 
-  function mapAnalyticsEventTypeToFacebookEventName(eventType) {
+  /**
+   * Outbound event names. Internal event types (`product_view`, `checkout`, ...) stay as they are in
+   * first-party analytics; Google and Meta only recognise their exact, case-sensitive standard
+   * names. Keep in sync with src/lib/tracking/event-names.ts (event-names.test.ts enforces it).
+   */
+  function formConversionKind(formName) {
+    if (typeof formName !== 'string') return null;
+    var name = formName.trim().toLowerCase();
+    if (name === 'contact') return 'lead';
+    if (name.indexOf('newsletter') === 0) return 'newsletter';
+    return null;
+  }
+
+  function ga4EventName(eventType, eventData) {
+    switch (eventType) {
+      case 'product_view':
+        return 'view_item';
+      case 'add_to_cart':
+        return 'add_to_cart';
+      case 'checkout':
+        return 'begin_checkout';
+      case 'purchase':
+        return 'purchase';
+      case 'form_submit':
+        var kind = formConversionKind(eventData && eventData.form_name);
+        if (kind === 'lead') return 'generate_lead';
+        if (kind === 'newsletter') return 'newsletter_signup';
+        return null;
+      default:
+        return null;
+    }
+  }
+
+  function mapAnalyticsEventTypeToFacebookEventName(eventType, eventData) {
     switch (eventType) {
       case 'pageview':
         return 'PageView';
@@ -238,18 +271,26 @@
         return 'InitiateCheckout';
       case 'purchase':
         return 'Purchase';
+      case 'form_submit':
+        var kind = formConversionKind(eventData && eventData.form_name);
+        if (kind === 'lead') return 'Lead';
+        if (kind === 'newsletter') return 'CompleteRegistration';
+        return null;
       default:
         return null;
     }
   }
 
   function mirrorFacebookPixel(eventType, eventData, eventId) {
-    var fbName = mapAnalyticsEventTypeToFacebookEventName(eventType);
+    var fbName = mapAnalyticsEventTypeToFacebookEventName(eventType, eventData);
     if (!fbName || !eventId || typeof window.fbq !== 'function') return;
 
     var custom = {};
     if (fbName === 'PageView') {
       custom = {};
+    } else if (fbName === 'Lead' || fbName === 'CompleteRegistration') {
+      // Form name only: never send the submitted email or message to Meta.
+      if (eventData.form_name) custom.content_name = String(eventData.form_name);
     } else if (fbName === 'ViewContent') {
       var viewId = eventData.content_id || eventData.product_id;
       if (viewId) {
@@ -306,7 +347,8 @@
   }
 
   /**
-   * GA4 via raw gtag.js (agency snippet installed through the admin custom-HTML setting).
+   * GA4 via gtag (a G- measurement id in the tracking settings, where TrackingScripts defines
+   * window.gtag, or an agency snippet installed through the admin custom-HTML setting).
    * gtag.js ignores plain dataLayer objects, so send GA4 recommended events directly.
    * Skipped when a GTM container is loaded (it consumes the dataLayer pushes; sending both would
    * double count). Keep in sync with src/lib/tracking/ga4.ts.
@@ -335,10 +377,12 @@
       }
       return out;
     }
-    if (eventType === 'product_view') {
+    var gaName = ga4EventName(eventType, eventData);
+    if (!gaName) return;
+    if (gaName === 'view_item') {
       var viewId = eventData.content_id || eventData.product_id;
       if (!viewId) return;
-      window.gtag('event', 'view_item', {
+      window.gtag('event', gaName, {
         currency: 'USD',
         value: Number(eventData.product_price) || 0,
         items: [{
@@ -349,23 +393,26 @@
           quantity: 1,
         }],
       });
-    } else if (eventType === 'add_to_cart') {
+    } else if (gaName === 'add_to_cart') {
       var addId = eventData.content_id || eventData.product_id;
       if (!addId) return;
       var aq = Number(eventData.product_quantity);
       aq = isNaN(aq) || aq < 1 ? 1 : aq;
       var ap = Number(eventData.product_price) || 0;
-      window.gtag('event', 'add_to_cart', {
+      window.gtag('event', gaName, {
         currency: 'USD',
         value: ap * aq,
         items: [{ item_id: String(addId), item_name: eventData.product_name, price: ap, quantity: aq }],
       });
-    } else if (eventType === 'checkout') {
-      window.gtag('event', 'begin_checkout', {
+    } else if (gaName === 'begin_checkout') {
+      window.gtag('event', gaName, {
         currency: 'USD',
         value: Number(eventData.cart_value) || 0,
         items: itemsFromCart(eventData.cart_items),
       });
+    } else if (gaName === 'generate_lead' || gaName === 'newsletter_signup') {
+      // Form name only: never send the submitted email or message to Google.
+      window.gtag('event', gaName, { form_name: eventData.form_name });
     }
     // Purchases are sent from the checkout success page (trackPurchase) with the final order id.
   }
@@ -374,8 +421,10 @@
   function pushToGTM(eventName, eventData = {}) {
     if (typeof window !== 'undefined' && window.dataLayer) {
       // Format for GTM e-commerce tracking
+      // The dataLayer event uses the GA4 standard name where one exists (view_item,
+      // begin_checkout, generate_lead, ...); other events keep their internal name.
       let gtmData = {
-        event: eventName,
+        event: ga4EventName(eventName, eventData) || eventName,
         ...eventData
       };
 
@@ -520,7 +569,7 @@
     const referrerInfo = getReferrerInfo();
     const utmParams = getUTMParams();
 
-    var fbMappedName = mapAnalyticsEventTypeToFacebookEventName(eventType);
+    var fbMappedName = mapAnalyticsEventTypeToFacebookEventName(eventType, eventData);
     var metaEventId =
       typeof eventData.event_id === 'string' && eventData.event_id
         ? eventData.event_id

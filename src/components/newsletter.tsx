@@ -36,11 +36,13 @@ export default function Newsletter({
     const lastName = formData.get('lastName') as string;
     const email = formData.get('email') as string;
 
-    trackFormConversion('newsletter_footer', {
-      page_path: typeof window !== 'undefined' ? window.location.pathname : undefined,
-    });
+    const trackSignup = () =>
+      trackFormConversion('newsletter_footer', {
+        page_path: typeof window !== 'undefined' ? window.location.pathname : undefined,
+      });
 
     if (onSubmit) {
+      trackSignup();
       onSubmit({ firstName, lastName, email });
       return;
     }
@@ -60,6 +62,8 @@ export default function Newsletter({
         setMessage(data.error || 'Something went wrong. Please try again.');
         return;
       }
+      // Count the signup only once the API accepted it, not on every submit attempt.
+      trackSignup();
       setStatus('success');
       setMessage('Thanks for subscribing!');
       form.reset();

@@ -1,4 +1,5 @@
 import crypto from 'crypto'
+import { metaEventName } from '@/lib/tracking/event-names'
 
 const FACEBOOK_GRAPH_VERSION = 'v21.0'
 
@@ -164,19 +165,10 @@ export async function sendFacebookCapiEvent(
   }
 }
 
+/**
+ * Server-side relay: only the commerce events are sent through CAPI. Form conversions
+ * (Lead / CompleteRegistration) are browser-pixel only, so the type is mapped without `form_name`.
+ */
 export function mapAnalyticsEventTypeToFacebookEventName(eventType: string): string | null {
-  switch (eventType) {
-    case 'pageview':
-      return 'PageView'
-    case 'product_view':
-      return 'ViewContent'
-    case 'add_to_cart':
-      return 'AddToCart'
-    case 'checkout':
-      return 'InitiateCheckout'
-    case 'purchase':
-      return 'Purchase'
-    default:
-      return null
-  }
+  return metaEventName(eventType)
 }
