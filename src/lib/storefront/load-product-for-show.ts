@@ -20,7 +20,7 @@ import {
   parseProductSoldOut,
 } from '@/lib/products/original-bundle'
 import { parsePrintFrameOrder, parsePrintMockupDisplaySizes, parsePrintMockupPlacement, sanitizePrintMockupBackgroundUrl } from '@/lib/products/print-options-availability'
-import { fetchPrintSizeCatalog } from '@/lib/supabase/print-size-catalog'
+import { fetchPublicPrintSizeCatalog } from '@/lib/supabase/print-size-catalog'
 import type { PrintSizeDefinition } from '@/lib/products/print-sizes'
 
 export { ARTWORK_CATEGORY_LABELS } from './load-product-labels'
@@ -138,7 +138,7 @@ export async function loadProductForShow(
 
   const [lookupRows, printSizeCatalog, { data: row, error }] = await Promise.all([
     fetchCategoryLookupRows(supabase),
-    fetchPrintSizeCatalog(supabase),
+    fetchPublicPrintSizeCatalog(),
     supabase
       .from('products')
       .select(
