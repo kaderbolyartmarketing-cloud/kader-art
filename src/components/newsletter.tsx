@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { trackFormConversion } from '../lib/analytics/client-conversions';
+import { buildFacebookEventId } from '../lib/tracking/facebook-event-id';
 
 interface NewsletterProps {
   title?: string;
@@ -36,9 +37,12 @@ export default function Newsletter({
     const lastName = formData.get('lastName') as string;
     const email = formData.get('email') as string;
 
+    // Shared by the browser pixel and the server-side CompleteRegistration so Meta counts one signup.
+    const metaEventId = buildFacebookEventId('CompleteRegistration');
     const trackSignup = () =>
       trackFormConversion('newsletter_footer', {
         page_path: typeof window !== 'undefined' ? window.location.pathname : undefined,
+        event_id: metaEventId,
       });
 
     if (onSubmit) {
@@ -54,7 +58,7 @@ export default function Newsletter({
       const res = await fetch('/api/newsletter', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ firstName, lastName, email }),
+        body: JSON.stringify({ firstName, lastName, email, formName: 'newsletter_footer', metaEventId }),
       });
       const data = await res.json();
       if (!res.ok) {

@@ -3,6 +3,10 @@ import { createClient } from '../../../lib/supabase/server';
 import { isConfigured } from '../../../lib/mailchimp/client';
 import { applyProspectTag } from '../../../lib/mailchimp/tags';
 import { resolveAudienceId } from '../../../lib/mailchimp/resolve-audience';
+import { createServiceClient } from '../../../lib/supabase/service';
+import { sendCapiFormEvent } from '../../../lib/facebook-capi/form-event';
+
+const NEWSLETTER_FORM_NAMES = new Set(['newsletter_footer', 'newsletter_popup']);
 
 function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -10,7 +14,8 @@ function isValidEmail(email: string): boolean {
 
 /**
  * Public newsletter signup.
- * Stores contact in marketing_contacts and tags as Prospect in Mailchimp.
+ * Stores contact in marketing_contacts, tags as Prospect in Mailchimp, and sends the Meta
+ * CompleteRegistration server side with the event id the browser pixel uses.
  */
 export async function POST(request: NextRequest) {
   try {
@@ -100,6 +105,16 @@ export async function POST(request: NextRequest) {
         console.error('[Mailchimp] newsletter audience:', audienceError);
       }
     }
+
+    const formName = String(body.formName || '');
+    await sendCapiFormEvent(createServiceClient(), request, {
+      eventName: 'CompleteRegistration',
+      eventId: body.metaEventId,
+      email,
+      firstName,
+      lastName,
+      contentName: NEWSLETTER_FORM_NAMES.has(formName) ? formName : 'newsletter',
+    });
 
     return NextResponse.json({
       success: true,

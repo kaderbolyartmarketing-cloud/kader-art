@@ -97,11 +97,11 @@ function plainPrintSource(): VariantSource {
 const SITE = 'https://www.kaderboly.art'
 const toAbsolute = (path: string) => (/^https?:/.test(path) ? path : `${SITE}${path}`)
 
-function variantsFor(source: VariantSource): ProductJsonLdVariant[] {
+function variantsFor(source: VariantSource, sku = 'DREAM-1'): ProductJsonLdVariant[] {
   return buildJsonLdVariants({
     source,
     catalog: [],
-    baseId: 'DREAM-1',
+    merchant: { sku, slug: 'dreamer', isPrint: true, topCategorySlug: 'prints' },
     canonicalPath: '/artwork/prints/dreamer',
     toAbsolute,
   })
@@ -145,7 +145,7 @@ describe('buildProductJsonLd as a ProductGroup', () => {
     expect(byUrl[`${base.canonicalUrl}?material=paper&frame=noFrame&size=12x18`]).toBe('195.00')
   })
 
-  it('declares only supported variesBy terms, and only for aspects that actually vary', () => {
+  it('declares only supported variesBy terms: size when it varies, material whenever variants carry one', () => {
     const ld = buildProductJsonLd(input) as { variesBy?: string[] }
     expect(ld.variesBy).toEqual(['https://schema.org/size', 'https://schema.org/material'])
 
@@ -156,7 +156,16 @@ describe('buildProductJsonLd as a ProductGroup', () => {
         { sku: 'b', url: `${base.canonicalUrl}?frame=fullFrame`, priceCents: 200, label: 'Full Frame', size: '24 x 36 in', material: 'Canvas' },
       ],
     }) as { variesBy?: string[] }
-    expect(frameOnly.variesBy).toBeUndefined()
+    expect(frameOnly.variesBy).toEqual(['https://schema.org/material'])
+
+    const noMaterial = buildProductJsonLd({
+      ...input,
+      variants: [
+        { sku: 'a', url: `${base.canonicalUrl}?edition=set`, priceCents: 100, label: 'Set' },
+        { sku: 'b', url: `${base.canonicalUrl}?edition=individual`, priceCents: 50, label: 'Single' },
+      ],
+    }) as { variesBy?: string[] }
+    expect(noMaterial.variesBy).toBeUndefined()
   })
 
   it('is identical on the canonical URL and on a variant URL', () => {
@@ -207,6 +216,32 @@ describe('buildJsonLdVariants', () => {
       .map((v) => [v.sku, v.url, v.priceCents])
       .sort()
     expect(fromJsonLd).toEqual(fromFeed)
+  })
+
+  it('agrees with the Merchant feed on rebuilt ids for skus too long for Google', () => {
+    const source = plainPrintSource()
+    const sku = 'KB-PRINT-MIGRATION-PRINTED-IN-BURKINA-N3YA'
+    const feedIds = buildFeedItems(
+      [
+        {
+          slug: 'dreamer',
+          sku,
+          title: 'Dreamer',
+          description: 'x'.repeat(200),
+          canonicalPath: '/artwork/prints/dreamer',
+          images: ['/img/a.jpg'],
+          source,
+          baseCents: 0,
+          categoryTrail: ['Prints'],
+          topCategorySlug: 'prints',
+        },
+      ],
+      { siteUrl: SITE }
+    ).items.map((i) => i.id)
+    const skus = variantsFor(source, sku).map((v) => v.sku)
+    expect(skus.sort()).toEqual(feedIds.sort())
+    expect(skus).toContain('KB-print-migration-print-n3ya-cff-24x36')
+    expect(skus.every((id) => id.length <= 50)).toBe(true)
   })
 
   it('describes frame, edition and panel, and uses the panel image when there is one', () => {

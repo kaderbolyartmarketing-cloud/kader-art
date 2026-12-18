@@ -45,6 +45,177 @@
     document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 UTC;path=/;`;
   }
 
+  /**
+   * Debug mode: records every GA4 / dataLayer / Meta pixel call (and the reason when one is
+   * skipped) so a test purchase can be checked from the console.
+   *
+   *   ?kb_debug=1 on any page turns it on (remembered in this browser); ?kb_debug=0 turns it off.
+   *   KaderBolyDebug.report()  - did each conversion reach GA4 and Meta, and with which event id
+   *   KaderBolyDebug.dump()    - every call in order, as a table
+   *   KaderBolyDebug.clear()   - start a fresh test
+   *
+   * The log lives in sessionStorage, so it survives the redirect to /checkout/success.
+   * Nothing is recorded, and nothing extra is sent anywhere, unless debug mode is on.
+   */
+  var DEBUG_FLAG_KEY = 'kb_debug';
+  var DEBUG_LOG_KEY = 'kb_debug_log';
+  var DEBUG_MAX_ENTRIES = 300;
+  var DEBUG_CONVERSIONS = [
+    { ga4: 'view_item', meta: 'ViewContent' },
+    { ga4: 'add_to_cart', meta: 'AddToCart' },
+    { ga4: 'begin_checkout', meta: 'InitiateCheckout' },
+    { ga4: 'purchase', meta: 'Purchase' },
+    { ga4: 'generate_lead', meta: 'Lead' },
+    { ga4: 'newsletter_signup', meta: 'CompleteRegistration' },
+  ];
+
+  function debugStore(kind) {
+    try {
+      return kind === 'local' ? window.localStorage : window.sessionStorage;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function debugEnabled() {
+    var store = debugStore('local');
+    return !!store && store.getItem(DEBUG_FLAG_KEY) === '1';
+  }
+
+  function debugSetEnabled(on) {
+    var store = debugStore('local');
+    if (!store) return;
+    if (on) store.setItem(DEBUG_FLAG_KEY, '1');
+    else store.removeItem(DEBUG_FLAG_KEY);
+  }
+
+  function debugEntries() {
+    var store = debugStore('session');
+    if (!store) return [];
+    try {
+      var parsed = JSON.parse(store.getItem(DEBUG_LOG_KEY) || '[]');
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  /**
+   * entry: { channel: 'meta-pixel' | 'ga4' | 'datalayer' | 'first-party' | 'consent',
+   *          name, params?, eventId?, sent? (default true), note? }
+   */
+  function debugLog(entry) {
+    if (!debugEnabled()) return;
+    var store = debugStore('session');
+    var params;
+    try {
+      params = entry.params === undefined ? undefined : JSON.parse(JSON.stringify(entry.params));
+    } catch (e) {
+      params = '[unserialisable]';
+    }
+    var record = {
+      time: new Date().toISOString().slice(11, 23),
+      page: window.location.pathname,
+      channel: entry.channel,
+      name: entry.name,
+      sent: entry.sent !== false,
+      eventId: entry.eventId || null,
+      consent: hasConsent(),
+      note: entry.note || null,
+      params: params,
+    };
+    if (store) {
+      var entries = debugEntries();
+      entries.push(record);
+      try {
+        store.setItem(DEBUG_LOG_KEY, JSON.stringify(entries.slice(-DEBUG_MAX_ENTRIES)));
+      } catch (e) {
+        /* storage full: console output below still works */
+      }
+    }
+    console.log(
+      '[kb-debug] ' + record.channel + ' ' + record.name + (record.sent ? '' : ' (NOT SENT)') +
+        (record.eventId ? ' id=' + record.eventId : ''),
+      record
+    );
+  }
+
+  function debugReport() {
+    var entries = debugEntries();
+    var rows = DEBUG_CONVERSIONS.map(function (c) {
+      function hit(channel, name) {
+        return entries.filter(function (e) {
+          return e.channel === channel && e.name === name && e.sent;
+        });
+      }
+      var ga = hit('ga4', c.ga4);
+      var meta = hit('meta-pixel', c.meta);
+      var ids = [];
+      meta.forEach(function (e) { if (e.eventId && ids.indexOf(e.eventId) === -1) ids.push(e.eventId); });
+      return {
+        conversion: c.ga4 + ' / ' + c.meta,
+        ga4: ga.length ? 'sent x' + ga.length : '-',
+        // The same event id sent twice is one event to Meta (it de-duplicates on the id).
+        meta_pixel: meta.length ? 'sent x' + meta.length + ' (' + ids.length + ' unique id)' : '-',
+        meta_event_id: ids.length ? ids.join(', ') : '-',
+      };
+    });
+    var blocked = entries.filter(function (e) { return !e.sent; });
+    console.table(rows);
+    if (blocked.length) {
+      console.warn('[kb-debug] ' + blocked.length + ' call(s) were NOT sent:');
+      console.table(blocked.map(function (e) {
+        return { time: e.time, page: e.page, channel: e.channel, name: e.name, consent: e.consent, why: e.note };
+      }));
+    }
+    console.log(
+      '[kb-debug] The server-side Purchase should use the same event id as the pixel row above ' +
+        '(fb_purchase_<square order id>). Confirm it in Meta Events Manager > Test events.'
+    );
+    return rows;
+  }
+
+  function debugDump() {
+    var entries = debugEntries();
+    console.table(entries.map(function (e) {
+      return {
+        time: e.time, page: e.page, channel: e.channel, name: e.name, sent: e.sent,
+        eventId: e.eventId, consent: e.consent, note: e.note,
+        params: e.params === undefined ? '' : JSON.stringify(e.params).slice(0, 120),
+      };
+    }));
+    return entries;
+  }
+
+  try {
+    var debugParam = new URLSearchParams(window.location.search).get(DEBUG_FLAG_KEY);
+    if (debugParam === '1') debugSetEnabled(true);
+    else if (debugParam === '0') debugSetEnabled(false);
+  } catch (e) {
+    /* ignore */
+  }
+
+  window.KaderBolyDebug = {
+    enabled: debugEnabled,
+    enable: function () { debugSetEnabled(true); return 'kb-debug on'; },
+    disable: function () { debugSetEnabled(false); return 'kb-debug off'; },
+    log: debugLog,
+    report: debugReport,
+    dump: debugDump,
+    clear: function () {
+      var store = debugStore('session');
+      if (store) store.removeItem(DEBUG_LOG_KEY);
+      return 'kb-debug log cleared';
+    },
+  };
+
+  if (debugEnabled()) {
+    console.log(
+      '[kb-debug] on. KaderBolyDebug.report() for a summary, .dump() for every call, .clear() to reset, ' +
+        '?kb_debug=0 to turn off.'
+    );
+  }
+
   // Generate unique ID
   function generateId() {
     return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
@@ -283,7 +454,14 @@
 
   function mirrorFacebookPixel(eventType, eventData, eventId) {
     var fbName = mapAnalyticsEventTypeToFacebookEventName(eventType, eventData);
-    if (!fbName || !eventId || typeof window.fbq !== 'function') return;
+    if (!fbName || !eventId) return;
+    if (typeof window.fbq !== 'function') {
+      debugLog({
+        channel: 'meta-pixel', name: fbName, eventId: eventId, sent: false,
+        note: 'window.fbq is not defined (pixel id missing or script not loaded yet)',
+      });
+      return;
+    }
 
     var custom = {};
     if (fbName === 'PageView') {
@@ -344,6 +522,7 @@
     }
 
     window.fbq('track', fbName, custom, { eventID: eventId });
+    debugLog({ channel: 'meta-pixel', name: fbName, params: custom, eventId: eventId });
   }
 
   /**
@@ -354,12 +533,28 @@
    * double count). Keep in sync with src/lib/tracking/ga4.ts.
    */
   function pushToGtag(eventType, eventData) {
-    if (typeof window.gtag !== 'function') return;
-    var gtm = window.google_tag_manager;
-    if (gtm) {
-      for (var k in gtm) {
-        if (Object.prototype.hasOwnProperty.call(gtm, k) && k.indexOf('GTM-') === 0) return;
+    var skipNote = null;
+    if (typeof window.gtag !== 'function') {
+      skipNote = 'window.gtag is not defined (no G- id configured, or the tag has not loaded)';
+    } else {
+      var gtm = window.google_tag_manager;
+      if (gtm) {
+        for (var k in gtm) {
+          if (Object.prototype.hasOwnProperty.call(gtm, k) && k.indexOf('GTM-') === 0) {
+            skipNote = 'a GTM container is loaded and handles the dataLayer event itself';
+            break;
+          }
+        }
       }
+    }
+    if (skipNote) {
+      var skippedName = ga4EventName(eventType, eventData);
+      if (skippedName) debugLog({ channel: 'ga4', name: skippedName, sent: false, note: skipNote });
+      return;
+    }
+    function gtagEvent(name, params) {
+      window.gtag('event', name, params);
+      debugLog({ channel: 'ga4', name: name, params: params });
     }
     function itemsFromCart(cartItems) {
       var out = [];
@@ -382,7 +577,7 @@
     if (gaName === 'view_item') {
       var viewId = eventData.content_id || eventData.product_id;
       if (!viewId) return;
-      window.gtag('event', gaName, {
+      gtagEvent(gaName, {
         currency: 'USD',
         value: Number(eventData.product_price) || 0,
         items: [{
@@ -399,20 +594,24 @@
       var aq = Number(eventData.product_quantity);
       aq = isNaN(aq) || aq < 1 ? 1 : aq;
       var ap = Number(eventData.product_price) || 0;
-      window.gtag('event', gaName, {
+      gtagEvent(gaName, {
         currency: 'USD',
         value: ap * aq,
         items: [{ item_id: String(addId), item_name: eventData.product_name, price: ap, quantity: aq }],
       });
     } else if (gaName === 'begin_checkout') {
-      window.gtag('event', gaName, {
+      gtagEvent(gaName, {
         currency: 'USD',
         value: Number(eventData.cart_value) || 0,
         items: itemsFromCart(eventData.cart_items),
       });
     } else if (gaName === 'generate_lead' || gaName === 'newsletter_signup') {
-      // Form name only: never send the submitted email or message to Google.
-      window.gtag('event', gaName, { form_name: eventData.form_name });
+      // Form name (and inquiry type for leads) only: never send the submitted email or message to Google.
+      var formParams = { form_name: eventData.form_name };
+      if (gaName === 'generate_lead' && eventData.inquiry_type) {
+        formParams.inquiry_type = String(eventData.inquiry_type);
+      }
+      gtagEvent(gaName, formParams);
     }
     // Purchases are sent from the checkout success page (trackPurchase) with the final order id.
   }
@@ -499,6 +698,7 @@
       }
 
       window.dataLayer.push(gtmData);
+      debugLog({ channel: 'datalayer', name: gtmData.event, params: gtmData.ecommerce });
     }
   }
 
@@ -544,6 +744,10 @@
   function trackEvent(eventType, eventData = {}) {
     if (!hasConsent()) {
       console.log('[Analytics] Tracking disabled - no consent');
+      debugLog({
+        channel: 'consent', name: eventType, sent: false,
+        note: 'no consent: GA4, dataLayer, Meta mirror and first-party tracking were all skipped',
+      });
       return;
     }
 
@@ -618,6 +822,8 @@
     }).catch(err => {
       console.error('[Analytics] Tracking error:', err);
     });
+
+    debugLog({ channel: 'first-party', name: eventType, eventId: metaEventId || undefined });
 
     if (fbMappedName && metaEventId) {
       mirrorFacebookPixel(eventType, eventData, metaEventId);

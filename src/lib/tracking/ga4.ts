@@ -10,6 +10,7 @@
 
 import type { CommerceLine } from './facebook-content'
 import { resolveContentId } from './facebook-content'
+import { debugLog } from './debug'
 
 declare global {
   interface Window {
@@ -35,8 +36,18 @@ export function shouldSendViaGtag(): boolean {
 }
 
 export function sendGa4Event(name: string, params: Record<string, unknown>): void {
-  if (!shouldSendViaGtag()) return
+  if (!shouldSendViaGtag()) {
+    debugLog({
+      channel: 'ga4',
+      name,
+      params,
+      sent: false,
+      note: 'window.gtag is not defined, or a GTM container handles the dataLayer event itself',
+    })
+    return
+  }
   window.gtag?.('event', name, params)
+  debugLog({ channel: 'ga4', name, params })
 }
 
 export function ga4ItemsFromLines(

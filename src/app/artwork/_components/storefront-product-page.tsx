@@ -75,7 +75,12 @@ export async function StorefrontProductPage({
     variants: buildJsonLdVariants({
       source,
       catalog: printSizeCatalog,
-      baseId: catalogId,
+      merchant: {
+        sku: product.variantSku,
+        slug: product.slug || productSlug,
+        isPrint: product.isPrint,
+        topCategorySlug: product.catalogTopCategorySlug,
+      },
       canonicalPath,
       toAbsolute: absoluteUrl,
     }),

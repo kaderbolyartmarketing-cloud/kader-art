@@ -8,6 +8,7 @@ import {
   enrichLinkedCategories,
   hydrateLinkedCategories,
   parseLinkedCategories,
+  primaryTopCategorySlug,
   resolveStorefrontProductPath,
   type LinkedCategory,
 } from './product-path'
@@ -282,6 +283,7 @@ export async function loadProductForShow(
     slug: row.slug as string,
     // Same base id the Merchant feed uses (`sku || slug`) so events and catalog items match.
     catalogId: (primary?.sku || '').trim() || (row.slug as string),
+    catalogTopCategorySlug: primaryTopCategorySlug(categories),
     dbProductId: row.id as string,
     dbVariantId: primary?.id,
     variantSku: primary?.sku,

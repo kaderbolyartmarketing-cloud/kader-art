@@ -9,6 +9,7 @@ import Footer from '../../components/footer';
 import { useHeroVersion, getHeroImage } from '../../lib/hero-utils';
 import { contactInfo, inquiryTypes, faqItems } from './contact-data';
 import { trackFormConversion } from '../../lib/analytics/client-conversions';
+import { buildFacebookEventId } from '../../lib/tracking/facebook-event-id';
 
 interface ContactClientProps {
   content: Record<string, string>;
@@ -107,11 +108,14 @@ export default function ContactClient({ content }: ContactClientProps) {
     setIsSubmitting(true);
     setSubmitError(null);
 
+    // Shared by the browser pixel and the server-side Lead so Meta counts one lead.
+    const metaEventId = buildFacebookEventId('Lead');
+
     try {
       const res = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...formData, marketingOptIn }),
+        body: JSON.stringify({ ...formData, marketingOptIn, metaEventId }),
       });
       const data = await res.json().catch(() => ({}));
 
@@ -124,7 +128,11 @@ export default function ContactClient({ content }: ContactClientProps) {
       }
 
       // Count the lead only once the message was actually accepted.
-      trackFormConversion('contact', { page_path: '/contact' });
+      trackFormConversion('contact', {
+        page_path: '/contact',
+        event_id: metaEventId,
+        inquiry_type: formData.inquiryType,
+      });
       setIsSubmitted(true);
     } catch {
       setSubmitError('Something went wrong. Please check your connection and try again.');

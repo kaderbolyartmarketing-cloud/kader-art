@@ -1,0 +1,5636 @@
+{
+ "source": "Live Merchant feed, Dec 16 2026",
+ "catalog": [
+  {
+   "id": "size-2faab842",
+   "width": 24,
+   "height": 16,
+   "unit": "in",
+   "sortOrder": 0,
+   "applyTo": {
+    "canvas": {
+     "fullFrame": true,
+     "scrollFrame": true,
+     "unframe": true
+    },
+    "paper": {
+     "fullFrame": true,
+     "unframe": true
+    }
+   }
+  },
+  {
+   "id": "size-6f5e9c6d",
+   "width": 13,
+   "height": 35,
+   "unit": "in",
+   "sortOrder": 0,
+   "applyTo": {
+    "canvas": {
+     "fullFrame": true,
+     "scrollFrame": true,
+     "unframe": true
+    },
+    "paper": {
+     "fullFrame": true,
+     "unframe": true
+    }
+   }
+  },
+  {
+   "id": "size-427c63ab",
+   "width": 48,
+   "height": 24,
+   "unit": "in",
+   "sortOrder": 0,
+   "applyTo": {
+    "canvas": {
+     "fullFrame": true,
+     "scrollFrame": true,
+     "unframe": true
+    },
+    "paper": {
+     "fullFrame": true,
+     "unframe": true
+    }
+   }
+  }
+ ],
+ "items": [
+  {
+   "sku": "SQ1494863",
+   "slug": "0yta7xpbjtx4fo6vxknw3vn3s8tasd",
+   "isPrint": false,
+   "topCategorySlug": "textiles",
+   "selection": {},
+   "legacyId": "SQ1494863",
+   "id": "SQ1494863"
+  },
+  {
+   "sku": "SQ6462985",
+   "slug": "6d3bw8jnigpw00ntbb81x5cvmxitzs",
+   "isPrint": false,
+   "topCategorySlug": "textiles",
+   "selection": {},
+   "legacyId": "SQ6462985",
+   "id": "SQ6462985"
+  },
+  {
+   "sku": "SQ7880228",
+   "slug": "9vpkmago4ifg85wjpj2zqt9s5x0v5w",
+   "isPrint": false,
+   "topCategorySlug": "textiles",
+   "selection": {},
+   "legacyId": "SQ7880228",
+   "id": "SQ7880228"
+  },
+  {
+   "sku": "SQ2684083",
+   "slug": "a-labri-dune-tempte-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ2684083",
+   "id": "SQ2684083"
+  },
+  {
+   "sku": "SQ3213150",
+   "slug": "a-moment-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ3213150",
+   "id": "SQ3213150"
+  },
+  {
+   "sku": "KB-print-adondance",
+   "slug": "abundance",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-36x48-in"
+   },
+   "legacyId": "KB-print-adondance-canvas-fullframe-size-36x48-in",
+   "id": "KB-print-adondance-canvas-fullframe-size-36x48-in"
+  },
+  {
+   "sku": "KB-print-adondance",
+   "slug": "abundance",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-41x61-in"
+   },
+   "legacyId": "KB-print-adondance-canvas-fullframe-size-41x61-in",
+   "id": "KB-print-adondance-canvas-fullframe-size-41x61-in"
+  },
+  {
+   "sku": "KB-print-adondance",
+   "slug": "abundance",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-43x79-in"
+   },
+   "legacyId": "KB-print-adondance-canvas-fullframe-size-43x79-in",
+   "id": "KB-print-adondance-canvas-fullframe-size-43x79-in"
+  },
+  {
+   "sku": "KB-print-adondance",
+   "slug": "abundance",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-4x6-ft"
+   },
+   "legacyId": "KB-print-adondance-canvas-fullframe-size-4x6-ft",
+   "id": "KB-print-adondance-canvas-fullframe-size-4x6-ft"
+  },
+  {
+   "sku": "KB-print-adondance",
+   "slug": "abundance",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-2faab842"
+   },
+   "legacyId": "KB-print-adondance-canvas-fullframe-size-2faab842",
+   "id": "KB-print-adondance-canvas-fullframe-size-2faab842"
+  },
+  {
+   "sku": "KB-print-adondance",
+   "slug": "abundance",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-36x48-in"
+   },
+   "legacyId": "KB-print-adondance-canvas-scrollframe-size-36x48-in",
+   "id": "KB-print-adondance-csf-36x48"
+  },
+  {
+   "sku": "KB-print-adondance",
+   "slug": "abundance",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-41x61-in"
+   },
+   "legacyId": "KB-print-adondance-canvas-scrollframe-size-41x61-in",
+   "id": "KB-print-adondance-csf-41x61"
+  },
+  {
+   "sku": "KB-print-adondance",
+   "slug": "abundance",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-43x79-in"
+   },
+   "legacyId": "KB-print-adondance-canvas-scrollframe-size-43x79-in",
+   "id": "KB-print-adondance-csf-43x79"
+  },
+  {
+   "sku": "KB-print-adondance",
+   "slug": "abundance",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-4x6-ft"
+   },
+   "legacyId": "KB-print-adondance-canvas-scrollframe-size-4x6-ft",
+   "id": "KB-print-adondance-canvas-scrollframe-size-4x6-ft"
+  },
+  {
+   "sku": "KB-print-adondance",
+   "slug": "abundance",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "noFrame",
+    "size": "size-2faab842"
+   },
+   "legacyId": "KB-print-adondance-canvas-noframe-size-2faab842",
+   "id": "KB-print-adondance-canvas-noframe-size-2faab842"
+  },
+  {
+   "sku": "SQ2403866",
+   "slug": "african-animals-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ2403866",
+   "id": "SQ2403866"
+  },
+  {
+   "sku": "KB-print-african-prairie-2",
+   "slug": "african-prairie-2",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-60x60-in"
+   },
+   "legacyId": "KB-print-african-prairie-2-canvas-fullframe-size-60x60-in",
+   "id": "KB-print-african-prairie-2-cff-60x60"
+  },
+  {
+   "sku": "KB-print-african-prairie-2",
+   "slug": "african-prairie-2",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-50x50-in"
+   },
+   "legacyId": "KB-print-african-prairie-2-canvas-fullframe-size-50x50-in",
+   "id": "KB-print-african-prairie-2-cff-50x50"
+  },
+  {
+   "sku": "KB-print-african-prairie-2",
+   "slug": "african-prairie-2",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-48x48-in"
+   },
+   "legacyId": "KB-print-african-prairie-2-canvas-fullframe-size-48x48-in",
+   "id": "KB-print-african-prairie-2-cff-48x48"
+  },
+  {
+   "sku": "KB-print-african-prairie-2",
+   "slug": "african-prairie-2",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-36x36-in"
+   },
+   "legacyId": "KB-print-african-prairie-2-canvas-fullframe-size-36x36-in",
+   "id": "KB-print-african-prairie-2-cff-36x36"
+  },
+  {
+   "sku": "KB-print-african-prairie-2",
+   "slug": "african-prairie-2",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-16x16-in"
+   },
+   "legacyId": "KB-print-african-prairie-2-canvas-fullframe-size-16x16-in",
+   "id": "KB-print-african-prairie-2-cff-16x16"
+  },
+  {
+   "sku": "KB-print-african-prairie-2",
+   "slug": "african-prairie-2",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-60x60-in"
+   },
+   "legacyId": "KB-print-african-prairie-2-canvas-scrollframe-size-60x60-in",
+   "id": "KB-print-african-prairie-2-csf-60x60"
+  },
+  {
+   "sku": "KB-print-african-prairie-2",
+   "slug": "african-prairie-2",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-50x50-in"
+   },
+   "legacyId": "KB-print-african-prairie-2-canvas-scrollframe-size-50x50-in",
+   "id": "KB-print-african-prairie-2-csf-50x50"
+  },
+  {
+   "sku": "KB-print-african-prairie-2",
+   "slug": "african-prairie-2",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-48x48-in"
+   },
+   "legacyId": "KB-print-african-prairie-2-canvas-scrollframe-size-48x48-in",
+   "id": "KB-print-african-prairie-2-csf-48x48"
+  },
+  {
+   "sku": "KB-print-african-prairie-2",
+   "slug": "african-prairie-2",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-36x36-in"
+   },
+   "legacyId": "KB-print-african-prairie-2-canvas-scrollframe-size-36x36-in",
+   "id": "KB-print-african-prairie-2-csf-36x36"
+  },
+  {
+   "sku": "KB-print-african-prairie-2",
+   "slug": "african-prairie-2",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "noFrame",
+    "size": "size-16x16-in"
+   },
+   "legacyId": "KB-print-african-prairie-2-canvas-noframe-size-16x16-in",
+   "id": "KB-print-african-prairie-2-cnf-16x16"
+  },
+  {
+   "sku": "KB-PRINT-AFRICAN-PRARIE-9QTQ",
+   "slug": "african-prarie",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-60x60-in"
+   },
+   "legacyId": "KB-PRINT-AFRICAN-PRARIE-9QTQ-canvas-fullframe-size-60x60-in",
+   "id": "KB-print-african-prarie-9qtq-cff-60x60"
+  },
+  {
+   "sku": "KB-PRINT-AFRICAN-PRARIE-9QTQ",
+   "slug": "african-prarie",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-50x50-in"
+   },
+   "legacyId": "KB-PRINT-AFRICAN-PRARIE-9QTQ-canvas-fullframe-size-50x50-in",
+   "id": "KB-print-african-prarie-9qtq-cff-50x50"
+  },
+  {
+   "sku": "KB-PRINT-AFRICAN-PRARIE-9QTQ",
+   "slug": "african-prarie",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-48x48-in"
+   },
+   "legacyId": "KB-PRINT-AFRICAN-PRARIE-9QTQ-canvas-fullframe-size-48x48-in",
+   "id": "KB-print-african-prarie-9qtq-cff-48x48"
+  },
+  {
+   "sku": "KB-PRINT-AFRICAN-PRARIE-9QTQ",
+   "slug": "african-prarie",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-36x36-in"
+   },
+   "legacyId": "KB-PRINT-AFRICAN-PRARIE-9QTQ-canvas-fullframe-size-36x36-in",
+   "id": "KB-print-african-prarie-9qtq-cff-36x36"
+  },
+  {
+   "sku": "KB-PRINT-AFRICAN-PRARIE-9QTQ",
+   "slug": "african-prarie",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-16x16-in"
+   },
+   "legacyId": "KB-PRINT-AFRICAN-PRARIE-9QTQ-canvas-fullframe-size-16x16-in",
+   "id": "KB-print-african-prarie-9qtq-cff-16x16"
+  },
+  {
+   "sku": "KB-PRINT-AFRICAN-PRARIE-9QTQ",
+   "slug": "african-prarie",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-60x60-in"
+   },
+   "legacyId": "KB-PRINT-AFRICAN-PRARIE-9QTQ-canvas-scrollframe-size-60x60-in",
+   "id": "KB-print-african-prarie-9qtq-csf-60x60"
+  },
+  {
+   "sku": "KB-PRINT-AFRICAN-PRARIE-9QTQ",
+   "slug": "african-prarie",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-50x50-in"
+   },
+   "legacyId": "KB-PRINT-AFRICAN-PRARIE-9QTQ-canvas-scrollframe-size-50x50-in",
+   "id": "KB-print-african-prarie-9qtq-csf-50x50"
+  },
+  {
+   "sku": "KB-PRINT-AFRICAN-PRARIE-9QTQ",
+   "slug": "african-prarie",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-48x48-in"
+   },
+   "legacyId": "KB-PRINT-AFRICAN-PRARIE-9QTQ-canvas-scrollframe-size-48x48-in",
+   "id": "KB-print-african-prarie-9qtq-csf-48x48"
+  },
+  {
+   "sku": "KB-PRINT-AFRICAN-PRARIE-9QTQ",
+   "slug": "african-prarie",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-36x36-in"
+   },
+   "legacyId": "KB-PRINT-AFRICAN-PRARIE-9QTQ-canvas-scrollframe-size-36x36-in",
+   "id": "KB-print-african-prarie-9qtq-csf-36x36"
+  },
+  {
+   "sku": "KB-PRINT-AFRICAN-PRARIE-9QTQ",
+   "slug": "african-prarie",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "noFrame",
+    "size": "size-16x16-in"
+   },
+   "legacyId": "KB-PRINT-AFRICAN-PRARIE-9QTQ-canvas-noframe-size-16x16-in",
+   "id": "KB-print-african-prarie-9qtq-cnf-16x16"
+  },
+  {
+   "sku": "SQ5437671",
+   "slug": "agglomeration-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ5437671",
+   "id": "SQ5437671"
+  },
+  {
+   "sku": "SQ7144508",
+   "slug": "aikbwp0v8bcl51ll5s00qblfwjo0t9",
+   "isPrint": false,
+   "topCategorySlug": "furniture",
+   "selection": {},
+   "legacyId": "SQ7144508",
+   "id": "SQ7144508"
+  },
+  {
+   "sku": "SQ5266017",
+   "slug": "all-ways-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ5266017",
+   "id": "SQ5266017"
+  },
+  {
+   "sku": "SQ2240767",
+   "slug": "alone-but-not-lonely",
+   "isPrint": false,
+   "topCategorySlug": "painted-books",
+   "selection": {},
+   "legacyId": "SQ2240767",
+   "id": "SQ2240767"
+  },
+  {
+   "sku": "SQ8673014",
+   "slug": "amertume-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ8673014",
+   "id": "SQ8673014"
+  },
+  {
+   "sku": "SQ1863227",
+   "slug": "amused-by-abondance-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ1863227",
+   "id": "SQ1863227"
+  },
+  {
+   "sku": "SQ1381483",
+   "slug": "ancient-egyptians-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ1381483",
+   "id": "SQ1381483"
+  },
+  {
+   "sku": "SQ9201607",
+   "slug": "animals-in-thorny-trees-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ9201607",
+   "id": "SQ9201607"
+  },
+  {
+   "sku": "SQ2649180",
+   "slug": "apercu-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ2649180",
+   "id": "SQ2649180"
+  },
+  {
+   "sku": "SQ2537189",
+   "slug": "aptitud",
+   "isPrint": false,
+   "topCategorySlug": "painted-books",
+   "selection": {},
+   "legacyId": "SQ2537189",
+   "id": "SQ2537189"
+  },
+  {
+   "sku": "SQ9343571",
+   "slug": "architecture-from-yemen-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ9343571",
+   "id": "SQ9343571"
+  },
+  {
+   "sku": "SQ8976124",
+   "slug": "ascension-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ8976124",
+   "id": "SQ8976124"
+  },
+  {
+   "sku": "SQ1500610",
+   "slug": "at-the-mountain-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ1500610",
+   "id": "SQ1500610"
+  },
+  {
+   "sku": "SQ0378711",
+   "slug": "attentifs-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ0378711",
+   "id": "SQ0378711"
+  },
+  {
+   "sku": "SQ6490913",
+   "slug": "au-reveil-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ6490913",
+   "id": "SQ6490913"
+  },
+  {
+   "sku": "SQ7787094",
+   "slug": "aware",
+   "isPrint": false,
+   "topCategorySlug": "painted-books",
+   "selection": {},
+   "legacyId": "SQ7787094",
+   "id": "SQ7787094"
+  },
+  {
+   "sku": "SQ0837368",
+   "slug": "back-to-base-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ0837368",
+   "id": "SQ0837368"
+  },
+  {
+   "sku": "KB-ORIGINAL-BAIN-DE-LAIT-2HNY",
+   "slug": "bain-de-lait",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-16x24-in"
+   },
+   "legacyId": "KB-ORIGINAL-BAIN-DE-LAIT-2HNY-canvas-fullframe-size-16x24-in",
+   "id": "KB-painting-bain-de-lait-2hny-cff-16x24"
+  },
+  {
+   "sku": "KB-ORIGINAL-BAIN-DE-LAIT-2HNY",
+   "slug": "bain-de-lait",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-36x48-in"
+   },
+   "legacyId": "KB-ORIGINAL-BAIN-DE-LAIT-2HNY-canvas-fullframe-size-36x48-in",
+   "id": "KB-painting-bain-de-lait-2hny-cff-36x48"
+  },
+  {
+   "sku": "KB-ORIGINAL-BAIN-DE-LAIT-2HNY",
+   "slug": "bain-de-lait",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-41x61-in"
+   },
+   "legacyId": "KB-ORIGINAL-BAIN-DE-LAIT-2HNY-canvas-fullframe-size-41x61-in",
+   "id": "KB-painting-bain-de-lait-2hny-cff-41x61"
+  },
+  {
+   "sku": "KB-ORIGINAL-BAIN-DE-LAIT-2HNY",
+   "slug": "bain-de-lait",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-43x79-in"
+   },
+   "legacyId": "KB-ORIGINAL-BAIN-DE-LAIT-2HNY-canvas-fullframe-size-43x79-in",
+   "id": "KB-painting-bain-de-lait-2hny-cff-43x79"
+  },
+  {
+   "sku": "KB-ORIGINAL-BAIN-DE-LAIT-2HNY",
+   "slug": "bain-de-lait",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-4x6-ft"
+   },
+   "legacyId": "KB-ORIGINAL-BAIN-DE-LAIT-2HNY-canvas-fullframe-size-4x6-ft",
+   "id": "KB-painting-bain-de-lait-2hny-cff-4ftx6ft"
+  },
+  {
+   "sku": "KB-ORIGINAL-BAIN-DE-LAIT-2HNY",
+   "slug": "bain-de-lait",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-36x48-in"
+   },
+   "legacyId": "KB-ORIGINAL-BAIN-DE-LAIT-2HNY-canvas-scrollframe-size-36x48-in",
+   "id": "KB-painting-bain-de-lait-2hny-csf-36x48"
+  },
+  {
+   "sku": "KB-ORIGINAL-BAIN-DE-LAIT-2HNY",
+   "slug": "bain-de-lait",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-41x61-in"
+   },
+   "legacyId": "KB-ORIGINAL-BAIN-DE-LAIT-2HNY-canvas-scrollframe-size-41x61-in",
+   "id": "KB-painting-bain-de-lait-2hny-csf-41x61"
+  },
+  {
+   "sku": "KB-ORIGINAL-BAIN-DE-LAIT-2HNY",
+   "slug": "bain-de-lait",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-43x79-in"
+   },
+   "legacyId": "KB-ORIGINAL-BAIN-DE-LAIT-2HNY-canvas-scrollframe-size-43x79-in",
+   "id": "KB-painting-bain-de-lait-2hny-csf-43x79"
+  },
+  {
+   "sku": "KB-ORIGINAL-BAIN-DE-LAIT-2HNY",
+   "slug": "bain-de-lait",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-4x6-ft"
+   },
+   "legacyId": "KB-ORIGINAL-BAIN-DE-LAIT-2HNY-canvas-scrollframe-size-4x6-ft",
+   "id": "KB-painting-bain-de-lait-2hny-csf-4ftx6ft"
+  },
+  {
+   "sku": "KB-ORIGINAL-BAIN-DE-LAIT-2HNY",
+   "slug": "bain-de-lait",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "noFrame",
+    "size": "size-16x24-in"
+   },
+   "legacyId": "KB-ORIGINAL-BAIN-DE-LAIT-2HNY-canvas-noframe-size-16x24-in",
+   "id": "KB-painting-bain-de-lait-2hny-cnf-16x24"
+  },
+  {
+   "sku": "SQ3197482",
+   "slug": "balance-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ3197482",
+   "id": "SQ3197482"
+  },
+  {
+   "sku": "SQ2063781",
+   "slug": "battle-ground-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ2063781",
+   "id": "SQ2063781"
+  },
+  {
+   "sku": "SQ2661582",
+   "slug": "better-days-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ2661582",
+   "id": "SQ2661582"
+  },
+  {
+   "sku": "SQ7316109",
+   "slug": "birds-got-their-wings-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ7316109",
+   "id": "SQ7316109"
+  },
+  {
+   "sku": "SQ3282956",
+   "slug": "blue-horses-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ3282956",
+   "id": "SQ3282956"
+  },
+  {
+   "sku": "SQ5014881",
+   "slug": "bol-dair-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ5014881",
+   "id": "SQ5014881"
+  },
+  {
+   "sku": "SQ8203571",
+   "slug": "boss-lady-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ8203571",
+   "id": "SQ8203571"
+  },
+  {
+   "sku": "KB-PRINT-BRIGHT-23RP",
+   "slug": "bright",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-24x48-in"
+   },
+   "legacyId": "KB-PRINT-BRIGHT-23RP-canvas-fullframe-size-24x48-in",
+   "id": "KB-print-bright-23rp-cff-24x48"
+  },
+  {
+   "sku": "KB-PRINT-BRIGHT-23RP",
+   "slug": "bright",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-24x68-in"
+   },
+   "legacyId": "KB-PRINT-BRIGHT-23RP-canvas-fullframe-size-24x68-in",
+   "id": "KB-print-bright-23rp-cff-24x68"
+  },
+  {
+   "sku": "KB-PRINT-BRIGHT-23RP",
+   "slug": "bright",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-3x7-ft"
+   },
+   "legacyId": "KB-PRINT-BRIGHT-23RP-canvas-fullframe-size-3x7-ft",
+   "id": "KB-PRINT-BRIGHT-23RP-canvas-fullframe-size-3x7-ft"
+  },
+  {
+   "sku": "KB-PRINT-BRIGHT-23RP",
+   "slug": "bright",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-6f5e9c6d"
+   },
+   "legacyId": "KB-PRINT-BRIGHT-23RP-canvas-fullframe-size-6f5e9c6d",
+   "id": "KB-print-bright-23rp-cff-13x35"
+  },
+  {
+   "sku": "KB-PRINT-BRIGHT-23RP",
+   "slug": "bright",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-24x48-in"
+   },
+   "legacyId": "KB-PRINT-BRIGHT-23RP-canvas-scrollframe-size-24x48-in",
+   "id": "KB-print-bright-23rp-csf-24x48"
+  },
+  {
+   "sku": "KB-PRINT-BRIGHT-23RP",
+   "slug": "bright",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-24x68-in"
+   },
+   "legacyId": "KB-PRINT-BRIGHT-23RP-canvas-scrollframe-size-24x68-in",
+   "id": "KB-print-bright-23rp-csf-24x68"
+  },
+  {
+   "sku": "KB-PRINT-BRIGHT-23RP",
+   "slug": "bright",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-3x7-ft"
+   },
+   "legacyId": "KB-PRINT-BRIGHT-23RP-canvas-scrollframe-size-3x7-ft",
+   "id": "KB-print-bright-23rp-csf-3ftx7ft"
+  },
+  {
+   "sku": "KB-PRINT-BRIGHT-23RP",
+   "slug": "bright",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "noFrame",
+    "size": "size-6f5e9c6d"
+   },
+   "legacyId": "KB-PRINT-BRIGHT-23RP-canvas-noframe-size-6f5e9c6d",
+   "id": "KB-PRINT-BRIGHT-23RP-canvas-noframe-size-6f5e9c6d"
+  },
+  {
+   "sku": "SQ3634885",
+   "slug": "brise-matinale-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ3634885",
+   "id": "SQ3634885"
+  },
+  {
+   "sku": "SQ0310547",
+   "slug": "bronze-chair-2",
+   "isPrint": false,
+   "topCategorySlug": "furniture",
+   "selection": {},
+   "legacyId": "SQ0310547",
+   "id": "SQ0310547"
+  },
+  {
+   "sku": "SQ6904129",
+   "slug": "bronze-chair-4",
+   "isPrint": false,
+   "topCategorySlug": "furniture",
+   "selection": {},
+   "legacyId": "SQ6904129",
+   "id": "SQ6904129"
+  },
+  {
+   "sku": "SQ1097022",
+   "slug": "bronze-sofa",
+   "isPrint": false,
+   "topCategorySlug": "furniture",
+   "selection": {},
+   "legacyId": "SQ1097022",
+   "id": "SQ1097022"
+  },
+  {
+   "sku": "SQ1521361",
+   "slug": "buffet-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ1521361",
+   "id": "SQ1521361"
+  },
+  {
+   "sku": "SQ6015593",
+   "slug": "campagnons",
+   "isPrint": false,
+   "topCategorySlug": "painted-books",
+   "selection": {},
+   "legacyId": "SQ6015593",
+   "id": "SQ6015593"
+  },
+  {
+   "sku": "SQ0164617",
+   "slug": "cartesian-thinkers-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ0164617",
+   "id": "SQ0164617"
+  },
+  {
+   "sku": "SQ3245696",
+   "slug": "cavalier-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ3245696",
+   "id": "SQ3245696"
+  },
+  {
+   "sku": "SQ9027255",
+   "slug": "chant-de-btail-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ9027255",
+   "id": "SQ9027255"
+  },
+  {
+   "sku": "SQ0433481",
+   "slug": "chorgraphie-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ0433481",
+   "id": "SQ0433481"
+  },
+  {
+   "sku": "SQ7722763",
+   "slug": "communion-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ7722763",
+   "id": "SQ7722763"
+  },
+  {
+   "sku": "SQ3843527",
+   "slug": "complices-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ3843527",
+   "id": "SQ3843527"
+  },
+  {
+   "sku": "SQ4632708",
+   "slug": "conflit-dintrts-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ4632708",
+   "id": "SQ4632708"
+  },
+  {
+   "sku": "SQ6985877",
+   "slug": "confrontation-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ6985877",
+   "id": "SQ6985877"
+  },
+  {
+   "sku": "SQ5987431",
+   "slug": "conspiracy-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ5987431",
+   "id": "SQ5987431"
+  },
+  {
+   "sku": "SQ0636546",
+   "slug": "dans-les-ombres-des-falaises-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ0636546",
+   "id": "SQ0636546"
+  },
+  {
+   "sku": "SQ1870476",
+   "slug": "decisions-valley-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ1870476",
+   "id": "SQ1870476"
+  },
+  {
+   "sku": "SQ5320876",
+   "slug": "des-fauves-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ5320876",
+   "id": "SQ5320876"
+  },
+  {
+   "sku": "SQ5385853",
+   "slug": "desires-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ5385853",
+   "id": "SQ5385853"
+  },
+  {
+   "sku": "SQ4353627",
+   "slug": "determined-1-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ4353627",
+   "id": "SQ4353627"
+  },
+  {
+   "sku": "SQ7486632",
+   "slug": "determined-2-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ7486632",
+   "id": "SQ7486632"
+  },
+  {
+   "sku": "SQ8685183",
+   "slug": "different-time-zones-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ8685183",
+   "id": "SQ8685183"
+  },
+  {
+   "sku": "SQ6487928",
+   "slug": "doctor-evil-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ6487928",
+   "id": "SQ6487928"
+  },
+  {
+   "sku": "SQ3264112",
+   "slug": "dpourvue-de-lourdeur-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ3264112",
+   "id": "SQ3264112"
+  },
+  {
+   "sku": "KB-PRINT-DREAMER-MELN",
+   "slug": "dreamer",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-4x6-ft"
+   },
+   "legacyId": "KB-PRINT-DREAMER-MELN-canvas-fullframe-size-4x6-ft",
+   "id": "KB-PRINT-DREAMER-MELN-canvas-fullframe-size-4x6-ft"
+  },
+  {
+   "sku": "KB-PRINT-DREAMER-MELN",
+   "slug": "dreamer",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-43x79-in"
+   },
+   "legacyId": "KB-PRINT-DREAMER-MELN-canvas-fullframe-size-43x79-in",
+   "id": "KB-print-dreamer-meln-cff-43x79"
+  },
+  {
+   "sku": "KB-PRINT-DREAMER-MELN",
+   "slug": "dreamer",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-41x61-in"
+   },
+   "legacyId": "KB-PRINT-DREAMER-MELN-canvas-fullframe-size-41x61-in",
+   "id": "KB-print-dreamer-meln-cff-41x61"
+  },
+  {
+   "sku": "KB-PRINT-DREAMER-MELN",
+   "slug": "dreamer",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-36x48-in"
+   },
+   "legacyId": "KB-PRINT-DREAMER-MELN-canvas-fullframe-size-36x48-in",
+   "id": "KB-print-dreamer-meln-cff-36x48"
+  },
+  {
+   "sku": "KB-PRINT-DREAMER-MELN",
+   "slug": "dreamer",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-17x24-in"
+   },
+   "legacyId": "KB-PRINT-DREAMER-MELN-canvas-fullframe-size-17x24-in",
+   "id": "KB-print-dreamer-meln-cff-17x24"
+  },
+  {
+   "sku": "KB-PRINT-DREAMER-MELN",
+   "slug": "dreamer",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-4x6-ft"
+   },
+   "legacyId": "KB-PRINT-DREAMER-MELN-canvas-scrollframe-size-4x6-ft",
+   "id": "KB-print-dreamer-meln-csf-4ftx6ft"
+  },
+  {
+   "sku": "KB-PRINT-DREAMER-MELN",
+   "slug": "dreamer",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-43x79-in"
+   },
+   "legacyId": "KB-PRINT-DREAMER-MELN-canvas-scrollframe-size-43x79-in",
+   "id": "KB-print-dreamer-meln-csf-43x79"
+  },
+  {
+   "sku": "KB-PRINT-DREAMER-MELN",
+   "slug": "dreamer",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-41x61-in"
+   },
+   "legacyId": "KB-PRINT-DREAMER-MELN-canvas-scrollframe-size-41x61-in",
+   "id": "KB-print-dreamer-meln-csf-41x61"
+  },
+  {
+   "sku": "KB-PRINT-DREAMER-MELN",
+   "slug": "dreamer",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-36x48-in"
+   },
+   "legacyId": "KB-PRINT-DREAMER-MELN-canvas-scrollframe-size-36x48-in",
+   "id": "KB-print-dreamer-meln-csf-36x48"
+  },
+  {
+   "sku": "KB-PRINT-DREAMER-MELN",
+   "slug": "dreamer",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "noFrame",
+    "size": "size-17x24-in"
+   },
+   "legacyId": "KB-PRINT-DREAMER-MELN-canvas-noframe-size-17x24-in",
+   "id": "KB-PRINT-DREAMER-MELN-canvas-noframe-size-17x24-in"
+  },
+  {
+   "sku": "SQ3782188",
+   "slug": "dry-whirlpool-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ3782188",
+   "id": "SQ3782188"
+  },
+  {
+   "sku": "SQ0762652",
+   "slug": "du-ski-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ0762652",
+   "id": "SQ0762652"
+  },
+  {
+   "sku": "SQ4263386",
+   "slug": "ecriture-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ4263386",
+   "id": "SQ4263386"
+  },
+  {
+   "sku": "SQ0194590",
+   "slug": "efforts-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ0194590",
+   "id": "SQ0194590"
+  },
+  {
+   "sku": "SQ2538397",
+   "slug": "effrayer-la-peur-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ2538397",
+   "id": "SQ2538397"
+  },
+  {
+   "sku": "SQ5709062",
+   "slug": "efrayed-by-whirlpool-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ5709062",
+   "id": "SQ5709062"
+  },
+  {
+   "sku": "SQ1896215",
+   "slug": "ego-trip-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ1896215",
+   "id": "SQ1896215"
+  },
+  {
+   "sku": "SQ5579608",
+   "slug": "egyptian-princess-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ5579608",
+   "id": "SQ5579608"
+  },
+  {
+   "sku": "SQ4063014",
+   "slug": "en-caval-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ4063014",
+   "id": "SQ4063014"
+  },
+  {
+   "sku": "SQ8896821",
+   "slug": "endurance-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ8896821",
+   "id": "SQ8896821"
+  },
+  {
+   "sku": "SQ2612501",
+   "slug": "enlightened-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ2612501",
+   "id": "SQ2612501"
+  },
+  {
+   "sku": "SQ6362093",
+   "slug": "eye-and-eye-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ6362093",
+   "id": "SQ6362093"
+  },
+  {
+   "sku": "SQ8273348",
+   "slug": "face-challenges-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ8273348",
+   "id": "SQ8273348"
+  },
+  {
+   "sku": "KB-ORIGINAL-FACING-FORM-BMLD",
+   "slug": "facing-form",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-16x24-in"
+   },
+   "legacyId": "KB-ORIGINAL-FACING-FORM-BMLD-canvas-fullframe-size-16x24-in",
+   "id": "KB-painting-facing-form-bmld-cff-16x24"
+  },
+  {
+   "sku": "KB-ORIGINAL-FACING-FORM-BMLD",
+   "slug": "facing-form",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-36x48-in"
+   },
+   "legacyId": "KB-ORIGINAL-FACING-FORM-BMLD-canvas-fullframe-size-36x48-in",
+   "id": "KB-painting-facing-form-bmld-cff-36x48"
+  },
+  {
+   "sku": "KB-ORIGINAL-FACING-FORM-BMLD",
+   "slug": "facing-form",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-41x61-in"
+   },
+   "legacyId": "KB-ORIGINAL-FACING-FORM-BMLD-canvas-fullframe-size-41x61-in",
+   "id": "KB-painting-facing-form-bmld-cff-41x61"
+  },
+  {
+   "sku": "KB-ORIGINAL-FACING-FORM-BMLD",
+   "slug": "facing-form",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-43x79-in"
+   },
+   "legacyId": "KB-ORIGINAL-FACING-FORM-BMLD-canvas-fullframe-size-43x79-in",
+   "id": "KB-painting-facing-form-bmld-cff-43x79"
+  },
+  {
+   "sku": "KB-ORIGINAL-FACING-FORM-BMLD",
+   "slug": "facing-form",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-4x6-ft"
+   },
+   "legacyId": "KB-ORIGINAL-FACING-FORM-BMLD-canvas-fullframe-size-4x6-ft",
+   "id": "KB-painting-facing-form-bmld-cff-4ftx6ft"
+  },
+  {
+   "sku": "KB-ORIGINAL-FACING-FORM-BMLD",
+   "slug": "facing-form",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-36x48-in"
+   },
+   "legacyId": "KB-ORIGINAL-FACING-FORM-BMLD-canvas-scrollframe-size-36x48-in",
+   "id": "KB-painting-facing-form-bmld-csf-36x48"
+  },
+  {
+   "sku": "KB-ORIGINAL-FACING-FORM-BMLD",
+   "slug": "facing-form",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-41x61-in"
+   },
+   "legacyId": "KB-ORIGINAL-FACING-FORM-BMLD-canvas-scrollframe-size-41x61-in",
+   "id": "KB-painting-facing-form-bmld-csf-41x61"
+  },
+  {
+   "sku": "KB-ORIGINAL-FACING-FORM-BMLD",
+   "slug": "facing-form",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-43x79-in"
+   },
+   "legacyId": "KB-ORIGINAL-FACING-FORM-BMLD-canvas-scrollframe-size-43x79-in",
+   "id": "KB-painting-facing-form-bmld-csf-43x79"
+  },
+  {
+   "sku": "KB-ORIGINAL-FACING-FORM-BMLD",
+   "slug": "facing-form",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-4x6-ft"
+   },
+   "legacyId": "KB-ORIGINAL-FACING-FORM-BMLD-canvas-scrollframe-size-4x6-ft",
+   "id": "KB-painting-facing-form-bmld-csf-4ftx6ft"
+  },
+  {
+   "sku": "KB-ORIGINAL-FACING-FORM-BMLD",
+   "slug": "facing-form",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "noFrame",
+    "size": "size-16x24-in"
+   },
+   "legacyId": "KB-ORIGINAL-FACING-FORM-BMLD-canvas-noframe-size-16x24-in",
+   "id": "KB-painting-facing-form-bmld-cnf-16x24"
+  },
+  {
+   "sku": "SQ5107040",
+   "slug": "familiar-with-solitude-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ5107040",
+   "id": "SQ5107040"
+  },
+  {
+   "sku": "SQ9533678",
+   "slug": "family-members-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ9533678",
+   "id": "SQ9533678"
+  },
+  {
+   "sku": "SQ3828773",
+   "slug": "fashion-show-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ3828773",
+   "id": "SQ3828773"
+  },
+  {
+   "sku": "SQ3015073",
+   "slug": "feeling-protected-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ3015073",
+   "id": "SQ3015073"
+  },
+  {
+   "sku": "SQ2762612",
+   "slug": "femme-portant-du-rouge-a-lvres-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ2762612",
+   "id": "SQ2762612"
+  },
+  {
+   "sku": "SQ2563253",
+   "slug": "first-day-of-school-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ2563253",
+   "id": "SQ2563253"
+  },
+  {
+   "sku": "SQ1632468",
+   "slug": "fluffy",
+   "isPrint": false,
+   "topCategorySlug": "painted-books",
+   "selection": {},
+   "legacyId": "SQ1632468",
+   "id": "SQ1632468"
+  },
+  {
+   "sku": "SQ3133068",
+   "slug": "following-the-strip-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ3133068",
+   "id": "SQ3133068"
+  },
+  {
+   "sku": "SQ6573613",
+   "slug": "for-a-new-adventure-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ6573613",
+   "id": "SQ6573613"
+  },
+  {
+   "sku": "SQ3857382",
+   "slug": "force-sunir-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ3857382",
+   "id": "SQ3857382"
+  },
+  {
+   "sku": "SQ8735248",
+   "slug": "forward-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ8735248",
+   "id": "SQ8735248"
+  },
+  {
+   "sku": "SQ5303131",
+   "slug": "from-mountain-to-prairie-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ5303131",
+   "id": "SQ5303131"
+  },
+  {
+   "sku": "SQ1812627",
+   "slug": "give-and-take-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ1812627",
+   "id": "SQ1812627"
+  },
+  {
+   "sku": "SQ0632009",
+   "slug": "got-it-gether-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ0632009",
+   "id": "SQ0632009"
+  },
+  {
+   "sku": "SQ6003662",
+   "slug": "groove-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ6003662",
+   "id": "SQ6003662"
+  },
+  {
+   "sku": "SQ9297527",
+   "slug": "guardian-angel",
+   "isPrint": false,
+   "topCategorySlug": "painted-books",
+   "selection": {},
+   "legacyId": "SQ9297527",
+   "id": "SQ9297527"
+  },
+  {
+   "sku": "SQ2627920",
+   "slug": "h5jpof2jl8cr3ebbxawnlimtub0h3t",
+   "isPrint": false,
+   "topCategorySlug": "textiles",
+   "selection": {},
+   "legacyId": "SQ2627920",
+   "id": "SQ2627920"
+  },
+  {
+   "sku": "SQ3868502",
+   "slug": "hauling-ass-together-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ3868502",
+   "id": "SQ3868502"
+  },
+  {
+   "sku": "SQ6492314",
+   "slug": "haunted-by-her-past-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ6492314",
+   "id": "SQ6492314"
+  },
+  {
+   "sku": "KB-PRINT-HEALER-A6PF",
+   "slug": "healer",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-16x24-in"
+   },
+   "legacyId": "KB-PRINT-HEALER-A6PF-canvas-fullframe-size-16x24-in",
+   "id": "KB-print-healer-a6pf-cff-16x24"
+  },
+  {
+   "sku": "KB-PRINT-HEALER-A6PF",
+   "slug": "healer",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-36x48-in"
+   },
+   "legacyId": "KB-PRINT-HEALER-A6PF-canvas-fullframe-size-36x48-in",
+   "id": "KB-print-healer-a6pf-cff-36x48"
+  },
+  {
+   "sku": "KB-PRINT-HEALER-A6PF",
+   "slug": "healer",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-41x61-in"
+   },
+   "legacyId": "KB-PRINT-HEALER-A6PF-canvas-fullframe-size-41x61-in",
+   "id": "KB-print-healer-a6pf-cff-41x61"
+  },
+  {
+   "sku": "KB-PRINT-HEALER-A6PF",
+   "slug": "healer",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-43x79-in"
+   },
+   "legacyId": "KB-PRINT-HEALER-A6PF-canvas-fullframe-size-43x79-in",
+   "id": "KB-print-healer-a6pf-cff-43x79"
+  },
+  {
+   "sku": "KB-PRINT-HEALER-A6PF",
+   "slug": "healer",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-4x6-ft"
+   },
+   "legacyId": "KB-PRINT-HEALER-A6PF-canvas-fullframe-size-4x6-ft",
+   "id": "KB-PRINT-HEALER-A6PF-canvas-fullframe-size-4x6-ft"
+  },
+  {
+   "sku": "KB-PRINT-HEALER-A6PF",
+   "slug": "healer",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-36x48-in"
+   },
+   "legacyId": "KB-PRINT-HEALER-A6PF-canvas-scrollframe-size-36x48-in",
+   "id": "KB-print-healer-a6pf-csf-36x48"
+  },
+  {
+   "sku": "KB-PRINT-HEALER-A6PF",
+   "slug": "healer",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-41x61-in"
+   },
+   "legacyId": "KB-PRINT-HEALER-A6PF-canvas-scrollframe-size-41x61-in",
+   "id": "KB-print-healer-a6pf-csf-41x61"
+  },
+  {
+   "sku": "KB-PRINT-HEALER-A6PF",
+   "slug": "healer",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-43x79-in"
+   },
+   "legacyId": "KB-PRINT-HEALER-A6PF-canvas-scrollframe-size-43x79-in",
+   "id": "KB-print-healer-a6pf-csf-43x79"
+  },
+  {
+   "sku": "KB-PRINT-HEALER-A6PF",
+   "slug": "healer",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-4x6-ft"
+   },
+   "legacyId": "KB-PRINT-HEALER-A6PF-canvas-scrollframe-size-4x6-ft",
+   "id": "KB-print-healer-a6pf-csf-4ftx6ft"
+  },
+  {
+   "sku": "KB-PRINT-HEALER-A6PF",
+   "slug": "healer",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "noFrame",
+    "size": "size-16x24-in"
+   },
+   "legacyId": "KB-PRINT-HEALER-A6PF-canvas-noframe-size-16x24-in",
+   "id": "KB-PRINT-HEALER-A6PF-canvas-noframe-size-16x24-in"
+  },
+  {
+   "sku": "KB-ORIGINAL-HERD-IN-A-VALLEY-ETBR",
+   "slug": "herd-in-a-valley",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-4x6-ft"
+   },
+   "legacyId": "KB-ORIGINAL-HERD-IN-A-VALLEY-ETBR-canvas-fullframe-size-4x6-ft",
+   "id": "KB-painting-herd-in-a-valle-etbr-cff-4ftx6ft"
+  },
+  {
+   "sku": "KB-ORIGINAL-HERD-IN-A-VALLEY-ETBR",
+   "slug": "herd-in-a-valley",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-43x79-in"
+   },
+   "legacyId": "KB-ORIGINAL-HERD-IN-A-VALLEY-ETBR-canvas-fullframe-size-43x79-in",
+   "id": "KB-painting-herd-in-a-valle-etbr-cff-43x79"
+  },
+  {
+   "sku": "KB-ORIGINAL-HERD-IN-A-VALLEY-ETBR",
+   "slug": "herd-in-a-valley",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-41x61-in"
+   },
+   "legacyId": "KB-ORIGINAL-HERD-IN-A-VALLEY-ETBR-canvas-fullframe-size-41x61-in",
+   "id": "KB-painting-herd-in-a-valle-etbr-cff-41x61"
+  },
+  {
+   "sku": "KB-ORIGINAL-HERD-IN-A-VALLEY-ETBR",
+   "slug": "herd-in-a-valley",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-36x48-in"
+   },
+   "legacyId": "KB-ORIGINAL-HERD-IN-A-VALLEY-ETBR-canvas-fullframe-size-36x48-in",
+   "id": "KB-painting-herd-in-a-valle-etbr-cff-36x48"
+  },
+  {
+   "sku": "KB-ORIGINAL-HERD-IN-A-VALLEY-ETBR",
+   "slug": "herd-in-a-valley",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-16x24-in"
+   },
+   "legacyId": "KB-ORIGINAL-HERD-IN-A-VALLEY-ETBR-canvas-fullframe-size-16x24-in",
+   "id": "KB-painting-herd-in-a-valle-etbr-cff-16x24"
+  },
+  {
+   "sku": "KB-ORIGINAL-HERD-IN-A-VALLEY-ETBR",
+   "slug": "herd-in-a-valley",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-4x6-ft"
+   },
+   "legacyId": "KB-ORIGINAL-HERD-IN-A-VALLEY-ETBR-canvas-scrollframe-size-4x6-ft",
+   "id": "KB-painting-herd-in-a-valle-etbr-csf-4ftx6ft"
+  },
+  {
+   "sku": "KB-ORIGINAL-HERD-IN-A-VALLEY-ETBR",
+   "slug": "herd-in-a-valley",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-43x79-in"
+   },
+   "legacyId": "KB-ORIGINAL-HERD-IN-A-VALLEY-ETBR-canvas-scrollframe-size-43x79-in",
+   "id": "KB-painting-herd-in-a-valle-etbr-csf-43x79"
+  },
+  {
+   "sku": "KB-ORIGINAL-HERD-IN-A-VALLEY-ETBR",
+   "slug": "herd-in-a-valley",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-41x61-in"
+   },
+   "legacyId": "KB-ORIGINAL-HERD-IN-A-VALLEY-ETBR-canvas-scrollframe-size-41x61-in",
+   "id": "KB-painting-herd-in-a-valle-etbr-csf-41x61"
+  },
+  {
+   "sku": "KB-ORIGINAL-HERD-IN-A-VALLEY-ETBR",
+   "slug": "herd-in-a-valley",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-36x48-in"
+   },
+   "legacyId": "KB-ORIGINAL-HERD-IN-A-VALLEY-ETBR-canvas-scrollframe-size-36x48-in",
+   "id": "KB-painting-herd-in-a-valle-etbr-csf-36x48"
+  },
+  {
+   "sku": "KB-ORIGINAL-HERD-IN-A-VALLEY-ETBR",
+   "slug": "herd-in-a-valley",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "noFrame",
+    "size": "size-16x24-in"
+   },
+   "legacyId": "KB-ORIGINAL-HERD-IN-A-VALLEY-ETBR-canvas-noframe-size-16x24-in",
+   "id": "KB-painting-herd-in-a-valle-etbr-cnf-16x24"
+  },
+  {
+   "sku": "KB-PRINT-HERD-IN-ABONDANCE-8Z6S",
+   "slug": "herd-in-abondance",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-4x6-ft"
+   },
+   "legacyId": "KB-PRINT-HERD-IN-ABONDANCE-8Z6S-canvas-fullframe-size-4x6-ft",
+   "id": "KB-print-herd-in-abondan-8z6s-cff-4ftx6ft"
+  },
+  {
+   "sku": "KB-PRINT-HERD-IN-ABONDANCE-8Z6S",
+   "slug": "herd-in-abondance",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-43x79-in"
+   },
+   "legacyId": "KB-PRINT-HERD-IN-ABONDANCE-8Z6S-canvas-fullframe-size-43x79-in",
+   "id": "KB-print-herd-in-abondan-8z6s-cff-43x79"
+  },
+  {
+   "sku": "KB-PRINT-HERD-IN-ABONDANCE-8Z6S",
+   "slug": "herd-in-abondance",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-41x61-in"
+   },
+   "legacyId": "KB-PRINT-HERD-IN-ABONDANCE-8Z6S-canvas-fullframe-size-41x61-in",
+   "id": "KB-print-herd-in-abondan-8z6s-cff-41x61"
+  },
+  {
+   "sku": "KB-PRINT-HERD-IN-ABONDANCE-8Z6S",
+   "slug": "herd-in-abondance",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-36x48-in"
+   },
+   "legacyId": "KB-PRINT-HERD-IN-ABONDANCE-8Z6S-canvas-fullframe-size-36x48-in",
+   "id": "KB-print-herd-in-abondan-8z6s-cff-36x48"
+  },
+  {
+   "sku": "KB-PRINT-HERD-IN-ABONDANCE-8Z6S",
+   "slug": "herd-in-abondance",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-4x6-ft"
+   },
+   "legacyId": "KB-PRINT-HERD-IN-ABONDANCE-8Z6S-canvas-scrollframe-size-4x6-ft",
+   "id": "KB-print-herd-in-abondan-8z6s-csf-4ftx6ft"
+  },
+  {
+   "sku": "KB-PRINT-HERD-IN-ABONDANCE-8Z6S",
+   "slug": "herd-in-abondance",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-43x79-in"
+   },
+   "legacyId": "KB-PRINT-HERD-IN-ABONDANCE-8Z6S-canvas-scrollframe-size-43x79-in",
+   "id": "KB-print-herd-in-abondan-8z6s-csf-43x79"
+  },
+  {
+   "sku": "KB-PRINT-HERD-IN-ABONDANCE-8Z6S",
+   "slug": "herd-in-abondance",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-41x61-in"
+   },
+   "legacyId": "KB-PRINT-HERD-IN-ABONDANCE-8Z6S-canvas-scrollframe-size-41x61-in",
+   "id": "KB-print-herd-in-abondan-8z6s-csf-41x61"
+  },
+  {
+   "sku": "KB-PRINT-HERD-IN-ABONDANCE-8Z6S",
+   "slug": "herd-in-abondance",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-36x48-in"
+   },
+   "legacyId": "KB-PRINT-HERD-IN-ABONDANCE-8Z6S-canvas-scrollframe-size-36x48-in",
+   "id": "KB-print-herd-in-abondan-8z6s-csf-36x48"
+  },
+  {
+   "sku": "SQ4038717",
+   "slug": "his-own-king-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ4038717",
+   "id": "SQ4038717"
+  },
+  {
+   "sku": "KB-PRINT-HOMME-AND-FEMME-FL3V",
+   "slug": "homme-and-femme",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-24x48-in",
+    "edition": "pair"
+   },
+   "legacyId": "KB-PRINT-HOMME-AND-FEMME-FL3V-canvas-fullframe-size-24x48-in-pair",
+   "id": "KB-print-homme-and-femme-fl3v-cff-24x48"
+  },
+  {
+   "sku": "KB-PRINT-HOMME-AND-FEMME-FL3V",
+   "slug": "homme-and-femme",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-24x68-in",
+    "edition": "pair"
+   },
+   "legacyId": "KB-PRINT-HOMME-AND-FEMME-FL3V-canvas-fullframe-size-24x68-in-pair",
+   "id": "KB-print-homme-and-femme-fl3v-cff-24x68"
+  },
+  {
+   "sku": "KB-PRINT-HOMME-AND-FEMME-FL3V",
+   "slug": "homme-and-femme",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-3x7-ft",
+    "edition": "pair"
+   },
+   "legacyId": "KB-PRINT-HOMME-AND-FEMME-FL3V-canvas-fullframe-size-3x7-ft-pair",
+   "id": "KB-print-homme-and-femme-fl3v-cff-3ftx7ft"
+  },
+  {
+   "sku": "KB-PRINT-HOMME-AND-FEMME-FL3V",
+   "slug": "homme-and-femme",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-24x48-in",
+    "edition": "pair"
+   },
+   "legacyId": "KB-PRINT-HOMME-AND-FEMME-FL3V-canvas-scrollframe-size-24x48-in-pair",
+   "id": "KB-print-homme-and-femme-fl3v-csf-24x48"
+  },
+  {
+   "sku": "KB-PRINT-HOMME-AND-FEMME-FL3V",
+   "slug": "homme-and-femme",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-24x68-in",
+    "edition": "pair"
+   },
+   "legacyId": "KB-PRINT-HOMME-AND-FEMME-FL3V-canvas-scrollframe-size-24x68-in-pair",
+   "id": "KB-print-homme-and-femme-fl3v-csf-24x68"
+  },
+  {
+   "sku": "KB-PRINT-HOMME-AND-FEMME-FL3V",
+   "slug": "homme-and-femme",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-3x7-ft",
+    "edition": "pair"
+   },
+   "legacyId": "KB-PRINT-HOMME-AND-FEMME-FL3V-canvas-scrollframe-size-3x7-ft-pair",
+   "id": "KB-print-homme-and-femme-fl3v-csf-3ftx7ft"
+  },
+  {
+   "sku": "KB-PRINT-HOMME-AND-FEMME-FL3V",
+   "slug": "homme-and-femme",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-24-5x70-5-in",
+    "edition": "pair"
+   },
+   "legacyId": "KB-PRINT-HOMME-AND-FEMME-FL3V-canvas-scrollframe-size-24-5x70-5-in-pair",
+   "id": "KB-print-homme-and-femme-fl3v-csf-24.5x70.5"
+  },
+  {
+   "sku": "KB-PRINT-HOMME-AND-FEMME-FL3V",
+   "slug": "homme-and-femme",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-24x48-in",
+    "edition": "individual",
+    "panel": "panel-1"
+   },
+   "legacyId": "KB-PRINT-HOMME-AND-FEMME-FL3V-canvas-fullframe-size-24x48-in-individual-panel-1",
+   "id": "KB-print-homme-and-femme-fl3v-cff-24x48-p1"
+  },
+  {
+   "sku": "KB-PRINT-HOMME-AND-FEMME-FL3V",
+   "slug": "homme-and-femme",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-24x48-in",
+    "edition": "individual",
+    "panel": "panel-2"
+   },
+   "legacyId": "KB-PRINT-HOMME-AND-FEMME-FL3V-canvas-fullframe-size-24x48-in-individual-panel-2",
+   "id": "KB-print-homme-and-femme-fl3v-cff-24x48-p2"
+  },
+  {
+   "sku": "KB-PRINT-HOMME-AND-FEMME-FL3V",
+   "slug": "homme-and-femme",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-24x68-in",
+    "edition": "individual",
+    "panel": "panel-1"
+   },
+   "legacyId": "KB-PRINT-HOMME-AND-FEMME-FL3V-canvas-fullframe-size-24x68-in-individual-panel-1",
+   "id": "KB-print-homme-and-femme-fl3v-cff-24x68-p1"
+  },
+  {
+   "sku": "KB-PRINT-HOMME-AND-FEMME-FL3V",
+   "slug": "homme-and-femme",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-24x68-in",
+    "edition": "individual",
+    "panel": "panel-2"
+   },
+   "legacyId": "KB-PRINT-HOMME-AND-FEMME-FL3V-canvas-fullframe-size-24x68-in-individual-panel-2",
+   "id": "KB-print-homme-and-femme-fl3v-cff-24x68-p2"
+  },
+  {
+   "sku": "KB-PRINT-HOMME-AND-FEMME-FL3V",
+   "slug": "homme-and-femme",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-3x7-ft",
+    "edition": "individual",
+    "panel": "panel-1"
+   },
+   "legacyId": "KB-PRINT-HOMME-AND-FEMME-FL3V-canvas-fullframe-size-3x7-ft-individual-panel-1",
+   "id": "KB-print-homme-and-femme-fl3v-cff-3ftx7ft-p1"
+  },
+  {
+   "sku": "KB-PRINT-HOMME-AND-FEMME-FL3V",
+   "slug": "homme-and-femme",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-3x7-ft",
+    "edition": "individual",
+    "panel": "panel-2"
+   },
+   "legacyId": "KB-PRINT-HOMME-AND-FEMME-FL3V-canvas-fullframe-size-3x7-ft-individual-panel-2",
+   "id": "KB-print-homme-and-femme-fl3v-cff-3ftx7ft-p2"
+  },
+  {
+   "sku": "KB-PRINT-HOMME-AND-FEMME-FL3V",
+   "slug": "homme-and-femme",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-24x48-in",
+    "edition": "individual",
+    "panel": "panel-1"
+   },
+   "legacyId": "KB-PRINT-HOMME-AND-FEMME-FL3V-canvas-scrollframe-size-24x48-in-individual-panel-1",
+   "id": "KB-print-homme-and-femme-fl3v-csf-24x48-p1"
+  },
+  {
+   "sku": "KB-PRINT-HOMME-AND-FEMME-FL3V",
+   "slug": "homme-and-femme",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-24x48-in",
+    "edition": "individual",
+    "panel": "panel-2"
+   },
+   "legacyId": "KB-PRINT-HOMME-AND-FEMME-FL3V-canvas-scrollframe-size-24x48-in-individual-panel-2",
+   "id": "KB-print-homme-and-femme-fl3v-csf-24x48-p2"
+  },
+  {
+   "sku": "KB-PRINT-HOMME-AND-FEMME-FL3V",
+   "slug": "homme-and-femme",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-24x68-in",
+    "edition": "individual",
+    "panel": "panel-1"
+   },
+   "legacyId": "KB-PRINT-HOMME-AND-FEMME-FL3V-canvas-scrollframe-size-24x68-in-individual-panel-1",
+   "id": "KB-print-homme-and-femme-fl3v-csf-24x68-p1"
+  },
+  {
+   "sku": "KB-PRINT-HOMME-AND-FEMME-FL3V",
+   "slug": "homme-and-femme",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-24x68-in",
+    "edition": "individual",
+    "panel": "panel-2"
+   },
+   "legacyId": "KB-PRINT-HOMME-AND-FEMME-FL3V-canvas-scrollframe-size-24x68-in-individual-panel-2",
+   "id": "KB-print-homme-and-femme-fl3v-csf-24x68-p2"
+  },
+  {
+   "sku": "KB-PRINT-HOMME-AND-FEMME-FL3V",
+   "slug": "homme-and-femme",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-3x7-ft",
+    "edition": "individual",
+    "panel": "panel-1"
+   },
+   "legacyId": "KB-PRINT-HOMME-AND-FEMME-FL3V-canvas-scrollframe-size-3x7-ft-individual-panel-1",
+   "id": "KB-print-homme-and-femme-fl3v-csf-3ftx7ft-p1"
+  },
+  {
+   "sku": "KB-PRINT-HOMME-AND-FEMME-FL3V",
+   "slug": "homme-and-femme",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-3x7-ft",
+    "edition": "individual",
+    "panel": "panel-2"
+   },
+   "legacyId": "KB-PRINT-HOMME-AND-FEMME-FL3V-canvas-scrollframe-size-3x7-ft-individual-panel-2",
+   "id": "KB-print-homme-and-femme-fl3v-csf-3ftx7ft-p2"
+  },
+  {
+   "sku": "KB-PRINT-HOMME-AND-FEMME-FL3V",
+   "slug": "homme-and-femme",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-24-5x70-5-in",
+    "edition": "individual",
+    "panel": "panel-1"
+   },
+   "legacyId": "KB-PRINT-HOMME-AND-FEMME-FL3V-canvas-scrollframe-size-24-5x70-5-in-individual-panel-1",
+   "id": "KB-print-homme-and-femme-fl3v-csf-24.5x70.5-p1"
+  },
+  {
+   "sku": "KB-PRINT-HOMME-AND-FEMME-FL3V",
+   "slug": "homme-and-femme",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-24-5x70-5-in",
+    "edition": "individual",
+    "panel": "panel-2"
+   },
+   "legacyId": "KB-PRINT-HOMME-AND-FEMME-FL3V-canvas-scrollframe-size-24-5x70-5-in-individual-panel-2",
+   "id": "KB-print-homme-and-femme-fl3v-csf-24.5x70.5-p2"
+  },
+  {
+   "sku": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4",
+   "slug": "homme-and-femme-ivory-color",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-24x48-in",
+    "edition": "pair"
+   },
+   "legacyId": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4-canvas-fullframe-size-24x48-in-pair",
+   "id": "KB-painting-homme-and-femme-b4e4-cff-24x48"
+  },
+  {
+   "sku": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4",
+   "slug": "homme-and-femme-ivory-color",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-24x68-in",
+    "edition": "pair"
+   },
+   "legacyId": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4-canvas-fullframe-size-24x68-in-pair",
+   "id": "KB-painting-homme-and-femme-b4e4-cff-24x68"
+  },
+  {
+   "sku": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4",
+   "slug": "homme-and-femme-ivory-color",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-3x7-ft",
+    "edition": "pair"
+   },
+   "legacyId": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4-canvas-fullframe-size-3x7-ft-pair",
+   "id": "KB-painting-homme-and-femme-b4e4-cff-3ftx7ft"
+  },
+  {
+   "sku": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4",
+   "slug": "homme-and-femme-ivory-color",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-6f5e9c6d",
+    "edition": "pair"
+   },
+   "legacyId": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4-canvas-fullframe-size-6f5e9c6d-pair",
+   "id": "KB-painting-homme-and-femme-b4e4-cff-13x35"
+  },
+  {
+   "sku": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4",
+   "slug": "homme-and-femme-ivory-color",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-24x48-in",
+    "edition": "pair"
+   },
+   "legacyId": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4-canvas-scrollframe-size-24x48-in-pair",
+   "id": "KB-painting-homme-and-femme-b4e4-csf-24x48"
+  },
+  {
+   "sku": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4",
+   "slug": "homme-and-femme-ivory-color",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-24x68-in",
+    "edition": "pair"
+   },
+   "legacyId": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4-canvas-scrollframe-size-24x68-in-pair",
+   "id": "KB-painting-homme-and-femme-b4e4-csf-24x68"
+  },
+  {
+   "sku": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4",
+   "slug": "homme-and-femme-ivory-color",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-3x7-ft",
+    "edition": "pair"
+   },
+   "legacyId": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4-canvas-scrollframe-size-3x7-ft-pair",
+   "id": "KB-painting-homme-and-femme-b4e4-csf-3ftx7ft"
+  },
+  {
+   "sku": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4",
+   "slug": "homme-and-femme-ivory-color",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-24-5x70-5-in",
+    "edition": "pair"
+   },
+   "legacyId": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4-canvas-scrollframe-size-24-5x70-5-in-pair",
+   "id": "KB-painting-homme-and-femme-b4e4-csf-24.5x70.5"
+  },
+  {
+   "sku": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4",
+   "slug": "homme-and-femme-ivory-color",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "noFrame",
+    "size": "size-6f5e9c6d",
+    "edition": "pair"
+   },
+   "legacyId": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4-canvas-noframe-size-6f5e9c6d-pair",
+   "id": "KB-painting-homme-and-femme-b4e4-cnf-13x35"
+  },
+  {
+   "sku": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4",
+   "slug": "homme-and-femme-ivory-color",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-24x48-in",
+    "edition": "individual",
+    "panel": "panel-1"
+   },
+   "legacyId": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4-canvas-fullframe-size-24x48-in-individual-panel-1",
+   "id": "KB-painting-homme-and-femme-b4e4-cff-24x48-p1"
+  },
+  {
+   "sku": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4",
+   "slug": "homme-and-femme-ivory-color",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-24x48-in",
+    "edition": "individual",
+    "panel": "panel-2"
+   },
+   "legacyId": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4-canvas-fullframe-size-24x48-in-individual-panel-2",
+   "id": "KB-painting-homme-and-femme-b4e4-cff-24x48-p2"
+  },
+  {
+   "sku": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4",
+   "slug": "homme-and-femme-ivory-color",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-24x68-in",
+    "edition": "individual",
+    "panel": "panel-1"
+   },
+   "legacyId": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4-canvas-fullframe-size-24x68-in-individual-panel-1",
+   "id": "KB-painting-homme-and-femme-b4e4-cff-24x68-p1"
+  },
+  {
+   "sku": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4",
+   "slug": "homme-and-femme-ivory-color",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-24x68-in",
+    "edition": "individual",
+    "panel": "panel-2"
+   },
+   "legacyId": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4-canvas-fullframe-size-24x68-in-individual-panel-2",
+   "id": "KB-painting-homme-and-femme-b4e4-cff-24x68-p2"
+  },
+  {
+   "sku": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4",
+   "slug": "homme-and-femme-ivory-color",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-3x7-ft",
+    "edition": "individual",
+    "panel": "panel-1"
+   },
+   "legacyId": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4-canvas-fullframe-size-3x7-ft-individual-panel-1",
+   "id": "KB-painting-homme-and-femme-b4e4-cff-3ftx7ft-p1"
+  },
+  {
+   "sku": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4",
+   "slug": "homme-and-femme-ivory-color",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-3x7-ft",
+    "edition": "individual",
+    "panel": "panel-2"
+   },
+   "legacyId": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4-canvas-fullframe-size-3x7-ft-individual-panel-2",
+   "id": "KB-painting-homme-and-femme-b4e4-cff-3ftx7ft-p2"
+  },
+  {
+   "sku": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4",
+   "slug": "homme-and-femme-ivory-color",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-6f5e9c6d",
+    "edition": "individual",
+    "panel": "panel-1"
+   },
+   "legacyId": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4-canvas-fullframe-size-6f5e9c6d-individual-panel-1",
+   "id": "KB-painting-homme-and-femme-b4e4-cff-13x35-p1"
+  },
+  {
+   "sku": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4",
+   "slug": "homme-and-femme-ivory-color",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-6f5e9c6d",
+    "edition": "individual",
+    "panel": "panel-2"
+   },
+   "legacyId": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4-canvas-fullframe-size-6f5e9c6d-individual-panel-2",
+   "id": "KB-painting-homme-and-femme-b4e4-cff-13x35-p2"
+  },
+  {
+   "sku": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4",
+   "slug": "homme-and-femme-ivory-color",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-24x48-in",
+    "edition": "individual",
+    "panel": "panel-1"
+   },
+   "legacyId": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4-canvas-scrollframe-size-24x48-in-individual-panel-1",
+   "id": "KB-painting-homme-and-femme-b4e4-csf-24x48-p1"
+  },
+  {
+   "sku": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4",
+   "slug": "homme-and-femme-ivory-color",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-24x48-in",
+    "edition": "individual",
+    "panel": "panel-2"
+   },
+   "legacyId": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4-canvas-scrollframe-size-24x48-in-individual-panel-2",
+   "id": "KB-painting-homme-and-femme-b4e4-csf-24x48-p2"
+  },
+  {
+   "sku": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4",
+   "slug": "homme-and-femme-ivory-color",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-24x68-in",
+    "edition": "individual",
+    "panel": "panel-1"
+   },
+   "legacyId": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4-canvas-scrollframe-size-24x68-in-individual-panel-1",
+   "id": "KB-painting-homme-and-femme-b4e4-csf-24x68-p1"
+  },
+  {
+   "sku": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4",
+   "slug": "homme-and-femme-ivory-color",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-24x68-in",
+    "edition": "individual",
+    "panel": "panel-2"
+   },
+   "legacyId": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4-canvas-scrollframe-size-24x68-in-individual-panel-2",
+   "id": "KB-painting-homme-and-femme-b4e4-csf-24x68-p2"
+  },
+  {
+   "sku": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4",
+   "slug": "homme-and-femme-ivory-color",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-3x7-ft",
+    "edition": "individual",
+    "panel": "panel-1"
+   },
+   "legacyId": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4-canvas-scrollframe-size-3x7-ft-individual-panel-1",
+   "id": "KB-painting-homme-and-femme-b4e4-csf-3ftx7ft-p1"
+  },
+  {
+   "sku": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4",
+   "slug": "homme-and-femme-ivory-color",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-3x7-ft",
+    "edition": "individual",
+    "panel": "panel-2"
+   },
+   "legacyId": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4-canvas-scrollframe-size-3x7-ft-individual-panel-2",
+   "id": "KB-painting-homme-and-femme-b4e4-csf-3ftx7ft-p2"
+  },
+  {
+   "sku": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4",
+   "slug": "homme-and-femme-ivory-color",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-24-5x70-5-in",
+    "edition": "individual",
+    "panel": "panel-1"
+   },
+   "legacyId": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4-canvas-scrollframe-size-24-5x70-5-in-individual-panel-1",
+   "id": "KB-painting-homme-and-femme-b4e4-csf-24.5x70.5-p1"
+  },
+  {
+   "sku": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4",
+   "slug": "homme-and-femme-ivory-color",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-24-5x70-5-in",
+    "edition": "individual",
+    "panel": "panel-2"
+   },
+   "legacyId": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4-canvas-scrollframe-size-24-5x70-5-in-individual-panel-2",
+   "id": "KB-painting-homme-and-femme-b4e4-csf-24.5x70.5-p2"
+  },
+  {
+   "sku": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4",
+   "slug": "homme-and-femme-ivory-color",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "noFrame",
+    "size": "size-6f5e9c6d",
+    "edition": "individual",
+    "panel": "panel-1"
+   },
+   "legacyId": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4-canvas-noframe-size-6f5e9c6d-individual-panel-1",
+   "id": "KB-painting-homme-and-femme-b4e4-cnf-13x35-p1"
+  },
+  {
+   "sku": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4",
+   "slug": "homme-and-femme-ivory-color",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "noFrame",
+    "size": "size-6f5e9c6d",
+    "edition": "individual",
+    "panel": "panel-2"
+   },
+   "legacyId": "KB-ORIGINAL-HOMME-AND-FEMME-B4E4-canvas-noframe-size-6f5e9c6d-individual-panel-2",
+   "id": "KB-painting-homme-and-femme-b4e4-cnf-13x35-p2"
+  },
+  {
+   "sku": "SQ2523115",
+   "slug": "hunters-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ2523115",
+   "id": "SQ2523115"
+  },
+  {
+   "sku": "KB-ORIGINAL-HURRY-HERD-U65K",
+   "slug": "hurry-herd",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-4x6-ft"
+   },
+   "legacyId": "KB-ORIGINAL-HURRY-HERD-U65K-canvas-fullframe-size-4x6-ft",
+   "id": "KB-painting-hurry-herd-u65k-cff-4ftx6ft"
+  },
+  {
+   "sku": "KB-ORIGINAL-HURRY-HERD-U65K",
+   "slug": "hurry-herd",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-43x79-in"
+   },
+   "legacyId": "KB-ORIGINAL-HURRY-HERD-U65K-canvas-fullframe-size-43x79-in",
+   "id": "KB-painting-hurry-herd-u65k-cff-43x79"
+  },
+  {
+   "sku": "KB-ORIGINAL-HURRY-HERD-U65K",
+   "slug": "hurry-herd",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-41x61-in"
+   },
+   "legacyId": "KB-ORIGINAL-HURRY-HERD-U65K-canvas-fullframe-size-41x61-in",
+   "id": "KB-painting-hurry-herd-u65k-cff-41x61"
+  },
+  {
+   "sku": "KB-ORIGINAL-HURRY-HERD-U65K",
+   "slug": "hurry-herd",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-36x48-in"
+   },
+   "legacyId": "KB-ORIGINAL-HURRY-HERD-U65K-canvas-fullframe-size-36x48-in",
+   "id": "KB-painting-hurry-herd-u65k-cff-36x48"
+  },
+  {
+   "sku": "KB-ORIGINAL-HURRY-HERD-U65K",
+   "slug": "hurry-herd",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-14x24-in"
+   },
+   "legacyId": "KB-ORIGINAL-HURRY-HERD-U65K-canvas-fullframe-size-14x24-in",
+   "id": "KB-painting-hurry-herd-u65k-cff-14x24"
+  },
+  {
+   "sku": "KB-ORIGINAL-HURRY-HERD-U65K",
+   "slug": "hurry-herd",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-4x6-ft"
+   },
+   "legacyId": "KB-ORIGINAL-HURRY-HERD-U65K-canvas-scrollframe-size-4x6-ft",
+   "id": "KB-painting-hurry-herd-u65k-csf-4ftx6ft"
+  },
+  {
+   "sku": "KB-ORIGINAL-HURRY-HERD-U65K",
+   "slug": "hurry-herd",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-43x79-in"
+   },
+   "legacyId": "KB-ORIGINAL-HURRY-HERD-U65K-canvas-scrollframe-size-43x79-in",
+   "id": "KB-painting-hurry-herd-u65k-csf-43x79"
+  },
+  {
+   "sku": "KB-ORIGINAL-HURRY-HERD-U65K",
+   "slug": "hurry-herd",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-41x61-in"
+   },
+   "legacyId": "KB-ORIGINAL-HURRY-HERD-U65K-canvas-scrollframe-size-41x61-in",
+   "id": "KB-painting-hurry-herd-u65k-csf-41x61"
+  },
+  {
+   "sku": "KB-ORIGINAL-HURRY-HERD-U65K",
+   "slug": "hurry-herd",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-36x48-in"
+   },
+   "legacyId": "KB-ORIGINAL-HURRY-HERD-U65K-canvas-scrollframe-size-36x48-in",
+   "id": "KB-painting-hurry-herd-u65k-csf-36x48"
+  },
+  {
+   "sku": "KB-ORIGINAL-HURRY-HERD-U65K",
+   "slug": "hurry-herd",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "noFrame",
+    "size": "size-14x24-in"
+   },
+   "legacyId": "KB-ORIGINAL-HURRY-HERD-U65K-canvas-noframe-size-14x24-in",
+   "id": "KB-painting-hurry-herd-u65k-cnf-14x24"
+  },
+  {
+   "sku": "KB-PRINT-I-AND-THE-OUTSIDE-HKHF",
+   "slug": "i-and-the-outside",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-24x48-in"
+   },
+   "legacyId": "KB-PRINT-I-AND-THE-OUTSIDE-HKHF-canvas-fullframe-size-24x48-in",
+   "id": "KB-print-i-and-the-outsi-hkhf-cff-24x48"
+  },
+  {
+   "sku": "KB-PRINT-I-AND-THE-OUTSIDE-HKHF",
+   "slug": "i-and-the-outside",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-24x68-in"
+   },
+   "legacyId": "KB-PRINT-I-AND-THE-OUTSIDE-HKHF-canvas-fullframe-size-24x68-in",
+   "id": "KB-print-i-and-the-outsi-hkhf-cff-24x68"
+  },
+  {
+   "sku": "KB-PRINT-I-AND-THE-OUTSIDE-HKHF",
+   "slug": "i-and-the-outside",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-3x7-ft"
+   },
+   "legacyId": "KB-PRINT-I-AND-THE-OUTSIDE-HKHF-canvas-fullframe-size-3x7-ft",
+   "id": "KB-print-i-and-the-outsi-hkhf-cff-3ftx7ft"
+  },
+  {
+   "sku": "KB-PRINT-I-AND-THE-OUTSIDE-HKHF",
+   "slug": "i-and-the-outside",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-24x48-in"
+   },
+   "legacyId": "KB-PRINT-I-AND-THE-OUTSIDE-HKHF-canvas-scrollframe-size-24x48-in",
+   "id": "KB-print-i-and-the-outsi-hkhf-csf-24x48"
+  },
+  {
+   "sku": "KB-PRINT-I-AND-THE-OUTSIDE-HKHF",
+   "slug": "i-and-the-outside",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-24x68-in"
+   },
+   "legacyId": "KB-PRINT-I-AND-THE-OUTSIDE-HKHF-canvas-scrollframe-size-24x68-in",
+   "id": "KB-print-i-and-the-outsi-hkhf-csf-24x68"
+  },
+  {
+   "sku": "KB-PRINT-I-AND-THE-OUTSIDE-HKHF",
+   "slug": "i-and-the-outside",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-3x7-ft"
+   },
+   "legacyId": "KB-PRINT-I-AND-THE-OUTSIDE-HKHF-canvas-scrollframe-size-3x7-ft",
+   "id": "KB-print-i-and-the-outsi-hkhf-csf-3ftx7ft"
+  },
+  {
+   "sku": "SQ3791828",
+   "slug": "in-spite-of-herself-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ3791828",
+   "id": "SQ3791828"
+  },
+  {
+   "sku": "SQ7349628",
+   "slug": "in-the-mirror-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ7349628",
+   "id": "SQ7349628"
+  },
+  {
+   "sku": "SQ7615896",
+   "slug": "in-the-shade-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ7615896",
+   "id": "SQ7615896"
+  },
+  {
+   "sku": "SQ2012577",
+   "slug": "in-the-sun-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ2012577",
+   "id": "SQ2012577"
+  },
+  {
+   "sku": "SQ7166544",
+   "slug": "insurrection-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ7166544",
+   "id": "SQ7166544"
+  },
+  {
+   "sku": "SQ1845701",
+   "slug": "journey-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ1845701",
+   "id": "SQ1845701"
+  },
+  {
+   "sku": "SQ6305701",
+   "slug": "just-us-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ6305701",
+   "id": "SQ6305701"
+  },
+  {
+   "sku": "SQ5886232",
+   "slug": "king-and-queen-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ5886232",
+   "id": "SQ5886232"
+  },
+  {
+   "sku": "SQ2713685",
+   "slug": "l5ovmt28ry3xpnazowf0xretem5fkb",
+   "isPrint": false,
+   "topCategorySlug": "furniture",
+   "selection": {},
+   "legacyId": "SQ2713685",
+   "id": "SQ2713685"
+  },
+  {
+   "sku": "SQ6651894",
+   "slug": "lady-in-red-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ6651894",
+   "id": "SQ6651894"
+  },
+  {
+   "sku": "SQ6501862",
+   "slug": "laventure-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ6501862",
+   "id": "SQ6501862"
+  },
+  {
+   "sku": "SQ8289428",
+   "slug": "leau-lpreuve-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ8289428",
+   "id": "SQ8289428"
+  },
+  {
+   "sku": "SQ0419310",
+   "slug": "left-brain-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ0419310",
+   "id": "SQ0419310"
+  },
+  {
+   "sku": "SQ4268734",
+   "slug": "les-orthodoxes-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ4268734",
+   "id": "SQ4268734"
+  },
+  {
+   "sku": "SQ4997799",
+   "slug": "les-rescapes-de-la-grande-migration-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ4997799",
+   "id": "SQ4997799"
+  },
+  {
+   "sku": "SQ3797384",
+   "slug": "less-can-be-more-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ3797384",
+   "id": "SQ3797384"
+  },
+  {
+   "sku": "SQ3442247",
+   "slug": "letting-go-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ3442247",
+   "id": "SQ3442247"
+  },
+  {
+   "sku": "SQ1845261",
+   "slug": "lieu-de-culte-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ1845261",
+   "id": "SQ1845261"
+  },
+  {
+   "sku": "KB-ORIGINAL-LIGHT-AFTER-DARK-XQ54",
+   "slug": "light-after-dark",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-43x79-in"
+   },
+   "legacyId": "KB-ORIGINAL-LIGHT-AFTER-DARK-XQ54-canvas-fullframe-size-43x79-in",
+   "id": "KB-painting-light-after-dar-xq54-cff-43x79"
+  },
+  {
+   "sku": "KB-ORIGINAL-LIGHT-AFTER-DARK-XQ54",
+   "slug": "light-after-dark",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-41x61-in"
+   },
+   "legacyId": "KB-ORIGINAL-LIGHT-AFTER-DARK-XQ54-canvas-fullframe-size-41x61-in",
+   "id": "KB-painting-light-after-dar-xq54-cff-41x61"
+  },
+  {
+   "sku": "KB-ORIGINAL-LIGHT-AFTER-DARK-XQ54",
+   "slug": "light-after-dark",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-36x48-in"
+   },
+   "legacyId": "KB-ORIGINAL-LIGHT-AFTER-DARK-XQ54-canvas-fullframe-size-36x48-in",
+   "id": "KB-painting-light-after-dar-xq54-cff-36x48"
+  },
+  {
+   "sku": "KB-ORIGINAL-LIGHT-AFTER-DARK-XQ54",
+   "slug": "light-after-dark",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-16x24-in"
+   },
+   "legacyId": "KB-ORIGINAL-LIGHT-AFTER-DARK-XQ54-canvas-fullframe-size-16x24-in",
+   "id": "KB-painting-light-after-dar-xq54-cff-16x24"
+  },
+  {
+   "sku": "KB-ORIGINAL-LIGHT-AFTER-DARK-XQ54",
+   "slug": "light-after-dark",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-41x61-in"
+   },
+   "legacyId": "KB-ORIGINAL-LIGHT-AFTER-DARK-XQ54-canvas-scrollframe-size-41x61-in",
+   "id": "KB-painting-light-after-dar-xq54-csf-41x61"
+  },
+  {
+   "sku": "KB-ORIGINAL-LIGHT-AFTER-DARK-XQ54",
+   "slug": "light-after-dark",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-36x48-in"
+   },
+   "legacyId": "KB-ORIGINAL-LIGHT-AFTER-DARK-XQ54-canvas-scrollframe-size-36x48-in",
+   "id": "KB-painting-light-after-dar-xq54-csf-36x48"
+  },
+  {
+   "sku": "KB-ORIGINAL-LIGHT-AFTER-DARK-XQ54",
+   "slug": "light-after-dark",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-73x49-in"
+   },
+   "legacyId": "KB-ORIGINAL-LIGHT-AFTER-DARK-XQ54-canvas-scrollframe-size-73x49-in",
+   "id": "KB-painting-light-after-dar-xq54-csf-73x49"
+  },
+  {
+   "sku": "KB-ORIGINAL-LIGHT-AFTER-DARK-XQ54",
+   "slug": "light-after-dark",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "noFrame",
+    "size": "size-16x24-in"
+   },
+   "legacyId": "KB-ORIGINAL-LIGHT-AFTER-DARK-XQ54-canvas-noframe-size-16x24-in",
+   "id": "KB-painting-light-after-dar-xq54-cnf-16x24"
+  },
+  {
+   "sku": "SQ7441829",
+   "slug": "light-and-dark-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ7441829",
+   "id": "SQ7441829"
+  },
+  {
+   "sku": "SQ5965076",
+   "slug": "loeil-du-predateur-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ5965076",
+   "id": "SQ5965076"
+  },
+  {
+   "sku": "SQ0452110",
+   "slug": "long-horn-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ0452110",
+   "id": "SQ0452110"
+  },
+  {
+   "sku": "SQ1213570",
+   "slug": "love-story-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ1213570",
+   "id": "SQ1213570"
+  },
+  {
+   "sku": "SQ6163175",
+   "slug": "lumineux",
+   "isPrint": false,
+   "topCategorySlug": "painted-books",
+   "selection": {},
+   "legacyId": "SQ6163175",
+   "id": "SQ6163175"
+  },
+  {
+   "sku": "SQ2004777",
+   "slug": "majestic",
+   "isPrint": false,
+   "topCategorySlug": "painted-books",
+   "selection": {},
+   "legacyId": "SQ2004777",
+   "id": "SQ2004777"
+  },
+  {
+   "sku": "KB-PRINT-MARKET-PLACE-E9UQ",
+   "slug": "market-place",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-24x60-in"
+   },
+   "legacyId": "KB-PRINT-MARKET-PLACE-E9UQ-canvas-fullframe-size-24x60-in",
+   "id": "KB-print-market-place-e9uq-cff-24x60"
+  },
+  {
+   "sku": "KB-PRINT-MARKET-PLACE-E9UQ",
+   "slug": "market-place",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-24x68-in"
+   },
+   "legacyId": "KB-PRINT-MARKET-PLACE-E9UQ-canvas-fullframe-size-24x68-in",
+   "id": "KB-print-market-place-e9uq-cff-24x68"
+  },
+  {
+   "sku": "KB-PRINT-MARKET-PLACE-E9UQ",
+   "slug": "market-place",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-427c63ab"
+   },
+   "legacyId": "KB-PRINT-MARKET-PLACE-E9UQ-canvas-fullframe-size-427c63ab",
+   "id": "KB-print-market-place-e9uq-cff-48x24"
+  },
+  {
+   "sku": "KB-PRINT-MARKET-PLACE-E9UQ",
+   "slug": "market-place",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-24x60-in"
+   },
+   "legacyId": "KB-PRINT-MARKET-PLACE-E9UQ-canvas-scrollframe-size-24x60-in",
+   "id": "KB-print-market-place-e9uq-csf-24x60"
+  },
+  {
+   "sku": "KB-PRINT-MARKET-PLACE-E9UQ",
+   "slug": "market-place",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-24x68-in"
+   },
+   "legacyId": "KB-PRINT-MARKET-PLACE-E9UQ-canvas-scrollframe-size-24x68-in",
+   "id": "KB-print-market-place-e9uq-csf-24x68"
+  },
+  {
+   "sku": "KB-PRINT-MARKET-PLACE-E9UQ",
+   "slug": "market-place",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-427c63ab"
+   },
+   "legacyId": "KB-PRINT-MARKET-PLACE-E9UQ-canvas-scrollframe-size-427c63ab",
+   "id": "KB-print-market-place-e9uq-csf-48x24"
+  },
+  {
+   "sku": "SQ5312563",
+   "slug": "meeting-strangers-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ5312563",
+   "id": "SQ5312563"
+  },
+  {
+   "sku": "SQ4553316",
+   "slug": "mental-dacier-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ4553316",
+   "id": "SQ4553316"
+  },
+  {
+   "sku": "SQ5705208",
+   "slug": "metamorphose-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ5705208",
+   "id": "SQ5705208"
+  },
+  {
+   "sku": "KB-ORIGINAL-MIGRATION-LIGHT-REPRODUCTION-XZEM",
+   "slug": "migration-light-reproduction",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-49x73-in"
+   },
+   "legacyId": "KB-ORIGINAL-MIGRATION-LIGHT-REPRODUCTION-XZEM-canvas-fullframe-size-49x73-in",
+   "id": "KB-painting-migration-light-xzem-cff-49x73"
+  },
+  {
+   "sku": "KB-ORIGINAL-MIGRATION-LIGHT-REPRODUCTION-XZEM",
+   "slug": "migration-light-reproduction",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-4x6-ft"
+   },
+   "legacyId": "KB-ORIGINAL-MIGRATION-LIGHT-REPRODUCTION-XZEM-canvas-fullframe-size-4x6-ft",
+   "id": "KB-painting-migration-light-xzem-cff-4ftx6ft"
+  },
+  {
+   "sku": "KB-ORIGINAL-MIGRATION-LIGHT-REPRODUCTION-XZEM",
+   "slug": "migration-light-reproduction",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-43x79-in"
+   },
+   "legacyId": "KB-ORIGINAL-MIGRATION-LIGHT-REPRODUCTION-XZEM-canvas-fullframe-size-43x79-in",
+   "id": "KB-painting-migration-light-xzem-cff-43x79"
+  },
+  {
+   "sku": "KB-ORIGINAL-MIGRATION-LIGHT-REPRODUCTION-XZEM",
+   "slug": "migration-light-reproduction",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-41x61-in"
+   },
+   "legacyId": "KB-ORIGINAL-MIGRATION-LIGHT-REPRODUCTION-XZEM-canvas-fullframe-size-41x61-in",
+   "id": "KB-painting-migration-light-xzem-cff-41x61"
+  },
+  {
+   "sku": "KB-ORIGINAL-MIGRATION-LIGHT-REPRODUCTION-XZEM",
+   "slug": "migration-light-reproduction",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-36x48-in"
+   },
+   "legacyId": "KB-ORIGINAL-MIGRATION-LIGHT-REPRODUCTION-XZEM-canvas-fullframe-size-36x48-in",
+   "id": "KB-painting-migration-light-xzem-cff-36x48"
+  },
+  {
+   "sku": "KB-ORIGINAL-MIGRATION-LIGHT-REPRODUCTION-XZEM",
+   "slug": "migration-light-reproduction",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-16x24-in"
+   },
+   "legacyId": "KB-ORIGINAL-MIGRATION-LIGHT-REPRODUCTION-XZEM-canvas-fullframe-size-16x24-in",
+   "id": "KB-painting-migration-light-xzem-cff-16x24"
+  },
+  {
+   "sku": "KB-ORIGINAL-MIGRATION-LIGHT-REPRODUCTION-XZEM",
+   "slug": "migration-light-reproduction",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-49x73-in"
+   },
+   "legacyId": "KB-ORIGINAL-MIGRATION-LIGHT-REPRODUCTION-XZEM-canvas-scrollframe-size-49x73-in",
+   "id": "KB-painting-migration-light-xzem-csf-49x73"
+  },
+  {
+   "sku": "KB-ORIGINAL-MIGRATION-LIGHT-REPRODUCTION-XZEM",
+   "slug": "migration-light-reproduction",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-4x6-ft"
+   },
+   "legacyId": "KB-ORIGINAL-MIGRATION-LIGHT-REPRODUCTION-XZEM-canvas-scrollframe-size-4x6-ft",
+   "id": "KB-painting-migration-light-xzem-csf-4ftx6ft"
+  },
+  {
+   "sku": "KB-ORIGINAL-MIGRATION-LIGHT-REPRODUCTION-XZEM",
+   "slug": "migration-light-reproduction",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-43x79-in"
+   },
+   "legacyId": "KB-ORIGINAL-MIGRATION-LIGHT-REPRODUCTION-XZEM-canvas-scrollframe-size-43x79-in",
+   "id": "KB-painting-migration-light-xzem-csf-43x79"
+  },
+  {
+   "sku": "KB-ORIGINAL-MIGRATION-LIGHT-REPRODUCTION-XZEM",
+   "slug": "migration-light-reproduction",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-41x61-in"
+   },
+   "legacyId": "KB-ORIGINAL-MIGRATION-LIGHT-REPRODUCTION-XZEM-canvas-scrollframe-size-41x61-in",
+   "id": "KB-painting-migration-light-xzem-csf-41x61"
+  },
+  {
+   "sku": "KB-ORIGINAL-MIGRATION-LIGHT-REPRODUCTION-XZEM",
+   "slug": "migration-light-reproduction",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-36x48-in"
+   },
+   "legacyId": "KB-ORIGINAL-MIGRATION-LIGHT-REPRODUCTION-XZEM-canvas-scrollframe-size-36x48-in",
+   "id": "KB-painting-migration-light-xzem-csf-36x48"
+  },
+  {
+   "sku": "KB-ORIGINAL-MIGRATION-LIGHT-REPRODUCTION-XZEM",
+   "slug": "migration-light-reproduction",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "noFrame",
+    "size": "size-16x24-in"
+   },
+   "legacyId": "KB-ORIGINAL-MIGRATION-LIGHT-REPRODUCTION-XZEM-canvas-noframe-size-16x24-in",
+   "id": "KB-painting-migration-light-xzem-cnf-16x24"
+  },
+  {
+   "sku": "KB-PRINT-MIGRATION-PRINTED-IN-BURKINA-N3YA",
+   "slug": "migration-printed-in-burkina-faso",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-49x73-in"
+   },
+   "legacyId": "KB-PRINT-MIGRATION-PRINTED-IN-BURKINA-N3YA-canvas-fullframe-size-49x73-in",
+   "id": "KB-print-migration-print-n3ya-cff-49x73"
+  },
+  {
+   "sku": "KB-PRINT-MIGRATION-PRINTED-IN-BURKINA-N3YA",
+   "slug": "migration-printed-in-burkina-faso",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-4x6-ft"
+   },
+   "legacyId": "KB-PRINT-MIGRATION-PRINTED-IN-BURKINA-N3YA-canvas-fullframe-size-4x6-ft",
+   "id": "KB-print-migration-print-n3ya-cff-4ftx6ft"
+  },
+  {
+   "sku": "KB-PRINT-MIGRATION-PRINTED-IN-BURKINA-N3YA",
+   "slug": "migration-printed-in-burkina-faso",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-43x79-in"
+   },
+   "legacyId": "KB-PRINT-MIGRATION-PRINTED-IN-BURKINA-N3YA-canvas-fullframe-size-43x79-in",
+   "id": "KB-print-migration-print-n3ya-cff-43x79"
+  },
+  {
+   "sku": "KB-PRINT-MIGRATION-PRINTED-IN-BURKINA-N3YA",
+   "slug": "migration-printed-in-burkina-faso",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-41x61-in"
+   },
+   "legacyId": "KB-PRINT-MIGRATION-PRINTED-IN-BURKINA-N3YA-canvas-fullframe-size-41x61-in",
+   "id": "KB-print-migration-print-n3ya-cff-41x61"
+  },
+  {
+   "sku": "KB-PRINT-MIGRATION-PRINTED-IN-BURKINA-N3YA",
+   "slug": "migration-printed-in-burkina-faso",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-36x48-in"
+   },
+   "legacyId": "KB-PRINT-MIGRATION-PRINTED-IN-BURKINA-N3YA-canvas-fullframe-size-36x48-in",
+   "id": "KB-print-migration-print-n3ya-cff-36x48"
+  },
+  {
+   "sku": "KB-PRINT-MIGRATION-PRINTED-IN-BURKINA-N3YA",
+   "slug": "migration-printed-in-burkina-faso",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-18x24-in"
+   },
+   "legacyId": "KB-PRINT-MIGRATION-PRINTED-IN-BURKINA-N3YA-canvas-fullframe-size-18x24-in",
+   "id": "KB-print-migration-print-n3ya-cff-18x24"
+  },
+  {
+   "sku": "KB-PRINT-MIGRATION-PRINTED-IN-BURKINA-N3YA",
+   "slug": "migration-printed-in-burkina-faso",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-49x73-in"
+   },
+   "legacyId": "KB-PRINT-MIGRATION-PRINTED-IN-BURKINA-N3YA-canvas-scrollframe-size-49x73-in",
+   "id": "KB-print-migration-print-n3ya-csf-49x73"
+  },
+  {
+   "sku": "KB-PRINT-MIGRATION-PRINTED-IN-BURKINA-N3YA",
+   "slug": "migration-printed-in-burkina-faso",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-4x6-ft"
+   },
+   "legacyId": "KB-PRINT-MIGRATION-PRINTED-IN-BURKINA-N3YA-canvas-scrollframe-size-4x6-ft",
+   "id": "KB-print-migration-print-n3ya-csf-4ftx6ft"
+  },
+  {
+   "sku": "KB-PRINT-MIGRATION-PRINTED-IN-BURKINA-N3YA",
+   "slug": "migration-printed-in-burkina-faso",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-43x79-in"
+   },
+   "legacyId": "KB-PRINT-MIGRATION-PRINTED-IN-BURKINA-N3YA-canvas-scrollframe-size-43x79-in",
+   "id": "KB-print-migration-print-n3ya-csf-43x79"
+  },
+  {
+   "sku": "KB-PRINT-MIGRATION-PRINTED-IN-BURKINA-N3YA",
+   "slug": "migration-printed-in-burkina-faso",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-41x61-in"
+   },
+   "legacyId": "KB-PRINT-MIGRATION-PRINTED-IN-BURKINA-N3YA-canvas-scrollframe-size-41x61-in",
+   "id": "KB-print-migration-print-n3ya-csf-41x61"
+  },
+  {
+   "sku": "KB-PRINT-MIGRATION-PRINTED-IN-BURKINA-N3YA",
+   "slug": "migration-printed-in-burkina-faso",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-36x48-in"
+   },
+   "legacyId": "KB-PRINT-MIGRATION-PRINTED-IN-BURKINA-N3YA-canvas-scrollframe-size-36x48-in",
+   "id": "KB-print-migration-print-n3ya-csf-36x48"
+  },
+  {
+   "sku": "KB-PRINT-MIGRATION-PRINTED-IN-BURKINA-N3YA",
+   "slug": "migration-printed-in-burkina-faso",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "noFrame",
+    "size": "size-18x24-in"
+   },
+   "legacyId": "KB-PRINT-MIGRATION-PRINTED-IN-BURKINA-N3YA-canvas-noframe-size-18x24-in",
+   "id": "KB-print-migration-print-n3ya-cnf-18x24"
+  },
+  {
+   "sku": "KB-PRINT-MIGRATION-RED-ROCK-ZS3D",
+   "slug": "migration-red-rock",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-2x3-ft"
+   },
+   "legacyId": "KB-PRINT-MIGRATION-RED-ROCK-ZS3D-canvas-fullframe-size-2x3-ft",
+   "id": "KB-print-migration-red-r-zs3d-cff-2ftx3ft"
+  },
+  {
+   "sku": "KB-PRINT-MIGRATION-RED-ROCK-ZS3D",
+   "slug": "migration-red-rock",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-3x4-ft"
+   },
+   "legacyId": "KB-PRINT-MIGRATION-RED-ROCK-ZS3D-canvas-fullframe-size-3x4-ft",
+   "id": "KB-print-migration-red-r-zs3d-cff-3ftx4ft"
+  },
+  {
+   "sku": "KB-PRINT-MIGRATION-RED-ROCK-ZS3D",
+   "slug": "migration-red-rock",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-40x60-in"
+   },
+   "legacyId": "KB-PRINT-MIGRATION-RED-ROCK-ZS3D-canvas-fullframe-size-40x60-in",
+   "id": "KB-print-migration-red-r-zs3d-cff-40x60"
+  },
+  {
+   "sku": "KB-PRINT-MIGRATION-RED-ROCK-ZS3D",
+   "slug": "migration-red-rock",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-43x79-in"
+   },
+   "legacyId": "KB-PRINT-MIGRATION-RED-ROCK-ZS3D-canvas-fullframe-size-43x79-in",
+   "id": "KB-print-migration-red-r-zs3d-cff-43x79"
+  },
+  {
+   "sku": "KB-PRINT-MIGRATION-RED-ROCK-ZS3D",
+   "slug": "migration-red-rock",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-4x5-ft"
+   },
+   "legacyId": "KB-PRINT-MIGRATION-RED-ROCK-ZS3D-canvas-fullframe-size-4x5-ft",
+   "id": "KB-print-migration-red-r-zs3d-cff-4ftx5ft"
+  },
+  {
+   "sku": "KB-PRINT-MIGRATION-RED-ROCK-ZS3D",
+   "slug": "migration-red-rock",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-2x3-ft"
+   },
+   "legacyId": "KB-PRINT-MIGRATION-RED-ROCK-ZS3D-canvas-scrollframe-size-2x3-ft",
+   "id": "KB-print-migration-red-r-zs3d-csf-2ftx3ft"
+  },
+  {
+   "sku": "KB-PRINT-MIGRATION-RED-ROCK-ZS3D",
+   "slug": "migration-red-rock",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-3x4-ft"
+   },
+   "legacyId": "KB-PRINT-MIGRATION-RED-ROCK-ZS3D-canvas-scrollframe-size-3x4-ft",
+   "id": "KB-print-migration-red-r-zs3d-csf-3ftx4ft"
+  },
+  {
+   "sku": "KB-PRINT-MIGRATION-RED-ROCK-ZS3D",
+   "slug": "migration-red-rock",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-40x60-in"
+   },
+   "legacyId": "KB-PRINT-MIGRATION-RED-ROCK-ZS3D-canvas-scrollframe-size-40x60-in",
+   "id": "KB-print-migration-red-r-zs3d-csf-40x60"
+  },
+  {
+   "sku": "KB-PRINT-MIGRATION-RED-ROCK-ZS3D",
+   "slug": "migration-red-rock",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-43x79-in"
+   },
+   "legacyId": "KB-PRINT-MIGRATION-RED-ROCK-ZS3D-canvas-scrollframe-size-43x79-in",
+   "id": "KB-print-migration-red-r-zs3d-csf-43x79"
+  },
+  {
+   "sku": "KB-PRINT-MIGRATION-RED-ROCK-ZS3D",
+   "slug": "migration-red-rock",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-4x5-ft"
+   },
+   "legacyId": "KB-PRINT-MIGRATION-RED-ROCK-ZS3D-canvas-scrollframe-size-4x5-ft",
+   "id": "KB-print-migration-red-r-zs3d-csf-4ftx5ft"
+  },
+  {
+   "sku": "SQ0377183",
+   "slug": "migrez1-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ0377183",
+   "id": "SQ0377183"
+  },
+  {
+   "sku": "SQ7727618",
+   "slug": "migrez2-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ7727618",
+   "id": "SQ7727618"
+  },
+  {
+   "sku": "SQ0164226",
+   "slug": "mission-to-find-water-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ0164226",
+   "id": "SQ0164226"
+  },
+  {
+   "sku": "SQ8372312",
+   "slug": "monde-imaginaire-vs-monde-reel-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ8372312",
+   "id": "SQ8372312"
+  },
+  {
+   "sku": "SQ8440360",
+   "slug": "mont-kilimanjaro-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ8440360",
+   "id": "SQ8440360"
+  },
+  {
+   "sku": "SQ3060423",
+   "slug": "montagnes-de-new-mexico-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ3060423",
+   "id": "SQ3060423"
+  },
+  {
+   "sku": "SQ6936842",
+   "slug": "mother-and-child-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ6936842",
+   "id": "SQ6936842"
+  },
+  {
+   "sku": "SQ0806264",
+   "slug": "moving-on-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ0806264",
+   "id": "SQ0806264"
+  },
+  {
+   "sku": "SQ2655086",
+   "slug": "mt7e6g90br9gnu86gux1qu69qd0gpt",
+   "isPrint": false,
+   "topCategorySlug": "textiles",
+   "selection": {},
+   "legacyId": "SQ2655086",
+   "id": "SQ2655086"
+  },
+  {
+   "sku": "SQ4996783",
+   "slug": "mysterious-presence-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ4996783",
+   "id": "SQ4996783"
+  },
+  {
+   "sku": "SQ1235756",
+   "slug": "nage-libre-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ1235756",
+   "id": "SQ1235756"
+  },
+  {
+   "sku": "SQ5061215",
+   "slug": "natural-patterns-1-2-original-paintings-single-or-pair",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {
+    "edition": "set"
+   },
+   "legacyId": "SQ5061215-set",
+   "id": "SQ5061215-set"
+  },
+  {
+   "sku": "SQ5061215",
+   "slug": "natural-patterns-1-2-original-paintings-single-or-pair",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {
+    "edition": "individual",
+    "panel": "panel-1"
+   },
+   "legacyId": "SQ5061215-individual-panel-1",
+   "id": "SQ5061215-individual-panel-1"
+  },
+  {
+   "sku": "SQ5061215",
+   "slug": "natural-patterns-1-2-original-paintings-single-or-pair",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {
+    "edition": "individual",
+    "panel": "panel-2"
+   },
+   "legacyId": "SQ5061215-individual-panel-2",
+   "id": "SQ5061215-individual-panel-2"
+  },
+  {
+   "sku": "SQ1262694",
+   "slug": "new-married-life-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ1262694",
+   "id": "SQ1262694"
+  },
+  {
+   "sku": "SQ6554180",
+   "slug": "night-shift-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ6554180",
+   "id": "SQ6554180"
+  },
+  {
+   "sku": "SQ4750001",
+   "slug": "no-matter-the-weather-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ4750001",
+   "id": "SQ4750001"
+  },
+  {
+   "sku": "SQ0534403",
+   "slug": "nubian-exodus-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ0534403",
+   "id": "SQ0534403"
+  },
+  {
+   "sku": "SQ9897640",
+   "slug": "nubians-with-the-sun-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ9897640",
+   "id": "SQ9897640"
+  },
+  {
+   "sku": "SQ9129883",
+   "slug": "observatory-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ9129883",
+   "id": "SQ9129883"
+  },
+  {
+   "sku": "SQ2557734",
+   "slug": "ok-alone-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ2557734",
+   "id": "SQ2557734"
+  },
+  {
+   "sku": "SQ9182809",
+   "slug": "old-blue",
+   "isPrint": false,
+   "topCategorySlug": "painted-books",
+   "selection": {},
+   "legacyId": "SQ9182809",
+   "id": "SQ9182809"
+  },
+  {
+   "sku": "KB-PRINT-ONE-ANOTHER-WW7L",
+   "slug": "one-another",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-2x3-ft"
+   },
+   "legacyId": "KB-PRINT-ONE-ANOTHER-WW7L-canvas-fullframe-size-2x3-ft",
+   "id": "KB-print-one-another-ww7l-cff-2ftx3ft"
+  },
+  {
+   "sku": "KB-PRINT-ONE-ANOTHER-WW7L",
+   "slug": "one-another",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-20x30-in"
+   },
+   "legacyId": "KB-PRINT-ONE-ANOTHER-WW7L-canvas-fullframe-size-20x30-in",
+   "id": "KB-print-one-another-ww7l-cff-20x30"
+  },
+  {
+   "sku": "KB-PRINT-ONE-ANOTHER-WW7L",
+   "slug": "one-another",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-3x4-ft"
+   },
+   "legacyId": "KB-PRINT-ONE-ANOTHER-WW7L-canvas-fullframe-size-3x4-ft",
+   "id": "KB-print-one-another-ww7l-cff-3ftx4ft"
+  },
+  {
+   "sku": "KB-PRINT-ONE-ANOTHER-WW7L",
+   "slug": "one-another",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-40x60-in"
+   },
+   "legacyId": "KB-PRINT-ONE-ANOTHER-WW7L-canvas-fullframe-size-40x60-in",
+   "id": "KB-print-one-another-ww7l-cff-40x60"
+  },
+  {
+   "sku": "KB-PRINT-ONE-ANOTHER-WW7L",
+   "slug": "one-another",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-43x79-in"
+   },
+   "legacyId": "KB-PRINT-ONE-ANOTHER-WW7L-canvas-fullframe-size-43x79-in",
+   "id": "KB-print-one-another-ww7l-cff-43x79"
+  },
+  {
+   "sku": "KB-PRINT-ONE-ANOTHER-WW7L",
+   "slug": "one-another",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-4x5-ft"
+   },
+   "legacyId": "KB-PRINT-ONE-ANOTHER-WW7L-canvas-fullframe-size-4x5-ft",
+   "id": "KB-print-one-another-ww7l-cff-4ftx5ft"
+  },
+  {
+   "sku": "KB-PRINT-ONE-ANOTHER-WW7L",
+   "slug": "one-another",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-2x3-ft"
+   },
+   "legacyId": "KB-PRINT-ONE-ANOTHER-WW7L-canvas-scrollframe-size-2x3-ft",
+   "id": "KB-print-one-another-ww7l-csf-2ftx3ft"
+  },
+  {
+   "sku": "KB-PRINT-ONE-ANOTHER-WW7L",
+   "slug": "one-another",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-3x4-ft"
+   },
+   "legacyId": "KB-PRINT-ONE-ANOTHER-WW7L-canvas-scrollframe-size-3x4-ft",
+   "id": "KB-print-one-another-ww7l-csf-3ftx4ft"
+  },
+  {
+   "sku": "KB-PRINT-ONE-ANOTHER-WW7L",
+   "slug": "one-another",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-40x60-in"
+   },
+   "legacyId": "KB-PRINT-ONE-ANOTHER-WW7L-canvas-scrollframe-size-40x60-in",
+   "id": "KB-print-one-another-ww7l-csf-40x60"
+  },
+  {
+   "sku": "KB-PRINT-ONE-ANOTHER-WW7L",
+   "slug": "one-another",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-43x79-in"
+   },
+   "legacyId": "KB-PRINT-ONE-ANOTHER-WW7L-canvas-scrollframe-size-43x79-in",
+   "id": "KB-print-one-another-ww7l-csf-43x79"
+  },
+  {
+   "sku": "KB-PRINT-ONE-ANOTHER-WW7L",
+   "slug": "one-another",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-4x5-ft"
+   },
+   "legacyId": "KB-PRINT-ONE-ANOTHER-WW7L-canvas-scrollframe-size-4x5-ft",
+   "id": "KB-print-one-another-ww7l-csf-4ftx5ft"
+  },
+  {
+   "sku": "SQ7017179",
+   "slug": "one-step-at-a-time",
+   "isPrint": false,
+   "topCategorySlug": "painted-books",
+   "selection": {},
+   "legacyId": "SQ7017179",
+   "id": "SQ7017179"
+  },
+  {
+   "sku": "SQ8473491",
+   "slug": "open-sky-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ8473491",
+   "id": "SQ8473491"
+  },
+  {
+   "sku": "SQ1050172",
+   "slug": "opinions-diverse-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ1050172",
+   "id": "SQ1050172"
+  },
+  {
+   "sku": "SQ1679719",
+   "slug": "outstanding-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ1679719",
+   "id": "SQ1679719"
+  },
+  {
+   "sku": "SQ1479874",
+   "slug": "persistent",
+   "isPrint": false,
+   "topCategorySlug": "painted-books",
+   "selection": {},
+   "legacyId": "SQ1479874",
+   "id": "SQ1479874"
+  },
+  {
+   "sku": "SQ5504484",
+   "slug": "pick-and-choose-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ5504484",
+   "id": "SQ5504484"
+  },
+  {
+   "sku": "SQ5715045",
+   "slug": "pot-1",
+   "isPrint": false,
+   "topCategorySlug": "pottery",
+   "selection": {},
+   "legacyId": "SQ5715045",
+   "id": "SQ5715045"
+  },
+  {
+   "sku": "SQ5371966",
+   "slug": "pot-2",
+   "isPrint": false,
+   "topCategorySlug": "pottery",
+   "selection": {},
+   "legacyId": "SQ5371966",
+   "id": "SQ5371966"
+  },
+  {
+   "sku": "SQ0790047",
+   "slug": "pot-3",
+   "isPrint": false,
+   "topCategorySlug": "pottery",
+   "selection": {},
+   "legacyId": "SQ0790047",
+   "id": "SQ0790047"
+  },
+  {
+   "sku": "SQ8966359",
+   "slug": "pot-4",
+   "isPrint": false,
+   "topCategorySlug": "pottery",
+   "selection": {},
+   "legacyId": "SQ8966359",
+   "id": "SQ8966359"
+  },
+  {
+   "sku": "SQ8982744",
+   "slug": "pot-5",
+   "isPrint": false,
+   "topCategorySlug": "pottery",
+   "selection": {},
+   "legacyId": "SQ8982744",
+   "id": "SQ8982744"
+  },
+  {
+   "sku": "SQ5033174",
+   "slug": "pot-6",
+   "isPrint": false,
+   "topCategorySlug": "pottery",
+   "selection": {},
+   "legacyId": "SQ5033174",
+   "id": "SQ5033174"
+  },
+  {
+   "sku": "SQ8093042",
+   "slug": "progress-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ8093042",
+   "id": "SQ8093042"
+  },
+  {
+   "sku": "SQ7242174",
+   "slug": "protecting-angel-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ7242174",
+   "id": "SQ7242174"
+  },
+  {
+   "sku": "SQ3125057",
+   "slug": "protective-mood-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ3125057",
+   "id": "SQ3125057"
+  },
+  {
+   "sku": "SQ5372608",
+   "slug": "protege-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ5372608",
+   "id": "SQ5372608"
+  },
+  {
+   "sku": "SQ4779118",
+   "slug": "prudence-1-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ4779118",
+   "id": "SQ4779118"
+  },
+  {
+   "sku": "SQ7762757",
+   "slug": "prudence-2-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ7762757",
+   "id": "SQ7762757"
+  },
+  {
+   "sku": "SQ5546747",
+   "slug": "queen-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ5546747",
+   "id": "SQ5546747"
+  },
+  {
+   "sku": "SQ1606478",
+   "slug": "queen-shiva-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ1606478",
+   "id": "SQ1606478"
+  },
+  {
+   "sku": "SQ8465856",
+   "slug": "qui-ne-dit-pas-son-nom-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ8465856",
+   "id": "SQ8465856"
+  },
+  {
+   "sku": "SQ6896168",
+   "slug": "raining-season-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ6896168",
+   "id": "SQ6896168"
+  },
+  {
+   "sku": "SQ5730605",
+   "slug": "rassemblement-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ5730605",
+   "id": "SQ5730605"
+  },
+  {
+   "sku": "SQ8082245",
+   "slug": "reaching-her-potential-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ8082245",
+   "id": "SQ8082245"
+  },
+  {
+   "sku": "SQ4774324",
+   "slug": "ready-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ4774324",
+   "id": "SQ4774324"
+  },
+  {
+   "sku": "SQ1417667",
+   "slug": "recaless-camouflage-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ1417667",
+   "id": "SQ1417667"
+  },
+  {
+   "sku": "SQ6433641",
+   "slug": "rencontre-avec-des-esprits-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ6433641",
+   "id": "SQ6433641"
+  },
+  {
+   "sku": "SQ8478444",
+   "slug": "resistant-women-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ8478444",
+   "id": "SQ8478444"
+  },
+  {
+   "sku": "SQ8866012",
+   "slug": "right-brain-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ8866012",
+   "id": "SQ8866012"
+  },
+  {
+   "sku": "SQ2426331",
+   "slug": "roller-coaster-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ2426331",
+   "id": "SQ2426331"
+  },
+  {
+   "sku": "SQ1478412",
+   "slug": "sans-titre-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ1478412",
+   "id": "SQ1478412"
+  },
+  {
+   "sku": "KB-ORIGINAL-SAVANA-MIGRATION-AAMH",
+   "slug": "savana-migration",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-4x6-ft"
+   },
+   "legacyId": "KB-ORIGINAL-SAVANA-MIGRATION-AAMH-canvas-fullframe-size-4x6-ft",
+   "id": "KB-painting-savana-migratio-aamh-cff-4ftx6ft"
+  },
+  {
+   "sku": "KB-ORIGINAL-SAVANA-MIGRATION-AAMH",
+   "slug": "savana-migration",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-43x79-in"
+   },
+   "legacyId": "KB-ORIGINAL-SAVANA-MIGRATION-AAMH-canvas-fullframe-size-43x79-in",
+   "id": "KB-painting-savana-migratio-aamh-cff-43x79"
+  },
+  {
+   "sku": "KB-ORIGINAL-SAVANA-MIGRATION-AAMH",
+   "slug": "savana-migration",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-41x61-in"
+   },
+   "legacyId": "KB-ORIGINAL-SAVANA-MIGRATION-AAMH-canvas-fullframe-size-41x61-in",
+   "id": "KB-painting-savana-migratio-aamh-cff-41x61"
+  },
+  {
+   "sku": "KB-ORIGINAL-SAVANA-MIGRATION-AAMH",
+   "slug": "savana-migration",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-36x48-in"
+   },
+   "legacyId": "KB-ORIGINAL-SAVANA-MIGRATION-AAMH-canvas-fullframe-size-36x48-in",
+   "id": "KB-painting-savana-migratio-aamh-cff-36x48"
+  },
+  {
+   "sku": "KB-ORIGINAL-SAVANA-MIGRATION-AAMH",
+   "slug": "savana-migration",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-16x24-in"
+   },
+   "legacyId": "KB-ORIGINAL-SAVANA-MIGRATION-AAMH-canvas-fullframe-size-16x24-in",
+   "id": "KB-painting-savana-migratio-aamh-cff-16x24"
+  },
+  {
+   "sku": "KB-ORIGINAL-SAVANA-MIGRATION-AAMH",
+   "slug": "savana-migration",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-4x6-ft"
+   },
+   "legacyId": "KB-ORIGINAL-SAVANA-MIGRATION-AAMH-canvas-scrollframe-size-4x6-ft",
+   "id": "KB-painting-savana-migratio-aamh-csf-4ftx6ft"
+  },
+  {
+   "sku": "KB-ORIGINAL-SAVANA-MIGRATION-AAMH",
+   "slug": "savana-migration",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-43x79-in"
+   },
+   "legacyId": "KB-ORIGINAL-SAVANA-MIGRATION-AAMH-canvas-scrollframe-size-43x79-in",
+   "id": "KB-painting-savana-migratio-aamh-csf-43x79"
+  },
+  {
+   "sku": "KB-ORIGINAL-SAVANA-MIGRATION-AAMH",
+   "slug": "savana-migration",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-41x61-in"
+   },
+   "legacyId": "KB-ORIGINAL-SAVANA-MIGRATION-AAMH-canvas-scrollframe-size-41x61-in",
+   "id": "KB-painting-savana-migratio-aamh-csf-41x61"
+  },
+  {
+   "sku": "KB-ORIGINAL-SAVANA-MIGRATION-AAMH",
+   "slug": "savana-migration",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-36x48-in"
+   },
+   "legacyId": "KB-ORIGINAL-SAVANA-MIGRATION-AAMH-canvas-scrollframe-size-36x48-in",
+   "id": "KB-painting-savana-migratio-aamh-csf-36x48"
+  },
+  {
+   "sku": "KB-ORIGINAL-SAVANA-MIGRATION-AAMH",
+   "slug": "savana-migration",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "noFrame",
+    "size": "size-16x24-in"
+   },
+   "legacyId": "KB-ORIGINAL-SAVANA-MIGRATION-AAMH-canvas-noframe-size-16x24-in",
+   "id": "KB-painting-savana-migratio-aamh-cnf-16x24"
+  },
+  {
+   "sku": "SQ0934398",
+   "slug": "secretly-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ0934398",
+   "id": "SQ0934398"
+  },
+  {
+   "sku": "KB-ORIGINAL-SEEKING-BS54",
+   "slug": "seeking",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-16x16-in"
+   },
+   "legacyId": "KB-ORIGINAL-SEEKING-BS54-canvas-fullframe-size-16x16-in",
+   "id": "KB-painting-seeking-bs54-cff-16x16"
+  },
+  {
+   "sku": "KB-ORIGINAL-SEEKING-BS54",
+   "slug": "seeking",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-36x36-in"
+   },
+   "legacyId": "KB-ORIGINAL-SEEKING-BS54-canvas-fullframe-size-36x36-in",
+   "id": "KB-painting-seeking-bs54-cff-36x36"
+  },
+  {
+   "sku": "KB-ORIGINAL-SEEKING-BS54",
+   "slug": "seeking",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-48x48-in"
+   },
+   "legacyId": "KB-ORIGINAL-SEEKING-BS54-canvas-fullframe-size-48x48-in",
+   "id": "KB-painting-seeking-bs54-cff-48x48"
+  },
+  {
+   "sku": "KB-ORIGINAL-SEEKING-BS54",
+   "slug": "seeking",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-50x50-in"
+   },
+   "legacyId": "KB-ORIGINAL-SEEKING-BS54-canvas-fullframe-size-50x50-in",
+   "id": "KB-painting-seeking-bs54-cff-50x50"
+  },
+  {
+   "sku": "KB-ORIGINAL-SEEKING-BS54",
+   "slug": "seeking",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-60x60-in"
+   },
+   "legacyId": "KB-ORIGINAL-SEEKING-BS54-canvas-fullframe-size-60x60-in",
+   "id": "KB-painting-seeking-bs54-cff-60x60"
+  },
+  {
+   "sku": "KB-ORIGINAL-SEEKING-BS54",
+   "slug": "seeking",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-36x36-in"
+   },
+   "legacyId": "KB-ORIGINAL-SEEKING-BS54-canvas-scrollframe-size-36x36-in",
+   "id": "KB-painting-seeking-bs54-csf-36x36"
+  },
+  {
+   "sku": "KB-ORIGINAL-SEEKING-BS54",
+   "slug": "seeking",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-48x48-in"
+   },
+   "legacyId": "KB-ORIGINAL-SEEKING-BS54-canvas-scrollframe-size-48x48-in",
+   "id": "KB-painting-seeking-bs54-csf-48x48"
+  },
+  {
+   "sku": "KB-ORIGINAL-SEEKING-BS54",
+   "slug": "seeking",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-50x50-in"
+   },
+   "legacyId": "KB-ORIGINAL-SEEKING-BS54-canvas-scrollframe-size-50x50-in",
+   "id": "KB-painting-seeking-bs54-csf-50x50"
+  },
+  {
+   "sku": "KB-ORIGINAL-SEEKING-BS54",
+   "slug": "seeking",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-60x60-in"
+   },
+   "legacyId": "KB-ORIGINAL-SEEKING-BS54-canvas-scrollframe-size-60x60-in",
+   "id": "KB-painting-seeking-bs54-csf-60x60"
+  },
+  {
+   "sku": "KB-ORIGINAL-SEEKING-BS54",
+   "slug": "seeking",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "noFrame",
+    "size": "size-16x16-in"
+   },
+   "legacyId": "KB-ORIGINAL-SEEKING-BS54-canvas-noframe-size-16x16-in",
+   "id": "KB-painting-seeking-bs54-cnf-16x16"
+  },
+  {
+   "sku": "SQ1270467",
+   "slug": "separately-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ1270467",
+   "id": "SQ1270467"
+  },
+  {
+   "sku": "SQ1966360",
+   "slug": "serein-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ1966360",
+   "id": "SQ1966360"
+  },
+  {
+   "sku": "SQ1436925",
+   "slug": "shadow-2-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ1436925",
+   "id": "SQ1436925"
+  },
+  {
+   "sku": "SQ5179580",
+   "slug": "shadow1-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ5179580",
+   "id": "SQ5179580"
+  },
+  {
+   "sku": "SQ8543177",
+   "slug": "si-tu-ne-pdales-pas-tu-ne-bouges-pas-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ8543177",
+   "id": "SQ8543177"
+  },
+  {
+   "sku": "SQ0977514",
+   "slug": "smelling-the-rain-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ0977514",
+   "id": "SQ0977514"
+  },
+  {
+   "sku": "SQ1552167",
+   "slug": "spiritual-healing-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ1552167",
+   "id": "SQ1552167"
+  },
+  {
+   "sku": "SQ9716989",
+   "slug": "spring",
+   "isPrint": false,
+   "topCategorySlug": "painted-books",
+   "selection": {},
+   "legacyId": "SQ9716989",
+   "id": "SQ9716989"
+  },
+  {
+   "sku": "SQ0645688",
+   "slug": "standing-the-rain-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ0645688",
+   "id": "SQ0645688"
+  },
+  {
+   "sku": "SQ5198324",
+   "slug": "stranded-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ5198324",
+   "id": "SQ5198324"
+  },
+  {
+   "sku": "SQ3966541",
+   "slug": "student-bleue-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ3966541",
+   "id": "SQ3966541"
+  },
+  {
+   "sku": "SQ8105985",
+   "slug": "textile-1",
+   "isPrint": false,
+   "topCategorySlug": "textiles",
+   "selection": {},
+   "legacyId": "SQ8105985",
+   "id": "SQ8105985"
+  },
+  {
+   "sku": "SQ0819577",
+   "slug": "textile-14",
+   "isPrint": false,
+   "topCategorySlug": "textiles",
+   "selection": {},
+   "legacyId": "SQ0819577",
+   "id": "SQ0819577"
+  },
+  {
+   "sku": "SQ0316914",
+   "slug": "textile-14-1",
+   "isPrint": false,
+   "topCategorySlug": "textiles",
+   "selection": {},
+   "legacyId": "SQ0316914",
+   "id": "SQ0316914"
+  },
+  {
+   "sku": "SQ3124293",
+   "slug": "textile-15",
+   "isPrint": false,
+   "topCategorySlug": "textiles",
+   "selection": {},
+   "legacyId": "SQ3124293",
+   "id": "SQ3124293"
+  },
+  {
+   "sku": "SQ1005520",
+   "slug": "textile-23",
+   "isPrint": false,
+   "topCategorySlug": "textiles",
+   "selection": {},
+   "legacyId": "SQ1005520",
+   "id": "SQ1005520"
+  },
+  {
+   "sku": "SQ8877238",
+   "slug": "textile-33",
+   "isPrint": false,
+   "topCategorySlug": "textiles",
+   "selection": {},
+   "legacyId": "SQ8877238",
+   "id": "SQ8877238"
+  },
+  {
+   "sku": "SQ9354895",
+   "slug": "textile-34",
+   "isPrint": false,
+   "topCategorySlug": "textiles",
+   "selection": {},
+   "legacyId": "SQ9354895",
+   "id": "SQ9354895"
+  },
+  {
+   "sku": "SQ6777354",
+   "slug": "textile-35",
+   "isPrint": false,
+   "topCategorySlug": "textiles",
+   "selection": {},
+   "legacyId": "SQ6777354",
+   "id": "SQ6777354"
+  },
+  {
+   "sku": "SQ0833435",
+   "slug": "textile-36",
+   "isPrint": false,
+   "topCategorySlug": "textiles",
+   "selection": {},
+   "legacyId": "SQ0833435",
+   "id": "SQ0833435"
+  },
+  {
+   "sku": "SQ2298730",
+   "slug": "textile-39",
+   "isPrint": false,
+   "topCategorySlug": "textiles",
+   "selection": {},
+   "legacyId": "SQ2298730",
+   "id": "SQ2298730"
+  },
+  {
+   "sku": "SQ3427267",
+   "slug": "textile-4",
+   "isPrint": false,
+   "topCategorySlug": "textiles",
+   "selection": {},
+   "legacyId": "SQ3427267",
+   "id": "SQ3427267"
+  },
+  {
+   "sku": "SQ1329142",
+   "slug": "textile-44",
+   "isPrint": false,
+   "topCategorySlug": "textiles",
+   "selection": {},
+   "legacyId": "SQ1329142",
+   "id": "SQ1329142"
+  },
+  {
+   "sku": "SQ1745947",
+   "slug": "textile-45",
+   "isPrint": false,
+   "topCategorySlug": "textiles",
+   "selection": {},
+   "legacyId": "SQ1745947",
+   "id": "SQ1745947"
+  },
+  {
+   "sku": "SQ8759219",
+   "slug": "textile-46",
+   "isPrint": false,
+   "topCategorySlug": "textiles",
+   "selection": {},
+   "legacyId": "SQ8759219",
+   "id": "SQ8759219"
+  },
+  {
+   "sku": "SQ2322749",
+   "slug": "textile-47",
+   "isPrint": false,
+   "topCategorySlug": "textiles",
+   "selection": {},
+   "legacyId": "SQ2322749",
+   "id": "SQ2322749"
+  },
+  {
+   "sku": "SQ8102708",
+   "slug": "textile-48",
+   "isPrint": false,
+   "topCategorySlug": "textiles",
+   "selection": {},
+   "legacyId": "SQ8102708",
+   "id": "SQ8102708"
+  },
+  {
+   "sku": "SQ5137027",
+   "slug": "textile-48-7ryc6",
+   "isPrint": false,
+   "topCategorySlug": "bronze-necklaces",
+   "selection": {},
+   "legacyId": "SQ5137027",
+   "id": "SQ5137027"
+  },
+  {
+   "sku": "SQ1760326",
+   "slug": "textile-48-7ryc6-c36gl",
+   "isPrint": false,
+   "topCategorySlug": "bronze-necklaces",
+   "selection": {},
+   "legacyId": "SQ1760326",
+   "id": "SQ1760326"
+  },
+  {
+   "sku": "SQ1330385",
+   "slug": "textile-48-7ryc6-c36gl-b7t2a",
+   "isPrint": false,
+   "topCategorySlug": "bronze-necklaces",
+   "selection": {},
+   "legacyId": "SQ1330385",
+   "id": "SQ1330385"
+  },
+  {
+   "sku": "SQ4876416",
+   "slug": "textile-48-7ryc6-c36gl-b7t2a-4xmhb",
+   "isPrint": false,
+   "topCategorySlug": "bronze-necklaces",
+   "selection": {},
+   "legacyId": "SQ4876416",
+   "id": "SQ4876416"
+  },
+  {
+   "sku": "SQ5332402",
+   "slug": "textile-48-7ryc6-c36gl-b7t2a-4xmhb-2gzsc",
+   "isPrint": false,
+   "topCategorySlug": "bronze-necklaces",
+   "selection": {},
+   "legacyId": "SQ5332402",
+   "id": "SQ5332402"
+  },
+  {
+   "sku": "SQ2771054",
+   "slug": "textile-48-7ryc6-c36gl-b7t2a-4xmhb-2gzsc-h6cz7",
+   "isPrint": false,
+   "topCategorySlug": "bronze-necklaces",
+   "selection": {},
+   "legacyId": "SQ2771054",
+   "id": "SQ2771054"
+  },
+  {
+   "sku": "SQ2766513",
+   "slug": "textile-48-7ryc6-c36gl-b7t2a-4xmhb-2gzsc-h6cz7-hnzh6",
+   "isPrint": false,
+   "topCategorySlug": "bronze-necklaces",
+   "selection": {},
+   "legacyId": "SQ2766513",
+   "id": "SQ2766513"
+  },
+  {
+   "sku": "SQ2843224",
+   "slug": "textile-48-7ryc6-c36gl-b7t2a-4xmhb-2gzsc-h6cz7-hnzh6-sd3jy",
+   "isPrint": false,
+   "topCategorySlug": "bronze-necklaces",
+   "selection": {},
+   "legacyId": "SQ2843224",
+   "id": "SQ2843224"
+  },
+  {
+   "sku": "SQ8021367",
+   "slug": "textile-48-7ryc6-c36gl-b7t2a-4xmhb-2gzsc-h6cz7-hnzh6-sd3jy-ttg8y",
+   "isPrint": false,
+   "topCategorySlug": "bronze-necklaces",
+   "selection": {},
+   "legacyId": "SQ8021367",
+   "id": "SQ8021367"
+  },
+  {
+   "sku": "SQ7048178",
+   "slug": "textile-48-7ryc6-c36gl-b7t2a-4xmhb-2gzsc-h6cz7-hnzh6-sd3jy-ttg8y-n67sr",
+   "isPrint": false,
+   "topCategorySlug": "bronze-necklaces",
+   "selection": {},
+   "legacyId": "SQ7048178",
+   "id": "SQ7048178"
+  },
+  {
+   "sku": "SQ1845204",
+   "slug": "textile-48-7ryc6-c36gl-b7t2a-4xmhb-2gzsc-h6cz7-hnzh6-sd3jy-ttg8y-n67sr-h8jja",
+   "isPrint": false,
+   "topCategorySlug": "bronze-necklaces",
+   "selection": {},
+   "legacyId": "SQ1845204",
+   "id": "SQ1845204"
+  },
+  {
+   "sku": "SQ3651468",
+   "slug": "textile-48-7ryc6-c36gl-b7t2a-4xmhb-2gzsc-h6cz7-hnzh6-sd3jy-ttg8y-n67sr-h8jja-4gh55",
+   "isPrint": false,
+   "topCategorySlug": "bronze-necklaces",
+   "selection": {},
+   "legacyId": "SQ3651468",
+   "id": "SQ3651468"
+  },
+  {
+   "sku": "SQ2176422",
+   "slug": "textile-48-7ryc6-c36gl-b7t2a-4xmhb-2gzsc-h6cz7-hnzh6-sd3jy-ttg8y-n67sr-h8jja-4gh55-he542",
+   "isPrint": false,
+   "topCategorySlug": "bronze-necklaces",
+   "selection": {},
+   "legacyId": "SQ2176422",
+   "id": "SQ2176422"
+  },
+  {
+   "sku": "SQ3238124",
+   "slug": "textile-48-7ryc6-c36gl-b7t2a-4xmhb-2gzsc-h6cz7-hnzh6-sd3jy-ttg8y-n67sr-h8jja-4gh55-he542-j5sps",
+   "isPrint": false,
+   "topCategorySlug": "bronze-necklaces",
+   "selection": {},
+   "legacyId": "SQ3238124",
+   "id": "SQ3238124"
+  },
+  {
+   "sku": "SQ4462757",
+   "slug": "textile-48-7ryc6-c36gl-b7t2a-4xmhb-2gzsc-h6cz7-hnzh6-sd3jy-ttg8y-n67sr-h8jja-4gh55-he542-j5sps-lmncr",
+   "isPrint": false,
+   "topCategorySlug": "bronze-necklaces",
+   "selection": {},
+   "legacyId": "SQ4462757",
+   "id": "SQ4462757"
+  },
+  {
+   "sku": "SQ8605768",
+   "slug": "textile-48-7ryc6-c36gl-b7t2a-4xmhb-2gzsc-h6cz7-hnzh6-sd3jy-ttg8y-n67sr-h8jja-4gh55-he542-j5sps-lmncr-cal98",
+   "isPrint": false,
+   "topCategorySlug": "bronze-necklaces",
+   "selection": {},
+   "legacyId": "SQ8605768",
+   "id": "SQ8605768"
+  },
+  {
+   "sku": "SQ6244647",
+   "slug": "textile-48-7ryc6-c36gl-b7t2a-4xmhb-2gzsc-h6cz7-hnzh6-sd3jy-ttg8y-n67sr-h8jja-4gh55-he542-j5sps-lmncr-cal98-l5hdj",
+   "isPrint": false,
+   "topCategorySlug": "bronze-necklaces",
+   "selection": {},
+   "legacyId": "SQ6244647",
+   "id": "SQ6244647"
+  },
+  {
+   "sku": "SQ0276863",
+   "slug": "textile-48-7ryc6-c36gl-b7t2a-4xmhb-2gzsc-h6cz7-hnzh6-sd3jy-ttg8y-n67sr-h8jja-4gh55-he542-j5sps-lmncr-cal98-l5hdj-ztbrw",
+   "isPrint": false,
+   "topCategorySlug": "bronze-necklaces",
+   "selection": {},
+   "legacyId": "SQ0276863",
+   "id": "SQ0276863"
+  },
+  {
+   "sku": "SQ7554813",
+   "slug": "textile-48-7ryc6-c36gl-b7t2a-4xmhb-2gzsc-h6cz7-hnzh6-sd3jy-ttg8y-n67sr-h8jja-4gh55-he542-j5sps-lmncr-cal98-l5hdj-ztbrw-3h92y",
+   "isPrint": false,
+   "topCategorySlug": "bronze-necklaces",
+   "selection": {},
+   "legacyId": "SQ7554813",
+   "id": "SQ7554813"
+  },
+  {
+   "sku": "SQ4071130",
+   "slug": "textile-48-7ryc6-c36gl-b7t2a-4xmhb-2gzsc-h6cz7-hnzh6-sd3jy-ttg8y-n67sr-h8jja-4gh55-he542-j5sps-lmncr-cal98-l5hdj-ztbrw-3h92y-bayhh",
+   "isPrint": false,
+   "topCategorySlug": "bronze-necklaces",
+   "selection": {},
+   "legacyId": "SQ4071130",
+   "id": "SQ4071130"
+  },
+  {
+   "sku": "SQ6185267",
+   "slug": "textile-48-7ryc6-c36gl-b7t2a-4xmhb-2gzsc-h6cz7-hnzh6-sd3jy-ttg8y-n67sr-h8jja-4gh55-he542-j5sps-lmncr-cal98-l5hdj-ztbrw-3h92y-bayhh-yeb3n",
+   "isPrint": false,
+   "topCategorySlug": "bronze-necklaces",
+   "selection": {},
+   "legacyId": "SQ6185267",
+   "id": "SQ6185267"
+  },
+  {
+   "sku": "SQ4448601",
+   "slug": "textile-48-7ryc6-c36gl-b7t2a-4xmhb-2gzsc-h6cz7-hnzh6-sd3jy-ttg8y-n67sr-h8jja-4gh55-he542-j5sps-lmncr-cal98-l5hdj-ztbrw-3h92y-bayhh-yeb3n-5dfhh",
+   "isPrint": false,
+   "topCategorySlug": "bronze-necklaces",
+   "selection": {},
+   "legacyId": "SQ4448601",
+   "id": "SQ4448601"
+  },
+  {
+   "sku": "SQ5671272",
+   "slug": "textile-48-7ryc6-c36gl-b7t2a-4xmhb-2gzsc-h6cz7-hnzh6-sd3jy-ttg8y-n67sr-h8jja-4gh55-he542-j5sps-lmncr-cal98-l5hdj-ztbrw-3h92y-bayhh-yeb3n-5dfhh-kz47d",
+   "isPrint": false,
+   "topCategorySlug": "bronze-necklaces",
+   "selection": {},
+   "legacyId": "SQ5671272",
+   "id": "SQ5671272"
+  },
+  {
+   "sku": "SQ5313035",
+   "slug": "textile-48-7ryc6-c36gl-b7t2a-4xmhb-2gzsc-h6cz7-hnzh6-sd3jy-ttg8y-n67sr-h8jja-4gh55-he542-j5sps-lmncr-cal98-l5hdj-ztbrw-3h92y-bayhh-yeb3n-5dfhh-kz47d-nz5be",
+   "isPrint": false,
+   "topCategorySlug": "bronze-necklaces",
+   "selection": {},
+   "legacyId": "SQ5313035",
+   "id": "SQ5313035"
+  },
+  {
+   "sku": "SQ2042268",
+   "slug": "textile-48-7ryc6-c36gl-b7t2a-4xmhb-2gzsc-h6cz7-hnzh6-sd3jy-ttg8y-n67sr-h8jja-4gh55-he542-j5sps-lmncr-cal98-l5hdj-ztbrw-3h92y-bayhh-yeb3n-5dfhh-kz47d-nz5be-em74b",
+   "isPrint": false,
+   "topCategorySlug": "bronze-necklaces",
+   "selection": {},
+   "legacyId": "SQ2042268",
+   "id": "SQ2042268"
+  },
+  {
+   "sku": "SQ0688385",
+   "slug": "textile-48-7ryc6-c36gl-b7t2a-4xmhb-2gzsc-h6cz7-hnzh6-sd3jy-ttg8y-n67sr-h8jja-4gh55-he542-j5sps-lmncr-cal98-l5hdj-ztbrw-3h92y-bayhh-yeb3n-5dfhh-kz47d-nz5be-em74b-ajx6j",
+   "isPrint": false,
+   "topCategorySlug": "bronze-necklaces",
+   "selection": {},
+   "legacyId": "SQ0688385",
+   "id": "SQ0688385"
+  },
+  {
+   "sku": "SQ4341026",
+   "slug": "textile-5",
+   "isPrint": false,
+   "topCategorySlug": "textiles",
+   "selection": {},
+   "legacyId": "SQ4341026",
+   "id": "SQ4341026"
+  },
+  {
+   "sku": "SQ8301987",
+   "slug": "textile-8",
+   "isPrint": false,
+   "topCategorySlug": "textiles",
+   "selection": {},
+   "legacyId": "SQ8301987",
+   "id": "SQ8301987"
+  },
+  {
+   "sku": "SQ0766741",
+   "slug": "the-banks-of-the-nile-river-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ0766741",
+   "id": "SQ0766741"
+  },
+  {
+   "sku": "SQ8005154",
+   "slug": "thirsty-i-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ8005154",
+   "id": "SQ8005154"
+  },
+  {
+   "sku": "SQ2714614",
+   "slug": "thirsty-ii-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ2714614",
+   "id": "SQ2714614"
+  },
+  {
+   "sku": "SQ1511352",
+   "slug": "three-sisters-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ1511352",
+   "id": "SQ1511352"
+  },
+  {
+   "sku": "SQ7434813",
+   "slug": "tilted-by-the-winds-f62j5-fb7ez-xa39c-r85fa-yan65-cf5kp-t89at-jger3-sscw6-gn3nr-wzy6p-sbx4z-x2sdx-g45xt-c26xt-fed2c-j9atd",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ7434813",
+   "id": "SQ7434813"
+  },
+  {
+   "sku": "SQ4073302",
+   "slug": "tilted-by-the-winds-f62j5-fb7ez-xa39c-r85fa-yan65-cf5kp-t89at-jger3-sscw6-gn3nr-wzy6p-sbx4z-x2sdx-g45xt-c26xt-fed2c-j9atd-cn6s7",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ4073302",
+   "id": "SQ4073302"
+  },
+  {
+   "sku": "SQ8248346",
+   "slug": "tilted-by-the-winds-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ8248346",
+   "id": "SQ8248346"
+  },
+  {
+   "sku": "SQ9549474",
+   "slug": "tilted-horns-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ9549474",
+   "id": "SQ9549474"
+  },
+  {
+   "sku": "SQ2350242",
+   "slug": "tilted-onces-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ2350242",
+   "id": "SQ2350242"
+  },
+  {
+   "sku": "SQ6043355",
+   "slug": "timeless-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ6043355",
+   "id": "SQ6043355"
+  },
+  {
+   "sku": "SQ1868302",
+   "slug": "toward-unfamiliar-places-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ1868302",
+   "id": "SQ1868302"
+  },
+  {
+   "sku": "SQ5747242",
+   "slug": "traces-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ5747242",
+   "id": "SQ5747242"
+  },
+  {
+   "sku": "SQ4687327",
+   "slug": "un-batallion-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ4687327",
+   "id": "SQ4687327"
+  },
+  {
+   "sku": "SQ4630856",
+   "slug": "un-nouveau-monde-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ4630856",
+   "id": "SQ4630856"
+  },
+  {
+   "sku": "SQ9544395",
+   "slug": "un-penseur-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ9544395",
+   "id": "SQ9544395"
+  },
+  {
+   "sku": "SQ3831448",
+   "slug": "unconditional-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ3831448",
+   "id": "SQ3831448"
+  },
+  {
+   "sku": "SQ6636510",
+   "slug": "une-balade-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ6636510",
+   "id": "SQ6636510"
+  },
+  {
+   "sku": "SQ2848508",
+   "slug": "untitled-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ2848508",
+   "id": "SQ2848508"
+  },
+  {
+   "sku": "SQ3453722",
+   "slug": "verdure-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ3453722",
+   "id": "SQ3453722"
+  },
+  {
+   "sku": "KB-ORIGINAL-VOICES-GUXX",
+   "slug": "voices",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-16x24-in"
+   },
+   "legacyId": "KB-ORIGINAL-VOICES-GUXX-canvas-fullframe-size-16x24-in",
+   "id": "KB-painting-voices-guxx-cff-16x24"
+  },
+  {
+   "sku": "KB-ORIGINAL-VOICES-GUXX",
+   "slug": "voices",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-36x48-in"
+   },
+   "legacyId": "KB-ORIGINAL-VOICES-GUXX-canvas-fullframe-size-36x48-in",
+   "id": "KB-painting-voices-guxx-cff-36x48"
+  },
+  {
+   "sku": "KB-ORIGINAL-VOICES-GUXX",
+   "slug": "voices",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-41x61-in"
+   },
+   "legacyId": "KB-ORIGINAL-VOICES-GUXX-canvas-fullframe-size-41x61-in",
+   "id": "KB-painting-voices-guxx-cff-41x61"
+  },
+  {
+   "sku": "KB-ORIGINAL-VOICES-GUXX",
+   "slug": "voices",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-43x79-in"
+   },
+   "legacyId": "KB-ORIGINAL-VOICES-GUXX-canvas-fullframe-size-43x79-in",
+   "id": "KB-painting-voices-guxx-cff-43x79"
+  },
+  {
+   "sku": "KB-ORIGINAL-VOICES-GUXX",
+   "slug": "voices",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "fullFrame",
+    "size": "size-4x6-ft"
+   },
+   "legacyId": "KB-ORIGINAL-VOICES-GUXX-canvas-fullframe-size-4x6-ft",
+   "id": "KB-painting-voices-guxx-cff-4ftx6ft"
+  },
+  {
+   "sku": "KB-ORIGINAL-VOICES-GUXX",
+   "slug": "voices",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-36x48-in"
+   },
+   "legacyId": "KB-ORIGINAL-VOICES-GUXX-canvas-scrollframe-size-36x48-in",
+   "id": "KB-painting-voices-guxx-csf-36x48"
+  },
+  {
+   "sku": "KB-ORIGINAL-VOICES-GUXX",
+   "slug": "voices",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-41x61-in"
+   },
+   "legacyId": "KB-ORIGINAL-VOICES-GUXX-canvas-scrollframe-size-41x61-in",
+   "id": "KB-painting-voices-guxx-csf-41x61"
+  },
+  {
+   "sku": "KB-ORIGINAL-VOICES-GUXX",
+   "slug": "voices",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-43x79-in"
+   },
+   "legacyId": "KB-ORIGINAL-VOICES-GUXX-canvas-scrollframe-size-43x79-in",
+   "id": "KB-painting-voices-guxx-csf-43x79"
+  },
+  {
+   "sku": "KB-ORIGINAL-VOICES-GUXX",
+   "slug": "voices",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "scrollFrame",
+    "size": "size-4x6-ft"
+   },
+   "legacyId": "KB-ORIGINAL-VOICES-GUXX-canvas-scrollframe-size-4x6-ft",
+   "id": "KB-painting-voices-guxx-csf-4ftx6ft"
+  },
+  {
+   "sku": "KB-ORIGINAL-VOICES-GUXX",
+   "slug": "voices",
+   "isPrint": true,
+   "topCategorySlug": "prints",
+   "selection": {
+    "material": "canvas",
+    "frame": "noFrame",
+    "size": "size-16x24-in"
+   },
+   "legacyId": "KB-ORIGINAL-VOICES-GUXX-canvas-noframe-size-16x24-in",
+   "id": "KB-painting-voices-guxx-cnf-16x24"
+  },
+  {
+   "sku": "SQ4254226",
+   "slug": "vuv088jbcupnnnw1uvdz4vl1rje6b7",
+   "isPrint": false,
+   "topCategorySlug": "textiles",
+   "selection": {},
+   "legacyId": "SQ4254226",
+   "id": "SQ4254226"
+  },
+  {
+   "sku": "SQ5588878",
+   "slug": "waiting-for-their-turn-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ5588878",
+   "id": "SQ5588878"
+  },
+  {
+   "sku": "SQ2601008",
+   "slug": "waiting-to-be-fed-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ2601008",
+   "id": "SQ2601008"
+  },
+  {
+   "sku": "SQ0725125",
+   "slug": "when-the-north-winds-begin-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ0725125",
+   "id": "SQ0725125"
+  },
+  {
+   "sku": "SQ7203477",
+   "slug": "whispers-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ7203477",
+   "id": "SQ7203477"
+  },
+  {
+   "sku": "SQ2267501",
+   "slug": "wildness-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ2267501",
+   "id": "SQ2267501"
+  },
+  {
+   "sku": "SQ2901059",
+   "slug": "wings-original-painting",
+   "isPrint": false,
+   "topCategorySlug": "paintings",
+   "selection": {},
+   "legacyId": "SQ2901059",
+   "id": "SQ2901059"
+  }
+ ]
+}

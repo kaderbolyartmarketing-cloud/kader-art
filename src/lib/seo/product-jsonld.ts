@@ -9,7 +9,6 @@ import {
 } from '@/lib/products/original-bundle'
 
 import {
-  buildVariantId,
   buildVariantUrl,
   describeVariant,
   enumerateVariants,
@@ -17,6 +16,7 @@ import {
   type VariantSource,
 } from '@/lib/products/variant-url'
 import type { PrintSizeDefinition } from '@/lib/products/print-sizes'
+import { buildMerchantItemId, type MerchantIdBase } from '@/lib/products/merchant-id'
 
 export const SCHEMA_BRAND_NAME = 'Kader Boly'
 
@@ -49,7 +49,7 @@ function dollars(cents: number): string {
 
 /** One purchasable combination, advertised as its own `Product` + `Offer` inside a ProductGroup. */
 export type ProductJsonLdVariant = {
-  /** Stable id shared with the Merchant feed and Meta `content_ids` (`buildVariantId`). */
+  /** Stable id shared with the Merchant feed and Meta `content_ids` (`buildMerchantItemId`). */
   sku: string
   /** Absolute variant deep link: canonical URL plus the selection query. */
   url: string
@@ -116,10 +116,12 @@ function buildProductGroupJsonLd(
   const availability = input.soldOut ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock'
 
   // Google only supports a fixed set of variesBy terms; frame/edition/panel are not among them,
-  // so they are described in each variant's name, sku and additionalProperty instead.
+  // so they are described in each variant's name, sku and additionalProperty instead. Material is
+  // listed whenever variants carry one: frame choices are sold as material finishes (canvas full
+  // frame, scroll frame, ...), so it is the closest supported term even with a single material.
   const variesBy = [
     ...(distinctCount(variants.map((v) => v.size)) > 1 ? [SCHEMA_VARIES_BY_SIZE] : []),
-    ...(distinctCount(variants.map((v) => v.material)) > 1 ? [SCHEMA_VARIES_BY_MATERIAL] : []),
+    ...(distinctCount(variants.map((v) => v.material)) > 0 ? [SCHEMA_VARIES_BY_MATERIAL] : []),
   ]
 
   return {
@@ -234,8 +236,8 @@ export function buildProductJsonLd(input: ProductJsonLdInput): Record<string, un
 export function buildJsonLdVariants(args: {
   source: VariantSource
   catalog: PrintSizeDefinition[]
-  /** Catalog id: sku, falling back to the slug (same base id the feed uses). */
-  baseId: string
+  /** Same product facts the feed passes to `buildMerchantItemId`. */
+  merchant: MerchantIdBase
   /** Site-relative canonical path. */
   canonicalPath: string
   toAbsolute: (pathOrUrl: string) => string
@@ -250,7 +252,7 @@ export function buildJsonLdVariants(args: {
     ].filter((entry): entry is { name: string; value: string } => entry !== null)
 
     return {
-      sku: buildVariantId(args.baseId, selection),
+      sku: buildMerchantItemId({ ...args.merchant, selection, catalog: args.catalog }),
       url: args.toAbsolute(buildVariantUrl(args.canonicalPath, selection)),
       priceCents,
       label: described.label,

@@ -1,18 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '../../../../lib/supabase/server';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { sendSalesConfirmationEmail } from '../../../../lib/resend/email';
 import { submitProdigiFulfillment } from '../../../../lib/prodigi/fulfillment';
-import crypto from 'crypto';
 import { createServiceClient } from '../../../../lib/supabase/service';
-import { sendFacebookCapiEvent } from '../../../../lib/facebook-capi/client';
-import { buildFacebookEventId } from '../../../../lib/tracking/facebook-event-id';
-import {
-  buildFacebookContents,
-  parseCommerceLines,
-} from '../../../../lib/tracking/facebook-content';
-import { parseMetaAttribution } from '../../../../lib/tracking/meta-attribution';
+import { sendCapiPurchase } from '../../../../lib/facebook-capi/purchase';
 import { recordPaymentAttempt } from '../../../../lib/checkout/payment-attempts';
-import { isCompletedSquareOrder } from '../../../../lib/square/order-events';
+import { isCompletedSquareOrder, readSquareOrderEvent } from '../../../../lib/square/order-events';
+import {
+  planCompletedPayment,
+  SQUARE_SIGNATURE_HEADER,
+  verifySquareSignature,
+} from '../../../../lib/square/webhook';
 import {
   primarySquareError,
   squareErrorsFromPayment,
@@ -20,140 +18,32 @@ import {
 
 /**
  * Square Webhook Handler
- * 
- * Receives webhook events from Square when payments are processed.
- * This allows us to:
- * 1. Confirm completed purchases
- * 2. Update analytics with actual purchase data
- * 3. Calculate true cart abandonment rates
- * 
+ *
+ * The embedded checkout route is the primary path: it marks the order paid, sends the emails and
+ * starts fulfilment the moment the card is charged. This webhook confirms the payment afterwards
+ * and covers a checkout that crashed after charging. It must be safe to receive the same payment
+ * more than once (payment.created + payment.updated, plus Square retries).
+ *
  * Webhook Events:
- * - payment.created: Payment was created
- * - payment.updated: Payment status changed (COMPLETED -> fulfil; FAILED/CANCELED -> record reason)
- * - order.created: Order was created
- * - order.updated: Order status changed
+ * - payment.created / payment.updated: COMPLETED -> confirm and finish once; FAILED/CANCELED -> record reason
+ * - order.created / order.updated: summary only (order_id + state); COMPLETED marks checkout rows
+ *
+ * Runs with the service client: the signature check is what authorises the request, and the
+ * tables involved (analytics_events, marketing_contacts) are not readable with the anon key.
  */
 
-// Verify Square webhook signature
-function verifySquareSignature(
-  signature: string,
-  url: string,
-  body: string,
-  webhookSecret: string
-): boolean {
-  try {
-    // Square uses HMAC-SHA256 to sign webhooks
-    const hmac = crypto.createHmac('sha256', webhookSecret);
-    hmac.update(url + body);
-    const computedSignature = hmac.digest('base64');
-    
-    return crypto.timingSafeEqual(
-      Buffer.from(signature),
-      Buffer.from(computedSignature)
-    );
-  } catch (error) {
-    console.error('Error verifying Square signature:', error);
-    return false;
-  }
-}
+type SquarePayment = {
+  id?: string;
+  order_id?: string;
+  status?: string;
+  amount_money?: { amount?: number; currency?: string };
+  buyer_email_address?: string;
+  created_at?: string;
+  description?: string;
+  card_details?: unknown;
+};
 
-async function relayFacebookCapiPurchase(params: {
-  orderId: string;
-  orderValue: number;
-  orderCurrency: string;
-  customerEmail?: string | null;
-  lineItems: Array<{ uid?: string; catalog_object_id?: string }>;
-}) {
-  try {
-    const supabase = createServiceClient();
-    const { data: fbSettings } = await supabase
-      .from('site_settings')
-      .select('setting_key, setting_value')
-      .in('setting_key', [
-        'facebook_pixel_id',
-        'facebook_capi_access_token',
-        'facebook_capi_test_event_code',
-      ]);
-
-    const pixelId = fbSettings?.find((r) => r.setting_key === 'facebook_pixel_id')
-      ?.setting_value?.trim();
-    const accessToken = fbSettings?.find(
-      (r) => r.setting_key === 'facebook_capi_access_token'
-    )?.setting_value?.trim();
-    const testCode = fbSettings?.find(
-      (r) => r.setting_key === 'facebook_capi_test_event_code'
-    )?.setting_value?.trim();
-
-    if (!pixelId || !accessToken) return;
-
-    const eventId = buildFacebookEventId('Purchase', params.orderId);
-
-    // The local order row (written at payment time) holds the cart snapshot, delivery details and
-    // Meta match signals. Square's webhook line items carry none of these.
-    const { data: orderRow } = await supabase
-      .from('orders')
-      .select('cart_items, customer_name, customer_phone, delivery_details')
-      .eq('square_order_id', params.orderId)
-      .maybeSingle();
-
-    const built = buildFacebookContents(parseCommerceLines(orderRow?.cart_items));
-    const squareContentIds = params.lineItems
-      .map((item) => item.catalog_object_id || item.uid)
-      .filter(Boolean) as string[];
-    const content_ids = built?.content_ids ?? squareContentIds;
-
-    const delivery =
-      orderRow?.delivery_details && typeof orderRow.delivery_details === 'object'
-        ? (orderRow.delivery_details as Record<string, unknown>)
-        : {};
-    const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
-    const attribution = parseMetaAttribution(orderRow?.delivery_details);
-
-    const result = await sendFacebookCapiEvent(
-      {
-        pixelId,
-        accessToken,
-        testEventCode: testCode || undefined,
-      },
-      {
-        eventName: 'Purchase',
-        eventId,
-        actionSource: 'website',
-        eventSourceUrl: process.env.NEXT_PUBLIC_SITE_URL
-          ? `${process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, '')}/checkout/success`
-          : undefined,
-        customData: {
-          value: params.orderValue,
-          currency: params.orderCurrency,
-          ...(content_ids.length ? { content_ids } : {}),
-          ...(built
-            ? { contents: built.contents, content_type: built.content_type, num_items: built.num_items }
-            : {}),
-        },
-        userData: {
-          email: params.customerEmail || null,
-          phone: str(delivery.phone) || str(orderRow?.customer_phone),
-          firstName: str(delivery.firstName),
-          lastName: str(delivery.lastName),
-          country: str(delivery.countryCode),
-          city: str(delivery.city),
-          state: str(delivery.state),
-          zip: str(delivery.zip),
-          fbp: attribution?.fbp ?? null,
-          fbc: attribution?.fbc ?? null,
-          clientIpAddress: attribution?.ip ?? null,
-          clientUserAgent: attribution?.userAgent ?? null,
-        },
-      }
-    );
-
-    if (!result.success) {
-      console.error('[Facebook CAPI] Purchase failed:', result.error);
-    }
-  } catch (e) {
-    console.error('[Facebook CAPI] Purchase relay error:', e);
-  }
-}
+type EmailItem = { name: string; quantity: number; price: number; size?: string; material?: string };
 
 /**
  * A payment ended as FAILED or CANCELED (declined card, abandoned 3-D Secure, voided by us in
@@ -223,365 +113,371 @@ async function handleUnsuccessfulPayment(payment: {
   });
 }
 
+/**
+ * Inserts the order's purchase analytics row. The unique index from migration 028 makes this the
+ * "first delivery" claim: only the delivery that inserts it runs the one-time steps.
+ */
+async function claimPurchase(
+  supabase: SupabaseClient,
+  params: { orderId: string; orderValue: number; orderCurrency: string; paymentId?: string }
+): Promise<boolean> {
+  const { data: existing } = await supabase
+    .from('analytics_events')
+    .select('id')
+    .eq('event_type', 'purchase')
+    .eq('order_id', params.orderId)
+    .limit(1);
+  if (existing && existing.length > 0) return false;
+
+  const { error } = await supabase.from('analytics_events').insert({
+    event_type: 'purchase',
+    order_id: params.orderId,
+    order_value: params.orderValue,
+    order_currency: params.orderCurrency,
+    event_properties: {
+      payment_id: params.paymentId,
+      payment_status: 'completed',
+      completed_at: new Date().toISOString(),
+      source: 'square_webhook',
+    },
+    page_path: '/checkout/success',
+    page_title: 'Checkout Success',
+  });
+
+  if (!error) return true;
+  if (error.code === '23505') return false;
+  // Unknown failure: don't risk repeating emails and marketing totals.
+  console.error('[Square webhook] could not record purchase row:', error);
+  return false;
+}
+
+/** Steps that must run exactly once per order. */
+async function runOneTimePurchaseSteps(
+  supabase: SupabaseClient,
+  params: {
+    orderId: string;
+    orderValue: number;
+    orderCurrency: string;
+    customerEmail?: string;
+    orderDate: Date;
+    items: EmailItem[];
+  }
+) {
+  const { orderId, orderValue, orderCurrency, customerEmail, orderDate, items } = params;
+
+  // Mark checkout rows for this order (top-level order_id or JSON path for older rows)
+  await supabase
+    .from('analytics_events')
+    .update({
+      order_id: orderId,
+      order_value: orderValue,
+      order_currency: orderCurrency,
+      event_properties: {
+        payment_status: 'completed',
+        completed_at: new Date().toISOString(),
+        source: 'square_webhook_payment_completed',
+      },
+    })
+    .eq('event_type', 'checkout')
+    .or(`order_id.eq.${orderId},event_properties->>order_id.eq.${orderId}`);
+
+  if (!customerEmail) return;
+
+  const { error: contactError } = await supabase.rpc('upsert_marketing_contact', {
+    p_email: customerEmail,
+    p_order_id: orderId,
+    p_order_value: orderValue,
+    p_order_date: orderDate.toISOString(),
+    p_visitor_id: null,
+    p_source: 'purchase',
+  });
+  if (contactError) {
+    console.error('Error upserting marketing contact:', contactError);
+  }
+
+  // Fetch open abandoned carts before marking recovered (need mailchimp_cart_id)
+  const { data: openAbandonments } = await supabase
+    .from('abandoned_checkouts')
+    .select('id, mailchimp_cart_id')
+    .eq('email', customerEmail)
+    .is('recovered_at', null);
+
+  const { error: recoveryError } = await supabase.rpc('mark_abandoned_checkout_recovered', {
+    p_email: customerEmail,
+    p_order_id: orderId,
+  });
+  if (recoveryError) {
+    console.error('Error marking abandoned checkout as recovered:', recoveryError);
+  }
+
+  // Mailchimp: delete carts, create order, apply Buyer/VIP tags (fire-and-forget)
+  void (async () => {
+    try {
+      const { isConfigured } = await import('../../../../lib/mailchimp/client');
+      if (!isConfigured()) return;
+
+      const { resolveAudienceId } = await import(
+        '../../../../lib/mailchimp/resolve-audience'
+      );
+      const { ensureStore, ensureCustomer, ensureProduct, addOrder, deleteCart, sanitizeId } =
+        await import('../../../../lib/mailchimp/ecommerce');
+      const { applyPurchaseTags } = await import('../../../../lib/mailchimp/tags');
+
+      const { audienceId, error: audienceError } = await resolveAudienceId(supabase);
+      if (!audienceId) {
+        console.error('[Mailchimp] purchase sync audience:', audienceError);
+        return;
+      }
+
+      const store = await ensureStore({ listId: audienceId });
+      if (!store.storeId) {
+        console.error('[Mailchimp] purchase sync store:', store.error);
+        return;
+      }
+
+      // Cancel abandoned cart emails
+      for (const row of openAbandonments || []) {
+        const cartId = row.mailchimp_cart_id || sanitizeId(row.id);
+        const del = await deleteCart(store.storeId, cartId);
+        if (!del.success) {
+          console.error('[Mailchimp] delete cart:', del.error);
+        }
+      }
+
+      const customer = await ensureCustomer(store.storeId, {
+        email: customerEmail,
+        optInStatus: true,
+      });
+      if (!customer.customerId) {
+        console.error('[Mailchimp] ensure customer:', customer.error);
+        return;
+      }
+
+      const orderLines = [];
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        const productId = sanitizeId(`order_${orderId}_item_${i}`);
+        const variantId = productId;
+        await ensureProduct(store.storeId, {
+          productId,
+          variantId,
+          title: item.name || 'Artwork',
+          price: item.price || 0,
+          quantity: item.quantity || 1,
+        });
+        orderLines.push({
+          id: sanitizeId(`oline_${orderId}_${i}`),
+          product_id: productId,
+          product_variant_id: variantId,
+          quantity: item.quantity || 1,
+          price: item.price || 0,
+        });
+      }
+
+      const orderResult = await addOrder(store.storeId, {
+        orderId: sanitizeId(orderId),
+        customerId: customer.customerId,
+        email: customerEmail,
+        currencyCode: orderCurrency || 'USD',
+        orderTotal: orderValue,
+        lines: orderLines,
+        processedAt: orderDate.toISOString(),
+        financialStatus: 'paid',
+        optInStatus: true,
+      });
+      if (orderResult.error) {
+        console.error('[Mailchimp] add order:', orderResult.error);
+      }
+
+      const { data: contact } = await supabase
+        .from('marketing_contacts')
+        .select('total_spent')
+        .eq('email', customerEmail.toLowerCase())
+        .maybeSingle();
+
+      const totalSpent = Number(contact?.total_spent) || orderValue;
+      const tags = await applyPurchaseTags(audienceId, customerEmail, totalSpent);
+      if (!tags.success) {
+        console.error('[Mailchimp] purchase tags:', tags.error);
+      }
+    } catch (err) {
+      console.error('[Mailchimp] purchase sync failed:', err);
+    }
+  })();
+}
+
+async function sendSalesEmails(
+  supabase: SupabaseClient,
+  data: Parameters<typeof sendSalesConfirmationEmail>[0]
+) {
+  const { data: adminUsers } = await supabase
+    .from('admin_users')
+    .select('email, display_name, notification_email, receive_sales_emails')
+    .eq('receive_sales_emails', true);
+
+  await Promise.allSettled(
+    (adminUsers ?? []).map((admin) =>
+      sendSalesConfirmationEmail(data, admin.notification_email || admin.email, admin.display_name || undefined)
+    )
+  );
+
+  if (process.env.DEFAULT_SALES_EMAIL) {
+    await sendSalesConfirmationEmail(data, process.env.DEFAULT_SALES_EMAIL);
+  }
+}
+
+async function handleCompletedPayment(
+  payment: SquarePayment & { order_id: string },
+  lineItems: Array<{ name?: string; quantity?: string; total_money?: { amount?: number }; variation_name?: string; uid?: string; catalog_object_id?: string }>
+) {
+  const supabase = createServiceClient();
+  const orderId = payment.order_id;
+  const orderValue = payment.amount_money?.amount ? payment.amount_money.amount / 100 : 0;
+  const orderCurrency = payment.amount_money?.currency || 'USD';
+  const customerEmail = payment.buyer_email_address || undefined;
+  const paidAt = payment.created_at || new Date().toISOString();
+
+  const { data: orderRow, error: orderLoadError } = await supabase
+    .from('orders')
+    .select('id, status, customer_email')
+    .eq('square_order_id', orderId)
+    .maybeSingle();
+  if (orderLoadError) {
+    // Without knowing the order's state we can't tell whether emails already went out.
+    throw new Error(`Failed to load order ${orderId}: ${orderLoadError.message}`);
+  }
+
+  const purchaseClaimed = await claimPurchase(supabase, {
+    orderId,
+    orderValue,
+    orderCurrency,
+    paymentId: payment.id,
+  });
+  const plan = planCompletedPayment({ orderRow, purchaseClaimed });
+
+  if (plan.orderWrite === 'insert') {
+    // Fallback only: the checkout route normally saves the order with its real subtotal/tax/shipping.
+    const { error } = await supabase.from('orders').insert({
+      square_order_id: orderId,
+      square_payment_id: payment.id,
+      status: 'paid',
+      fulfillment_status: 'new_order',
+      customer_email: customerEmail || null,
+      total_amount: orderValue,
+      subtotal_amount: orderValue,
+      tax_amount: 0,
+      shipping_amount: 0,
+      currency: orderCurrency,
+      source: 'embedded_checkout',
+      paid_at: paidAt,
+    });
+    if (error) console.error('[Square webhook] fallback order insert failed:', error);
+  } else if (plan.orderWrite === 'mark_paid') {
+    const { error } = await supabase
+      .from('orders')
+      .update({ status: 'paid', square_payment_id: payment.id, paid_at: paidAt })
+      .eq('square_order_id', orderId)
+      .neq('status', 'paid');
+    if (error) console.error('[Square webhook] mark order paid failed:', error);
+  }
+
+  // Idempotent: Prodigi keys on the Square order id, Meta de-duplicates on the event id.
+  submitProdigiFulfillment({
+    squareOrderId: orderId,
+    customerEmail: customerEmail || orderRow?.customer_email || null,
+  }).catch((err) => console.error('[Prodigi] fulfillment (webhook) error:', err));
+
+  await sendCapiPurchase(supabase, {
+    orderId,
+    value: orderValue,
+    currency: orderCurrency,
+    email: customerEmail || orderRow?.customer_email || null,
+    fallbackContentIds: lineItems
+      .map((item) => item.catalog_object_id || item.uid)
+      .filter((id): id is string => Boolean(id)),
+  });
+
+  if (!plan.runOneTimeSteps && !plan.sendSalesEmails) return;
+
+  const items: EmailItem[] =
+    lineItems.length > 0
+      ? lineItems.map((item) => {
+          const quantity = parseInt(item.quantity || '1');
+          return {
+            name: item.name || 'Unknown Item',
+            quantity,
+            price: item.total_money?.amount ? item.total_money.amount / 100 / quantity : 0,
+            size: item.variation_name || undefined,
+          };
+        })
+      : [{ name: payment.description || 'Order Items', quantity: 1, price: orderValue }];
+
+  if (plan.runOneTimeSteps) {
+    await runOneTimePurchaseSteps(supabase, {
+      orderId,
+      orderValue,
+      orderCurrency,
+      customerEmail,
+      orderDate: new Date(paidAt),
+      items,
+    });
+  }
+
+  if (plan.sendSalesEmails) {
+    await sendSalesEmails(supabase, {
+      orderId,
+      orderValue,
+      orderCurrency,
+      customerEmail,
+      customerName: undefined,
+      items,
+      paymentId: payment.id,
+      paymentDate: new Date().toISOString(),
+    });
+  }
+}
+
 export async function POST(request: NextRequest) {
   try {
-    const signature = request.headers.get('x-square-signature');
-    const squareSignature = request.headers.get('x-square-hmacsha256-signature');
-    
-    if (!signature && !squareSignature) {
-      return NextResponse.json(
-        { error: 'Missing signature' },
-        { status: 401 }
+    const body = await request.text();
+
+    const signatureKey = process.env.SQUARE_WEBHOOK_SECRET;
+    if (!signatureKey) {
+      // 500 so Square keeps retrying until the key is configured, rather than dropping events.
+      console.error(
+        '[Square webhook] SQUARE_WEBHOOK_SECRET is not set; add the subscription signature key as a Worker secret'
       );
+      return NextResponse.json({ error: 'Webhook secret not configured' }, { status: 500 });
     }
 
-    const body = await request.text();
-    const url = request.url;
-
-    // Get webhook secret from environment
-    const webhookSecret = process.env.SQUARE_WEBHOOK_SECRET;
-    
-    if (!webhookSecret) {
-      console.warn('SQUARE_WEBHOOK_SECRET not set - skipping signature verification');
-      // In development, allow without verification
-      if (process.env.NODE_ENV === 'production') {
-        return NextResponse.json(
-          { error: 'Webhook secret not configured' },
-          { status: 500 }
-        );
-      }
-    } else {
-      // Verify signature (use the appropriate header)
-      const sigToVerify = squareSignature || signature;
-      if (!verifySquareSignature(sigToVerify || '', url, body, webhookSecret)) {
-        return NextResponse.json(
-          { error: 'Invalid signature' },
-          { status: 401 }
-        );
-      }
+    const notificationUrl = process.env.SQUARE_WEBHOOK_NOTIFICATION_URL?.trim() || request.url;
+    if (!verifySquareSignature(request.headers.get(SQUARE_SIGNATURE_HEADER), notificationUrl, body, signatureKey)) {
+      console.error('[Square webhook] invalid signature', {
+        verifiedAgainstUrl: notificationUrl,
+        hasSignatureHeader: Boolean(request.headers.get(SQUARE_SIGNATURE_HEADER)),
+      });
+      return NextResponse.json({ error: 'Invalid signature' }, { status: 401 });
     }
 
     const event = JSON.parse(body);
 
-    // Handle different event types
     if (event.type === 'payment.updated' || event.type === 'payment.created') {
-      const payment = event.data?.object?.payment;
-      
+      const payment = event.data?.object?.payment as SquarePayment | undefined;
+
       if (payment && (payment.status === 'FAILED' || payment.status === 'CANCELED')) {
-        await handleUnsuccessfulPayment(payment);
-      } else if (payment && payment.status === 'COMPLETED') {
-        // Payment completed - update analytics and send emails
-        const supabase = await createClient();
-        
-        // Find the checkout event for this order
-        const orderId = payment.order_id;
-        
-        if (orderId) {
-          const orderValue = payment.amount_money?.amount ? payment.amount_money.amount / 100 : 0;
-          const orderCurrency = payment.amount_money?.currency || 'USD';
-
-          const checkoutCompletionPatch = {
-            order_id: orderId,
-            order_value: orderValue,
-            order_currency: orderCurrency,
-            event_properties: {
-              square_payment_id: payment.id,
-              payment_status: 'completed',
-              completed_at: new Date().toISOString(),
-              source: 'square_webhook_payment_completed',
-            },
-          };
-
-          // Mark checkout rows for this order (top-level order_id or JSON path for older rows)
-          await supabase
-            .from('analytics_events')
-            .update(checkoutCompletionPatch)
-            .eq('event_type', 'checkout')
-            .or(`order_id.eq.${orderId},event_properties->>order_id.eq.${orderId}`);
-
-          // Also create a purchase event if it doesn't exist
-          const { data: existingPurchase } = await supabase
-            .from('analytics_events')
-            .select('id')
-            .eq('event_type', 'purchase')
-            .eq('order_id', orderId)
-            .maybeSingle();
-
-          // Canonical order finalization (idempotent by square_order_id)
-          const customerEmail = payment.buyer_email_address || undefined;
-          const { error: upsertOrderError } = await supabase
-            .from('orders')
-            .upsert(
-              {
-                square_order_id: orderId,
-                square_payment_id: payment.id,
-                status: 'paid',
-                customer_email: customerEmail || null,
-                total_amount: orderValue,
-                subtotal_amount: orderValue,
-                tax_amount: 0,
-                shipping_amount: 0,
-                currency: orderCurrency,
-                source: 'embedded_checkout',
-                paid_at: payment.created_at || new Date().toISOString(),
-              },
-              { onConflict: 'square_order_id' }
-            );
-
-          if (upsertOrderError) {
-            console.error('Error upserting canonical order:', upsertOrderError);
-          }
-
-          submitProdigiFulfillment({
-            squareOrderId: orderId,
-            customerEmail: customerEmail || null,
-          }).catch((err) => console.error('[Prodigi] fulfillment (webhook) error:', err));
-
-          if (!existingPurchase) {
-            // Create purchase event from webhook (same columns as /api/analytics/track + admin sales API)
-            await supabase.from('analytics_events').insert({
-              event_type: 'purchase',
-              order_id: orderId,
-              order_value: orderValue,
-              order_currency: orderCurrency,
-              event_properties: {
-                payment_id: payment.id,
-                payment_status: 'completed',
-                completed_at: new Date().toISOString(),
-                source: 'square_webhook',
-              },
-              page_path: '/checkout/success',
-              page_title: 'Checkout Success',
-            });
-          }
-
-          // Get order details from Square API to extract items
-          // For now, we'll get items from the order if available in the webhook
-          const order = event.data?.object?.order;
-          const lineItems = order?.line_items || [];
-          
-          // Format items for email
-          const emailItems = lineItems.map((item: { name?: string; quantity?: string; total_money?: { amount?: number }; variation_name?: string }) => ({
-            name: item.name || 'Unknown Item',
-            quantity: parseInt(item.quantity || '1'),
-            price: item.total_money?.amount ? item.total_money.amount / 100 / parseInt(item.quantity || '1') : 0,
-            size: item.variation_name || undefined,
-            material: undefined, // Square doesn't provide this in webhook
-          }));
-
-          // If no items from order, create a placeholder
-          const items = emailItems.length > 0 ? emailItems : [{
-            name: payment.description || 'Order Items',
-            quantity: 1,
-            price: orderValue,
-          }];
-
-          // Awaited (bounded by the CAPI client timeout; errors are swallowed inside) so the
-          // serverless function is not frozen before the Graph request completes.
-          await relayFacebookCapiPurchase({
-            orderId,
-            orderValue,
-            orderCurrency,
-            customerEmail,
-            lineItems,
-          });
-
-          // Get customer identity if available
-          const customerName = undefined; // Square doesn't provide name in payment object
-
-          // Store customer email in marketing_contacts and mark abandoned checkouts as recovered
-          if (customerEmail) {
-            const orderDate = payment.created_at ? new Date(payment.created_at) : new Date();
-            
-            // Upsert marketing contact
-            const { error: contactError } = await supabase.rpc('upsert_marketing_contact', {
-              p_email: customerEmail,
-              p_order_id: orderId,
-              p_order_value: orderValue,
-              p_order_date: orderDate.toISOString(),
-              p_visitor_id: null, // Could link via order_id lookup if needed
-              p_source: 'purchase'
-            });
-
-            if (contactError) {
-              console.error('Error upserting marketing contact:', contactError);
-            }
-
-            // Fetch open abandoned carts before marking recovered (need mailchimp_cart_id)
-            const { data: openAbandonments } = await supabase
-              .from('abandoned_checkouts')
-              .select('id, mailchimp_cart_id')
-              .eq('email', customerEmail)
-              .is('recovered_at', null);
-
-            // Mark any abandoned checkouts with this email as recovered
-            const { error: recoveryError } = await supabase.rpc('mark_abandoned_checkout_recovered', {
-              p_email: customerEmail,
-              p_order_id: orderId
-            });
-
-            if (recoveryError) {
-              console.error('Error marking abandoned checkout as recovered:', recoveryError);
-            }
-
-            // Mailchimp: delete carts, create order, apply Buyer/VIP tags (fire-and-forget)
-            void (async () => {
-              try {
-                const { isConfigured } = await import('../../../../lib/mailchimp/client');
-                if (!isConfigured()) return;
-
-                const { resolveAudienceId } = await import(
-                  '../../../../lib/mailchimp/resolve-audience'
-                );
-                const { ensureStore, ensureCustomer, ensureProduct, addOrder, deleteCart, sanitizeId } =
-                  await import('../../../../lib/mailchimp/ecommerce');
-                const { applyPurchaseTags } = await import('../../../../lib/mailchimp/tags');
-
-                const { audienceId, error: audienceError } = await resolveAudienceId(supabase);
-                if (!audienceId) {
-                  console.error('[Mailchimp] purchase sync audience:', audienceError);
-                  return;
-                }
-
-                const store = await ensureStore({ listId: audienceId });
-                if (!store.storeId) {
-                  console.error('[Mailchimp] purchase sync store:', store.error);
-                  return;
-                }
-
-                // Cancel abandoned cart emails
-                for (const row of openAbandonments || []) {
-                  const cartId = row.mailchimp_cart_id || sanitizeId(row.id);
-                  const del = await deleteCart(store.storeId, cartId);
-                  if (!del.success) {
-                    console.error('[Mailchimp] delete cart:', del.error);
-                  }
-                }
-
-                const customer = await ensureCustomer(store.storeId, {
-                  email: customerEmail,
-                  optInStatus: true,
-                });
-                if (!customer.customerId) {
-                  console.error('[Mailchimp] ensure customer:', customer.error);
-                  return;
-                }
-
-                const orderLines = [];
-                for (let i = 0; i < items.length; i++) {
-                  const item = items[i];
-                  const productId = sanitizeId(`order_${orderId}_item_${i}`);
-                  const variantId = productId;
-                  await ensureProduct(store.storeId, {
-                    productId,
-                    variantId,
-                    title: item.name || 'Artwork',
-                    price: item.price || 0,
-                    quantity: item.quantity || 1,
-                  });
-                  orderLines.push({
-                    id: sanitizeId(`oline_${orderId}_${i}`),
-                    product_id: productId,
-                    product_variant_id: variantId,
-                    quantity: item.quantity || 1,
-                    price: item.price || 0,
-                  });
-                }
-
-                const orderResult = await addOrder(store.storeId, {
-                  orderId: sanitizeId(orderId),
-                  customerId: customer.customerId,
-                  email: customerEmail,
-                  currencyCode: orderCurrency || 'USD',
-                  orderTotal: orderValue,
-                  lines: orderLines,
-                  processedAt: orderDate.toISOString(),
-                  financialStatus: 'paid',
-                  optInStatus: true,
-                });
-                if (orderResult.error) {
-                  console.error('[Mailchimp] add order:', orderResult.error);
-                }
-
-                const { data: contact } = await supabase
-                  .from('marketing_contacts')
-                  .select('total_spent')
-                  .eq('email', customerEmail.toLowerCase())
-                  .maybeSingle();
-
-                const totalSpent = Number(contact?.total_spent) || orderValue;
-                const tags = await applyPurchaseTags(audienceId, customerEmail, totalSpent);
-                if (!tags.success) {
-                  console.error('[Mailchimp] purchase tags:', tags.error);
-                }
-              } catch (err) {
-                console.error('[Mailchimp] purchase sync failed:', err);
-              }
-            })();
-          }
-
-          // Get admin users who should receive sales emails
-          const { data: adminUsers } = await supabase
-            .from('admin_users')
-            .select('email, display_name, notification_email, receive_sales_emails')
-            .eq('receive_sales_emails', true);
-
-          // Get default email from environment
-          const defaultEmail = process.env.DEFAULT_SALES_EMAIL;
-
-          // Send emails to opted-in admins
-          if (adminUsers && adminUsers.length > 0) {
-            const emailPromises = adminUsers.map(async (admin) => {
-              const recipientEmail = admin.notification_email || admin.email;
-              const recipientName = admin.display_name || undefined;
-
-              return sendSalesConfirmationEmail(
-                {
-                  orderId,
-                  orderValue,
-                  orderCurrency,
-                  customerEmail,
-                  customerName,
-                  items,
-                  paymentId: payment.id,
-                  paymentDate: new Date().toISOString(),
-                },
-                recipientEmail,
-                recipientName
-              );
-            });
-
-            await Promise.allSettled(emailPromises);
-          }
-
-          // Also send to default email if configured
-          if (defaultEmail) {
-            await sendSalesConfirmationEmail(
-              {
-                orderId,
-                orderValue,
-                orderCurrency,
-                customerEmail,
-                customerName,
-                items,
-                paymentId: payment.id,
-                paymentDate: new Date().toISOString(),
-              },
-              defaultEmail
-            );
-          }
-        }
+        await handleUnsuccessfulPayment(payment as Parameters<typeof handleUnsuccessfulPayment>[0]);
+      } else if (payment && payment.status === 'COMPLETED' && payment.order_id) {
+        await handleCompletedPayment(
+          payment as SquarePayment & { order_id: string },
+          event.data?.object?.order?.line_items || []
+        );
       }
     } else if (event.type === 'order.updated' || event.type === 'order.created') {
-      const order = event.data?.object?.order;
-      
       // Orders are created as OPEN before the card is charged, so only a COMPLETED order means
       // the sale is done. Acting on OPEN would mark checkouts as completed before payment.
-      if (isCompletedSquareOrder(order)) {
-        const supabase = await createClient();
-        const orderId = order.id;
-
-        // Update checkout events to mark as completed
+      const order = readSquareOrderEvent(event);
+      if (order && isCompletedSquareOrder(order)) {
+        const supabase = createServiceClient();
         await supabase
           .from('analytics_events')
           .update({
@@ -592,19 +488,14 @@ export async function POST(request: NextRequest) {
             },
           })
           .eq('event_type', 'checkout')
-          .or(`order_id.eq.${orderId},event_properties->>order_id.eq.${orderId}`);
+          .or(`order_id.eq.${order.orderId},event_properties->>order_id.eq.${order.orderId}`);
       }
     }
 
-    // Return 200 to acknowledge receipt
     return NextResponse.json({ received: true });
-
   } catch (error) {
     console.error('Square webhook error:', error);
-    return NextResponse.json(
-      { error: 'Webhook processing failed' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'Webhook processing failed' }, { status: 500 });
   }
 }
 

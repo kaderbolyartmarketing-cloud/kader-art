@@ -6,12 +6,11 @@
  * combination becomes its own item with a deep-link `link` (see variant-url.ts) that loads the same
  * price. Items for one artwork share `item_group_id`.
  *
- * Item ids come from `buildVariantId`, the same ids used for Meta `content_ids`, so the Google and
- * Meta catalogs and the browser/server events all agree.
+ * Item ids come from `buildMerchantItemId`, the same ids used for Meta `content_ids` and the page's
+ * structured-data `sku`, so the Google and Meta catalogs and the browser/server events all agree.
  */
 
 import {
-  buildVariantId,
   buildVariantUrl,
   describeVariant,
   enumerateVariants,
@@ -20,6 +19,7 @@ import {
   type VariantSource,
 } from '@/lib/products/variant-url'
 import type { PrintSizeDefinition } from '@/lib/products/print-sizes'
+import { buildMerchantItemId } from '@/lib/products/merchant-id'
 
 export const FEED_BRAND = 'Kader Boly'
 const MAX_TITLE = 150
@@ -126,7 +126,6 @@ export function buildFeedItems(
     const description = product.description.replace(/\s+/g, ' ').trim()
     if (description.length < THIN_DESCRIPTION_CHARS) thinDescriptions.push(product.slug)
 
-    const baseId = (product.sku || '').trim() || product.slug
     const productType = ['Art', ...product.categoryTrail].join(' > ')
     const googleCategory = googleProductCategoryFor(product.topCategorySlug)
     const variants = enumerateVariants(product.source, catalog)
@@ -156,7 +155,20 @@ export function buildFeedItems(
         product.inventoryQuantity <= 0)
 
     for (const draft of drafts) {
-      let id = buildVariantId(baseId, draft.selection)
+      let id: string
+      try {
+        id = buildMerchantItemId({
+          sku: product.sku,
+          slug: product.slug,
+          isPrint: product.source.isPrint,
+          topCategorySlug: product.topCategorySlug,
+          selection: draft.selection,
+          catalog,
+        })
+      } catch {
+        skipped.push({ slug: product.slug, reason: 'id_too_long' })
+        continue
+      }
       if (usedIds.has(id)) {
         id = `${id}-${product.slug}`
         if (usedIds.has(id)) continue

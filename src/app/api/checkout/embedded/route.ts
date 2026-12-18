@@ -4,6 +4,7 @@ import { createServiceClient } from '../../../../lib/supabase/service';
 import { submitProdigiFulfillment } from '../../../../lib/prodigi/fulfillment';
 import type { DeliverySnapshot } from '../../../../lib/prodigi/mapper';
 import { readMetaAttribution } from '../../../../lib/tracking/meta-attribution';
+import { sendCapiPurchase } from '../../../../lib/facebook-capi/purchase';
 import {
   sendCustomerOrderConfirmationEmail,
   sendSalesConfirmationEmail,
@@ -364,6 +365,17 @@ export async function POST(request: NextRequest) {
       typeof customerName === 'string' && customerName.trim() ? customerName.trim() : undefined;
     const orderValue = expectedTotalCents / 100;
     const orderCurrency = 'USD';
+
+    await sendCapiPurchase(supabase, {
+      orderId,
+      value: orderValue,
+      currency: orderCurrency,
+      email: normalizedCustomerEmail,
+      cartItems,
+      delivery: enrichedDelivery,
+      attribution,
+    });
+
     const emailItems = (cartItems as Array<{
       name?: string;
       quantity?: number;

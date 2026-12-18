@@ -102,6 +102,16 @@ export function resolveStorefrontProductPath(productSlug: string, cats: LinkedCa
   return `/artwork/${p}`
 }
 
+/** Top-level category of the canonical path (same rule as `resolveStorefrontProductPath`). */
+export function primaryTopCategorySlug(cats: LinkedCategory[]): string | null {
+  const child = cats
+    .filter((c) => c.parent_id && c.parent?.slug)
+    .sort((a, b) => a.slug.localeCompare(b.slug))[0]
+  if (child?.parent?.slug) return child.parent.slug
+  const root = cats.filter((c) => !c.parent_id).sort((a, b) => a.slug.localeCompare(b.slug))[0]
+  return root?.slug ?? null
+}
+
 /** For admin table grouping + labels */
 export function resolveAdminCategoryPresentation(cats: LinkedCategory[]): {
   groupKey: string

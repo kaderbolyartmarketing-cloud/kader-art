@@ -6,6 +6,7 @@ import Script from 'next/script'
 import { buildFacebookEventId } from '@/lib/tracking/facebook-event-id'
 import { buildFacebookContents, type CommerceLine } from '@/lib/tracking/facebook-content'
 import { ga4ItemsFromLines, sendGa4Event } from '@/lib/tracking/ga4'
+import { debugLog } from '@/lib/tracking/debug'
 
 declare global {
   interface Window {
@@ -171,6 +172,15 @@ export function trackEvent(
     } else {
       window.fbq('track', eventName, data || {})
     }
+    debugLog({ channel: 'meta-pixel', name: eventName, params: data, eventId })
+  } else {
+    debugLog({
+      channel: 'meta-pixel',
+      name: eventName,
+      eventId,
+      sent: false,
+      note: 'window.fbq is not defined (pixel id missing or script not loaded yet)',
+    })
   }
 }
 
@@ -192,6 +202,7 @@ export function trackPurchase(
         currency,
       },
     })
+    debugLog({ channel: 'datalayer', name: 'purchase', params: { transaction_id: orderId, value, currency } })
   }
 
   // Raw-gtag installs only (no-op when GTM handles the dataLayer push above).
@@ -204,23 +215,28 @@ export function trackPurchase(
 
   if (typeof window.fbq === 'function') {
     const built = lines ? buildFacebookContents(lines) : null
-    window.fbq(
-      'track',
-      'Purchase',
-      {
-        value,
-        currency,
-        ...(built
-          ? {
-              content_ids: built.content_ids,
-              contents: built.contents,
-              content_type: built.content_type,
-              num_items: built.num_items,
-            }
-          : {}),
-      },
-      { eventID: eventId }
-    )
+    const params = {
+      value,
+      currency,
+      ...(built
+        ? {
+            content_ids: built.content_ids,
+            contents: built.contents,
+            content_type: built.content_type,
+            num_items: built.num_items,
+          }
+        : {}),
+    }
+    window.fbq('track', 'Purchase', params, { eventID: eventId })
+    debugLog({ channel: 'meta-pixel', name: 'Purchase', params, eventId })
+  } else {
+    debugLog({
+      channel: 'meta-pixel',
+      name: 'Purchase',
+      eventId,
+      sent: false,
+      note: 'window.fbq is not defined (pixel id missing or script not loaded yet)',
+    })
   }
 }
 

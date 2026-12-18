@@ -58,7 +58,8 @@ import {
   resolveSizeInches,
   type PrintSizeDefinition,
 } from '@/lib/products/print-sizes';
-import { buildVariantId, buildVariantQuery, VARIANT_PARAM_KEYS, type VariantSelection } from '@/lib/products/variant-url';
+import { buildVariantQuery, VARIANT_PARAM_KEYS, type VariantSelection } from '@/lib/products/variant-url';
+import { buildMerchantItemId } from '@/lib/products/merchant-id';
 
 export interface Product {
   id: string | number;
@@ -102,8 +103,10 @@ export interface Product {
   variantPriceCents?: number;
   /** URL slug; also the Merchant/Meta `item_group_id`. */
   slug?: string;
-  /** Feed base id (`variantSku || slug`); variants append their selection via buildVariantId. */
+  /** Feed base id (`variantSku || slug`); also the ProductGroup id. Variant ids: buildMerchantItemId. */
   catalogId?: string;
+  /** Top-level category the feed uses for this product's merchant ids. */
+  catalogTopCategorySlug?: string | null;
   /** When loaded from Supabase catalog */
   dbProductId?: string;
   dbVariantId?: string;
@@ -1019,7 +1022,14 @@ export default function ProductShow({
 
   /** Merchant/Meta catalog id for the current choice (matches the feed item `id`). */
   const currentContentId = product.catalogId
-    ? buildVariantId(product.catalogId, currentVariantSelection)
+    ? buildMerchantItemId({
+        sku: product.variantSku,
+        slug: product.slug || product.catalogId,
+        isPrint: product.isPrint,
+        topCategorySlug: product.catalogTopCategorySlug,
+        selection: currentVariantSelection,
+        catalog: printSizeCatalog,
+      })
     : undefined;
 
   // Mirror the current selection into the URL so any state is a shareable, price-accurate deep link

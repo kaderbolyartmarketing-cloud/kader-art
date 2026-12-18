@@ -156,6 +156,10 @@ export async function sendFacebookCapiEvent(
       }
     }
 
+    // Visible in the Cloudflare Worker logs; pairs with the pixel event id in the browser debug log.
+    console.log(
+      `[Facebook CAPI] sent ${payload.eventName} event_id=${payload.eventId}${config.testEventCode ? ' (test event code set)' : ''}`
+    )
     return { success: true }
   } catch (error) {
     return {

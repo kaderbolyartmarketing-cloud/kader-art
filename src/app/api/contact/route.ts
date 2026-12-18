@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/service';
-import { validateContactInquiry } from '@/lib/contact/contact-inquiry';
+import { splitName, validateContactInquiry } from '@/lib/contact/contact-inquiry';
+import { sendCapiFormEvent } from '@/lib/facebook-capi/form-event';
 import { isConfigured } from '@/lib/mailchimp/client';
 import { recordContactInquiry } from '@/lib/mailchimp/contact-inquiry';
 import { resolveAudienceId } from '@/lib/mailchimp/resolve-audience';
@@ -18,7 +19,8 @@ const FAILURE_MESSAGE =
  * The message is delivered two ways so one outage does not lose it:
  *  1. Mailchimp: contact + tags + the message as a note (marketing opt-in respected).
  *  2. Email to the sales recipients via Resend, with Reply-To set to the sender.
- * The visitor sees success if at least one of the two worked.
+ * The visitor sees success if at least one of the two worked, and only then is the Meta Lead sent
+ * (server side, with the event id the browser pixel uses).
  */
 export async function POST(request: NextRequest) {
   let body: unknown;
@@ -97,6 +99,16 @@ export async function POST(request: NextRequest) {
       console.error('[contact] message could not be delivered by any channel');
       return NextResponse.json({ error: FAILURE_MESSAGE }, { status: 502 });
     }
+
+    const { FNAME, LNAME } = splitName(inquiry.name);
+    await sendCapiFormEvent(supabase, request, {
+      eventName: 'Lead',
+      eventId: (body as { metaEventId?: unknown }).metaEventId,
+      email: inquiry.email,
+      firstName: FNAME,
+      lastName: LNAME,
+      contentName: 'contact',
+    });
 
     return NextResponse.json({ success: true });
   } catch (error) {
