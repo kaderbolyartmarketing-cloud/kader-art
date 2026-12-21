@@ -1,4 +1,5 @@
 import { Resend } from 'resend';
+import type { OrderDelivery } from '../orders/delivery';
 
 // Lazy initialization - only create Resend client when needed
 function getResendClient(): Resend | null {
@@ -15,6 +16,8 @@ export interface SalesConfirmationEmailData {
   orderCurrency: string;
   customerEmail?: string;
   customerName?: string;
+  /** Where to ship the order; shown to the team so they can process it. */
+  delivery?: OrderDelivery | null;
   items: Array<{
     name: string;
     quantity: number;
@@ -91,6 +94,21 @@ export async function sendSalesConfirmationEmail(
       )
       .join('');
 
+    const deliveryHtml = salesData.delivery
+      ? `
+    <div style="background: #f9fafb; padding: 20px; border-radius: 8px; margin-bottom: 30px;">
+      <h2 style="font-size: 18px; margin-top: 0; margin-bottom: 15px; color: #111827;">Delivery Details</h2>
+      <p style="margin: 0; color: #111827; line-height: 1.6;">
+        ${[salesData.delivery.recipient, ...salesData.delivery.addressLines]
+          .filter((line): line is string => Boolean(line))
+          .map((line, index) => (index === 0 && salesData.delivery?.recipient ? `<strong>${escapeHtmlForEmail(line)}</strong>` : escapeHtmlForEmail(line)))
+          .join('<br>')}
+      </p>
+      ${salesData.delivery.phone ? `<p style="margin: 12px 0 0; color: #111827;"><span style="color: #6b7280; font-weight: 500;">Phone:</span> ${escapeHtmlForEmail(salesData.delivery.phone)}</p>` : ''}
+    </div>
+    `
+      : '';
+
     const emailHtml = `
 <!DOCTYPE html>
 <html>
@@ -153,6 +171,7 @@ export async function sendSalesConfirmationEmail(
       </table>
     </div>
     
+    ${deliveryHtml}
     <div style="margin-bottom: 30px;">
       <h2 style="font-size: 18px; margin-top: 0; margin-bottom: 15px; color: #111827;">Items Purchased</h2>
       

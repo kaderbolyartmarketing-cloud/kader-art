@@ -4,6 +4,7 @@ import { sendSalesConfirmationEmail } from '../../../../lib/resend/email';
 import { submitProdigiFulfillment } from '../../../../lib/prodigi/fulfillment';
 import { createServiceClient } from '../../../../lib/supabase/service';
 import { sendCapiPurchase } from '../../../../lib/facebook-capi/purchase';
+import { readOrderDelivery } from '../../../../lib/orders/delivery';
 import { recordPaymentAttempt } from '../../../../lib/checkout/payment-attempts';
 import { isCompletedSquareOrder, readSquareOrderEvent } from '../../../../lib/square/order-events';
 import {
@@ -339,7 +340,7 @@ async function handleCompletedPayment(
 
   const { data: orderRow, error: orderLoadError } = await supabase
     .from('orders')
-    .select('id, status, customer_email')
+    .select('id, status, customer_email, customer_name, customer_phone, delivery_details')
     .eq('square_order_id', orderId)
     .maybeSingle();
   if (orderLoadError) {
@@ -429,7 +430,11 @@ async function handleCompletedPayment(
       orderValue,
       orderCurrency,
       customerEmail,
-      customerName: undefined,
+      customerName: orderRow?.customer_name || undefined,
+      delivery: readOrderDelivery(orderRow?.delivery_details, {
+        name: orderRow?.customer_name,
+        phone: orderRow?.customer_phone,
+      }),
       items,
       paymentId: payment.id,
       paymentDate: new Date().toISOString(),

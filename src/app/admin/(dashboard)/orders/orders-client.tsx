@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import {
@@ -14,6 +14,7 @@ import {
   CircleDollarSign,
   Clock3,
   Copy,
+  MapPin,
   Mail,
   PackageCheck,
   Plus,
@@ -29,12 +30,16 @@ import {
   orderHasPrintItems,
   type FulfillmentStatus,
 } from '@/lib/orders/fulfillment-status'
+import { deliveryAsText, readOrderDelivery } from '@/lib/orders/delivery'
 
 export type AdminOrderRow = {
   id: string
   square_order_id: string | null
   customer_name: string | null
   customer_email: string | null
+  customer_phone: string | null
+  /** Checkout delivery snapshot (address, phone). Parsed by `readOrderDelivery`. */
+  delivery_details: unknown
   cart_items: unknown
   total_amount: number | string | null
   currency: string | null
@@ -127,6 +132,7 @@ export default function OrdersClient({ initialOrders }: { initialOrders: AdminOr
   const [sort, setSort] = useState('newest')
   const [page, setPage] = useState(1)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
+  const [expandedId, setExpandedId] = useState<string | null>(null)
   const [savingId, setSavingId] = useState<string | null>(null)
   const [notice, setNotice] = useState<Notice>(null)
   const selectAllRef = useRef<HTMLInputElement>(null)
@@ -136,6 +142,10 @@ export default function OrdersClient({ initialOrders }: { initialOrders: AdminOr
       orders.map((order) => ({
         ...order,
         hasPrint: orderHasPrintItems(order.cart_items),
+        delivery: readOrderDelivery(order.delivery_details, {
+          name: order.customer_name,
+          phone: order.customer_phone,
+        }),
         displayStatus: normalizeFulfillmentStatus(order.fulfillment_status),
       })),
     [orders]
@@ -159,6 +169,8 @@ export default function OrdersClient({ initialOrders }: { initialOrders: AdminOr
           row.customer_email,
           row.square_order_id,
           row.id,
+          row.delivery?.addressLines.join(' '),
+          row.delivery?.phone,
           ...items.map((item) => item.name),
         ].join(' ').toLowerCase()
         if (query && !haystack.includes(query)) return false
@@ -218,11 +230,13 @@ export default function OrdersClient({ initialOrders }: { initialOrders: AdminOr
   }
 
   const exportCsv = () => {
-    const header = ['Order', 'Customer', 'Email', 'Items', 'Total', 'Currency', 'Status', 'Paid at']
+    const header = ['Order', 'Customer', 'Email', 'Ship to', 'Phone', 'Items', 'Total', 'Currency', 'Status', 'Paid at']
     const body = filtered.map((order) => [
       orderNumber(order),
       order.customer_name || '',
       order.customer_email || '',
+      order.delivery ? [order.delivery.recipient, ...order.delivery.addressLines].filter(Boolean).join(', ') : '',
+      order.delivery?.phone || '',
       cartItems(order.cart_items).map((item) => `${item.name || 'Item'} x${item.quantity || 1}`).join('; '),
       amountValue(order.total_amount).toFixed(2),
       order.currency || 'USD',
@@ -344,12 +358,13 @@ export default function OrdersClient({ initialOrders }: { initialOrders: AdminOr
                       return next
                     })} />
                 </th>
-                <th>Customer</th><th>Items</th><th>Order</th><th>Date</th><th>Total</th><th>Status</th><th><span className="sr-only">Actions</span></th>
+                <th>Customer</th><th>Items</th><th>Ship to</th><th>Order</th><th>Date</th><th>Total</th><th>Status</th><th><span className="sr-only">Actions</span></th>
               </tr></thead>
               <tbody>{visibleRows.map((row) => {
                 const item = primaryItem(row.cart_items)
                 const date = formatDate(row.paid_at || row.created_at)
-                return <tr key={row.id}>
+                const expanded = expandedId === row.id
+                return <Fragment key={row.id}><tr>
                   <td className="admin-order-check"><input type="checkbox" aria-label={`Select ${shortOrderNumber(row)}`}
                     checked={selectedIds.has(row.id)}
                     onChange={(event) => setSelectedIds((current) => {
@@ -366,6 +381,13 @@ export default function OrdersClient({ initialOrders }: { initialOrders: AdminOr
                     <span className="admin-order-thumb">{item.image ? <Image src={item.image} alt="" width={34} height={34} unoptimized /> : <ShoppingBag aria-hidden />}</span>
                     <span><strong>{item.name}</strong><small>{item.detail}</small></span>
                   </div></td>
+                  <td data-label="Ship to">{row.delivery ? (
+                    <button type="button" className="admin-order-ship" aria-expanded={expanded}
+                      onClick={() => setExpandedId(expanded ? null : row.id)}>
+                      <MapPin aria-hidden />
+                      <span><strong>{row.delivery.summary || 'View address'}</strong><small>{expanded ? 'Hide details' : 'View details'}</small></span>
+                    </button>
+                  ) : <span className="admin-order-ship-empty">No address</span>}</td>
                   <td data-label="Order"><strong className="admin-order-number">{shortOrderNumber(row)}</strong></td>
                   <td data-label="Date"><span className="admin-order-date"><strong>{date.date}</strong><small>{date.time}</small></span></td>
                   <td data-label="Total"><strong>{formatMoney(row.total_amount, row.currency)}</strong></td>
@@ -390,6 +412,28 @@ export default function OrdersClient({ initialOrders }: { initialOrders: AdminOr
                     ]} />
                   </td>
                 </tr>
+                {expanded && row.delivery ? <tr className="admin-order-detail-row">
+                  <td colSpan={9}>
+                    <div className="admin-order-delivery">
+                      <div>
+                        <span className="admin-order-delivery-label">Deliver to</span>
+                        <address>
+                          {row.delivery.recipient ? <strong>{row.delivery.recipient}</strong> : null}
+                          {row.delivery.addressLines.map((line) => <span key={line}>{line}</span>)}
+                        </address>
+                      </div>
+                      <div>
+                        <span className="admin-order-delivery-label">Contact</span>
+                        <p>{row.delivery.phone ? <a href={`tel:${row.delivery.phone}`}>{row.delivery.phone}</a> : 'No phone'}</p>
+                        <p>{row.customer_email || 'No email'}</p>
+                      </div>
+                      <button type="button" className="admin-dash-button admin-dash-button--secondary" onClick={() => {
+                        void navigator.clipboard.writeText(deliveryAsText(row.delivery!))
+                        setNotice({ type: 'ok', text: 'Delivery address copied.' })
+                      }}><Copy aria-hidden /> Copy address</button>
+                    </div>
+                  </td>
+                </tr> : null}</Fragment>
               })}</tbody>
             </table>
           </div>

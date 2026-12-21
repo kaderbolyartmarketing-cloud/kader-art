@@ -19615,7 +19615,7 @@ select.form-input-invalid:focus {
 
 .admin-order-table {
   width: 100%;
-  min-width: 990px;
+  min-width: 1120px;
   border-collapse: collapse;
 }
 
@@ -19646,6 +19646,101 @@ select.form-input-invalid:focus {
 
 .admin-order-table tbody tr:hover {
   background: #fcfdfc;
+}
+
+.admin-order-ship {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--admin-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.admin-order-ship > svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--admin-text-muted);
+}
+
+.admin-order-ship > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.admin-order-ship strong {
+  max-width: 170px;
+  overflow: hidden;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-order-ship small {
+  margin-top: 3px;
+  color: var(--admin-text-muted);
+  font-size: 0.6875rem;
+}
+
+.admin-order-ship:hover small,
+.admin-order-ship:focus-visible small {
+  text-decoration: underline;
+}
+
+.admin-order-ship-empty {
+  color: var(--admin-text-muted);
+  font-size: 0.6875rem;
+}
+
+.admin-order-table tbody tr.admin-order-detail-row,
+.admin-order-table tbody tr.admin-order-detail-row:hover {
+  background: #fafbfa;
+}
+
+.admin-order-delivery {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px 48px;
+  padding: 4px 4px 4px 28px;
+}
+
+.admin-order-delivery address {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.8125rem;
+  font-style: normal;
+  line-height: 1.5;
+}
+
+.admin-order-delivery p {
+  margin: 0 0 2px;
+  font-size: 0.8125rem;
+}
+
+.admin-order-delivery a {
+  color: inherit;
+}
+
+.admin-order-delivery-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--admin-text-muted);
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.admin-order-delivery .admin-dash-button {
+  margin-left: auto;
 }
 
 .admin-order-check {

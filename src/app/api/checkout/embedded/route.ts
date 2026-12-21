@@ -5,6 +5,7 @@ import { submitProdigiFulfillment } from '../../../../lib/prodigi/fulfillment';
 import type { DeliverySnapshot } from '../../../../lib/prodigi/mapper';
 import { readMetaAttribution } from '../../../../lib/tracking/meta-attribution';
 import { sendCapiPurchase } from '../../../../lib/facebook-capi/purchase';
+import { readOrderDelivery } from '../../../../lib/orders/delivery';
 import {
   sendCustomerOrderConfirmationEmail,
   sendSalesConfirmationEmail,
@@ -376,6 +377,8 @@ export async function POST(request: NextRequest) {
       attribution,
     });
 
+    const delivery = readOrderDelivery(enrichedDelivery, { name: normalizedCustomerName });
+
     const emailItems = (cartItems as Array<{
       name?: string;
       quantity?: number;
@@ -409,6 +412,7 @@ export async function POST(request: NextRequest) {
                 orderCurrency,
                 customerEmail: normalizedCustomerEmail,
                 customerName: normalizedCustomerName,
+                delivery,
                 items: emailItems,
                 paymentId: payment.id,
                 paymentDate: new Date().toISOString(),
@@ -428,6 +432,7 @@ export async function POST(request: NextRequest) {
             orderCurrency,
             customerEmail: normalizedCustomerEmail,
             customerName: normalizedCustomerName,
+            delivery,
             items: emailItems,
             paymentId: payment.id,
             paymentDate: new Date().toISOString(),
